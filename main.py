@@ -867,6 +867,22 @@ def _notif_cargar_visto() -> dict[str, int]:
         return {}
 
 
+_FIN_RECIENTE = 21 * 86400
+
+
+def _ultimo_emitido(meta: dict, now_ts: float) -> Optional[int]:
+    """Último episodio ya emitido, o None si no hay nada «nuevo» que avisar.
+    v2.18.8: un anime que terminó hace más de 3 semanas no tiene episodios
+    nuevos (antes cualquier anime terminado a medias salía como «nuevo»)."""
+    next_ep, next_at = meta.get("next_ep") or 0, meta.get("next_at") or 0
+    if next_ep and next_at > now_ts:
+        return max(0, int(next_ep) - 1)
+    fin = meta.get("fin") or 0
+    if meta.get("status") == "FINISHED" and fin and now_ts - fin > _FIN_RECIENTE:
+        return None
+    return int(meta.get("total") or 0)
+
+
 def _comprobar_nuevos_episodios() -> list[tuple[str, int]]:
     """Una pasada del daemon. Devuelve [(nombre, ultimo_emitido)] avisados."""
     import avisos_movil
@@ -886,12 +902,9 @@ def _comprobar_nuevos_episodios() -> list[tuple[str, int]]:
         meta = info.get(a["nombre"])
         if not meta:
             continue
-        next_ep = meta.get("next_ep") or 0
-        next_at = meta.get("next_at") or 0
-        if next_ep and next_at > now_ts:
-            ultimo_emitido = max(0, int(next_ep) - 1)
-        else:
-            ultimo_emitido = int(meta.get("total") or 0)
+        ultimo_emitido = _ultimo_emitido(meta, now_ts)
+        if ultimo_emitido is None:
+            continue
         vistos = int(a.get("episodios_vistos") or 0)
         prev = visto.get(a["nombre"], vistos)
         if ultimo_emitido > vistos and ultimo_emitido > prev:
@@ -3839,54 +3852,69 @@ _notif_cache: dict = {}
 
 
 @app.get("/api/notif/check")
-async def notif_check():
-    """v2: devuelve solo animes con notif_activa cuyo último episodio emitido
-    sea mayor que episodios_vistos. Antes la UI notificaba CADA 30min a todos
-    los animes en emisión, dieran o no nuevo episodio."""
+async def notif_check(refrescar: bool = False):
+    """Lo que enseña el panel de Avisos (v2.18.8):
+    - pendientes: episodios ya emitidos que aún no has visto (de lo que vigilas);
+    - proximos: cuándo sale el siguiente episodio de lo que vigilas;
+    - vigilados: de qué animes te avisa y por qué (campanita o «lo estás viendo»).
+    Lo que dice AniList se guarda 10 min; los episodios vistos se miran siempre."""
     activos = db.listar_con_notif()
+    vigilados = [{"nombre": a["nombre"], "imagen": a.get("imagen") or "", "motivo": a["motivo"]}
+                 for a in activos]
     if not activos:
-        return {"pendientes": []}
-    # v2.16.3: el botón Avisos también lo pregunta al abrir la app; lo que
-    # dice AniList se guarda 10 min (los episodios vistos se miran siempre).
+        return {"pendientes": [], "proximos": [], "vigilados": []}
     loop = asyncio.get_running_loop()
     ck = "notif_eps:" + "|".join(sorted(a["nombre"] for a in activos))
-    info = _notif_cache.get(ck) if _notif_cache.get(ck + ":t", 0) > _time.time() - 600 else None
+    fresco = _notif_cache.get(ck + ":t", 0) > _time.time() - 600
+    info = _notif_cache.get(ck) if fresco and not refrescar else None
     if info is None:
         info = await loop.run_in_executor(executor, _fetch_ultimos_episodios, activos)
         _notif_cache.clear()
         _notif_cache[ck], _notif_cache[ck + ":t"] = info, _time.time()
 
-    pendientes = []
+    pendientes, proximos = [], []
     now_ts = _time.time()
     for a in activos:
         meta = info.get(a["nombre"])
         if not meta:
             continue
-        # nextAiringEpisode.episode es el SIGUIENTE ep; el último emitido es ese-1
-        next_ep = meta.get("next_ep") or 0
-        next_at = meta.get("next_at") or 0
-        # Si hay nextAiringEpisode futuro, el último emitido = next_ep - 1
-        # Si no hay (anime terminado), usamos episodes totales
-        if next_ep and next_at > now_ts:
-            ultimo_emitido = max(0, int(next_ep) - 1)
-        else:
-            ultimo_emitido = int(meta.get("total") or 0)
         vistos = int(a.get("episodios_vistos") or 0)
-        if ultimo_emitido > vistos:
+        if (meta.get("next_at") or 0) > now_ts and meta.get("next_ep"):
+            proximos.append({"nombre": a["nombre"], "imagen": a.get("imagen") or "",
+                             "ep": int(meta["next_ep"]), "at": int(meta["next_at"])})
+        ultimo_emitido = _ultimo_emitido(meta, now_ts)
+        if ultimo_emitido is not None and ultimo_emitido > vistos:
             pendientes.append({
                 "nombre":          a["nombre"],
                 "imagen":          a.get("imagen") or "",
                 "episodios_vistos": vistos,
                 "ultimo_emitido":  ultimo_emitido,
                 "siguiente":       vistos + 1,
+                "nuevos":          ultimo_emitido - vistos,
             })
-    return {"pendientes": pendientes}
+    proximos.sort(key=lambda x: x["at"])
+    return {"pendientes": pendientes, "proximos": proximos[:8], "vigilados": vigilados}
+
+
+class _Vigilar(BaseModel):
+    nombre: str
+    activo: bool
+
+
+@app.post("/api/notif/vigilar")
+async def notif_vigilar(req: _Vigilar):
+    """v2.18.8: avisar (o no) de un anime desde el panel de Avisos."""
+    if not db.obtener_anime(req.nombre):
+        raise HTTPException(404, "No encontrado")
+    db.notif_vigilar(req.nombre, req.activo)
+    _notif_cache.clear()
+    return {"ok": True}
 
 
 _QUERY_ULTIMOS_EPS = """
 query ($ids: [Int]) {
   Page(perPage: 50) {
-    media(id_in: $ids, type: ANIME) { id episodes nextAiringEpisode { airingAt episode } }
+    media(id_in: $ids, type: ANIME) { id episodes status endDate { year month day } nextAiringEpisode { airingAt episode } }
   }
 }"""
 
@@ -3939,10 +3967,19 @@ def _fetch_ultimos_episodios(animes: list, max_resolver: int = 5,
                 if not m or not m.get("id"):
                     continue
                 nae = m.get("nextAiringEpisode") or {}
+                ed = m.get("endDate") or {}
+                fin = 0
+                if ed.get("year") and ed.get("month") and ed.get("day"):
+                    try:
+                        fin = datetime.datetime(int(ed["year"]), int(ed["month"]), int(ed["day"])).timestamp()
+                    except (ValueError, OverflowError):
+                        fin = 0
                 meta = {
                     "total":   m.get("episodes") or 0,
                     "next_ep": nae.get("episode") or 0,
                     "next_at": nae.get("airingAt") or 0,
+                    "status":  m.get("status") or "",
+                    "fin":     fin,
                 }
                 for nombre in por_id.get(int(m["id"]), []):
                     out[nombre] = meta

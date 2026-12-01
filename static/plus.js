@@ -409,7 +409,7 @@
     let visto = false;
     try { visto = sessionStorage.getItem('mplus_recuerda') === '1'; } catch (e) {}
     if (visto) return;
-    const ocupado = () => document.querySelector('.modal-bg.open, .mnv-bg, .mnav-bg, .mdlg-fondo, #mplus, #wrap-fondo') ||
+    const ocupado = () => document.querySelector('.modal-bg.open, .mnv-bg, .mnav-bg, .mdlg-fondo, #mplus, #wrap-fondo, #mav') ||
                           document.body.classList.contains('mtour-on');
     if (ocupado()) { setTimeout(() => recordar(d), 15000); return; }
     css();

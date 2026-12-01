@@ -35,7 +35,7 @@ def test_usa_id_in_y_mapea_por_nombre(main_mod, monkeypatch):
          {"nombre": "C", "anilist_id": 3}], sleep=lambda s: None)
     assert llamadas == [{"ids": [1, 2, 3]}]
     assert out["A"]["total"] == 12
-    assert out["B"] == {"total": 0, "next_ep": 8, "next_at": 999}
+    assert {k: out["B"][k] for k in ("total", "next_ep", "next_at")} == {"total": 0, "next_ep": 8, "next_at": 999}
     assert "C" not in out            # ID inexistente no rompe el resto
 
 

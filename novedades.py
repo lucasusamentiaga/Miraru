@@ -13,6 +13,19 @@ from __future__ import annotations
 # pasos (opcional): frases cortas → «Cómo empezar», numeradas.
 NOVEDADES: list[dict] = [
     {
+        "version": "2.18.8",
+        "titulo": "Avisos que se entienden",
+        "puntos": [
+            {"icono": "🔔", "titulo": "La campana, ahora un panel",
+             "texto": "Pulsa «Avisos» y verás qué episodios ya puedes ver (con «+1 visto»), cuándo sale el siguiente y de qué animes te avisa. El número rojo son los animes con episodios nuevos.",
+             "donde": ["Avisos"]},
+            {"icono": "🖥️", "titulo": "Avisos en el escritorio, sin líos",
+             "texto": "Un interruptor para encenderlos o apagarlos y, si el navegador los bloquea, te explica cómo desbloquearlos. Ya no se apagan solos al guardar un anime ni dejan de avisar al recargar."},
+            {"icono": "🎯", "titulo": "Solo lo nuevo de verdad",
+             "texto": "Un anime que terminó hace tiempo y tienes a medias ya no sale como «episodio nuevo». Y puedes quitar de los avisos cualquier anime con un clic."},
+        ],
+    },
+    {
         "version": "2.18.7",
         "titulo": "Buscar y añadir, más fácil",
         "puntos": [

@@ -46,7 +46,8 @@
 // v54 = móvil con un botón (QR con código, sin PIN ni reinicio).
 // v67 = Miraru Plus (static/plus.js).
 // v68 = Retomar (static/retomar.js) y pestañas en Estadísticas.
-const CACHE_NAME = 'miraru-v74';
+// v75 = panel de Avisos (static/avisos.js).
+const CACHE_NAME = 'miraru-v75';
 const STATIC_ASSETS = [
   '/',
   '/app',
@@ -61,6 +62,7 @@ const STATIC_ASSETS = [
   '/static/theme.css',
   '/static/customize.js',
   '/static/plus.js',
+  '/static/avisos.js',
   '/static/retomar.js',
   '/static/i18n-dom.js',
   '/static/dialogos.js',

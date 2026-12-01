@@ -890,12 +890,13 @@ body.sel-mode .ac .salir{display:none}
 <!-- Sistema visual unificado (theme.css) -->
 <link rel="stylesheet" href="/static/theme.css">
 <script src="/static/customize.js"></script>
-<script src="/static/retomar.js?v=2.18.7"></script>
-<script src="/static/novedades.js?v=2.18.7" defer></script>
-<script src="/static/selects.js?v=2.18.7" defer></script>
-<script src="/static/temporadas.js?v=2.18.7"></script>
-<script src="/static/tour.js?v=2.18.7" defer></script>
-<script src="/static/navegador.js?v=2.18.7" defer></script>
+<script src="/static/retomar.js?v=2.18.8"></script>
+<script src="/static/novedades.js?v=2.18.8" defer></script>
+<script src="/static/selects.js?v=2.18.8" defer></script>
+<script src="/static/temporadas.js?v=2.18.8"></script>
+<script src="/static/tour.js?v=2.18.8" defer></script>
+<script src="/static/navegador.js?v=2.18.8" defer></script>
+<script src="/static/avisos.js?v=2.18.8" defer></script>
 <script src="/static/i18n-dom.js" defer></script>
 <script src="/static/dialogos.js" defer></script>
 </head>
@@ -1376,7 +1377,7 @@ fetch('/api/version').then(r => r.json()).then(d => {
     <!-- Separador visual -->
     <span class="header-sep" aria-hidden="true"></span>
     <!-- v2.17: a la vista solo lo de cada día; el resto, en «Más» -->
-    <button class="btn btn-ghost btn-sm" id="btn-notif-perm" data-solo="anime" onclick="pedirPermiso()" title="Notificaciones del navegador">🔔</button>
+    <button class="btn btn-ghost btn-sm" id="btn-notif-perm" data-solo="anime" onclick="window.MiraruAvisos&&MiraruAvisos.abrir()" title="Avisos de episodios nuevos" aria-haspopup="dialog">🔔</button>
     <div id="mas-wrap">
       <button class="btn btn-ghost btn-sm" id="btn-mas" type="button" onclick="toggleMenuMas()"
               aria-expanded="false" aria-haspopup="true" aria-controls="menu-mas">⋯ <span id="lbl-mas">Más</span></button>
@@ -3459,7 +3460,8 @@ async function guardarEdicion() {
     grupo:            _grupoDelEditor(),
   };
   // Si activa notificación, pedir permiso del navegador
-  if (body.notif_activa) pedirPermiso();
+  if (body.notif_activa && !_avisosEscritorioOn()) activarAvisosEscritorio();
+  if (window.MiraruAvisos) { MiraruAvisos.cargar(); }
   try {
     const r = await fetch(`/api/animes/${encodeURIComponent(nombre)}`, {
       method: 'PATCH', headers: {'Content-Type': 'application/json'},
@@ -3767,49 +3769,56 @@ function _updateCompactBtn() {
 }
 
 // ── Web Notifications ────────────────────────────────────────────────────────
-async function pedirPermiso() {
-  if (!('Notification' in window)) {
-    toast('Tu navegador no soporta notificaciones', 'warn'); return;
-  }
-
-  // Si están activas en nuestra app -> desactivarlas
-  let _notifEnabled; try { _notifEnabled = localStorage.getItem('notif_enabled'); } catch(_) {}
-  if (_notifEnabled === '1') {
-    try { localStorage.setItem('notif_enabled', '0'); } catch(_) {}
-    if (window._notifInterval) {
-      clearInterval(window._notifInterval);
-      window._notifInterval = null;
-    }
-    _desuscribirPush();
-    actualizarBotonAvisos();
-    toast('🔕 ' + T('notif_off'), 'ok');
-    return;
-  }
-
-  // Pedir permiso del navegador si no se concedió ya
+// v2.18.8: la campana abre el panel de Avisos (static/avisos.js); estos son
+// los interruptores de los avisos en el escritorio. Antes era un solo
+// «pedirPermiso()» que los ENCENDÍA O APAGABA: guardar un anime con «Avisarme»
+// marcado apagaba los avisos si ya estaban encendidos.
+function _avisosEscritorioOn() {
+  let v; try { v = localStorage.getItem('notif_enabled'); } catch(_) {}
+  return v === '1' && 'Notification' in window && Notification.permission === 'granted';
+}
+function _arrancarComprobacion() {
+  if (!window._notifInterval) window._notifInterval = setInterval(checkNotificaciones, 30 * 60 * 1000);
+}
+async function activarAvisosEscritorio(silencioso) {
+  if (!('Notification' in window)) { toast(_tr('Tu navegador no soporta notificaciones'), 'warn'); return false; }
   if (Notification.permission !== 'granted') {
     const perm = await Notification.requestPermission();
-    if (perm !== 'granted') {
-      toast(T('notif_denied'), 'warn');
-      return;
-    }
+    if (perm !== 'granted') { toast(T('notif_denied'), 'warn'); return false; }
   }
-
-  // Activar en nuestra app
+  const yaEstaban = _avisosEscritorioOn();
   try { localStorage.setItem('notif_enabled', '1'); } catch(_) {}
-  if (!window._notifInterval) {
-    window._notifInterval = setInterval(checkNotificaciones, 30 * 60 * 1000);
-  }
+  _arrancarComprobacion();
   actualizarBotonAvisos();
-  toast('🔔 ' + T('notif_on'), 'ok');
+  if (yaEstaban) return true;
+  if (!silencioso) toast('🔔 ' + T('notif_on'), 'ok');
   const push = await _suscribirPush();
   _mostrarNotif('Miraru', {
-    body: push ? 'Te avisaremos de nuevos episodios aunque cierres la pestaña (con Miraru abierto en segundo plano).'
-               : 'Te avisaremos cuando haya nuevos episodios de los animes con notificación.',
+    body: _tr(push ? 'Listo: te avisaré de cada episodio nuevo de lo que sigues, aunque cierres esta pestaña (con Miraru abierto).'
+                   : 'Listo: te avisaré de cada episodio nuevo de lo que sigues.'),
     icon: '/static/logo.png'
   });
   checkNotificaciones();
+  return true;
 }
+async function desactivarAvisosEscritorio() {
+  try { localStorage.setItem('notif_enabled', '0'); } catch(_) {}
+  if (window._notifInterval) { clearInterval(window._notifInterval); window._notifInterval = null; }
+  await _desuscribirPush();
+  actualizarBotonAvisos();
+  toast('🔕 ' + T('notif_off'), 'ok');
+}
+function probarAvisoEscritorio() {
+  _mostrarNotif('📺 ' + _tr('Así se verá un aviso'), {
+    body: _tr('Episodio 5 ya disponible'), icon: '/static/logo.png', tag: 'miraru-prueba'
+  });
+  toast(_tr('Aviso enviado: mira la esquina de la pantalla'), 'ok');
+}
+// Compatibilidad: lo que antes llamaba a pedirPermiso() ahora solo enciende.
+function pedirPermiso() { return activarAvisosEscritorio(); }
+// Al abrir Miraru con los avisos encendidos, la comprobación vuelve a correr
+// (antes solo arrancaba al activarlos: tras recargar, ya no avisaba).
+if (_avisosEscritorioOn()) { _arrancarComprobacion(); setTimeout(checkNotificaciones, 8000); }
 
 // ── Web Push: avisos con la pestaña cerrada ──────────────────────────────────
 // El servidor de Miraru envía el aviso al servicio de push del navegador y el
@@ -3884,39 +3893,9 @@ async function _desuscribirPush() {
   } catch(_) {}
 }
 
-async function actualizarBotonAvisos() {
-  const btn = document.getElementById('btn-notif-perm');
-  if (!btn) return;
-  let _ne; try { _ne = localStorage.getItem('notif_enabled'); } catch(_) {}
-  const on = _ne === '1' && Notification.permission === 'granted';
-  // Show count badge with animes that have notif_activa
-  // Set button text FIRST, then append badge (innerHTML destroys children)
-  if (on) {
-    btn.innerHTML = '🔔 <span style="color:var(--success)">' + (T('avisos_on') || 'Avisos ON') + '</span>';
-    btn.style.borderColor = 'var(--success)';
-  } else {
-    btn.innerHTML = '🔕 <span>' + (T('avisos_off') || 'Avisos') + '</span>';
-    btn.style.borderColor = '';
-  }
-  if (on) {
-    // v2.16.3: el número rojo son EPISODIOS NUEVOS que aún no has visto (antes
-    // contaba de cuántos animes avisa, y un «1» parecía un aviso sin leer).
-    try {
-      const [ra, rc] = await Promise.all([fetch('/api/notif/activas'), fetch('/api/notif/check')]);
-      const vigila = ((await ra.json()).animes || []).length;
-      const pend = (await rc.json()).pendientes || [];
-      btn.title = _tr('Avisando de ' + vigila + (vigila === 1 ? ' anime' : ' animes')) +
-        (pend.length ? ' · ' + _tr('Episodios nuevos') + ': ' + pend.map(p => p.nombre + ' (ep ' + p.siguiente + ')').join(', ') : '');
-      if (pend.length) {
-        const badge = document.createElement('span');
-        badge.className = 'notif-badge';
-        badge.textContent = pend.length > 99 ? '99+' : pend.length;
-        btn.appendChild(badge);
-      }
-    } catch(_) {}
-  } else {
-    btn.title = _tr('Notificaciones del navegador');
-  }
+function actualizarBotonAvisos() {
+  // v2.18.8: el botón lo pinta el panel de Avisos (número = animes con episodios por ver).
+  if (window.MiraruAvisos) MiraruAvisos.pintarInsignia();
 }
 
 // Muestra una notificación del sistema. Prefiere el Service Worker

@@ -1,0 +1,328 @@
+/* Avisos (v2.18.8) — el panel de la campana de arriba.
+ *
+ * Antes el botón «Avisos» solo encendía o apagaba los avisos del navegador (y
+ * no se veía de qué animes avisaba ni qué había salido). Ahora abre un panel:
+ *   - Ya puedes ver: episodios emitidos que aún no has visto (+1 desde aquí).
+ *   - Próximos episodios: cuándo sale el siguiente de lo que sigues.
+ *   - Te avisa de: qué animes vigila y por qué; se pueden quitar.
+ *   - Avisos en el escritorio: encendidos / apagados / bloqueados (y cómo arreglarlo).
+ * El número rojo de la campana son los animes con episodios por ver.
+ *
+ * Usa funciones de index.html: abrirModal, toast, _tr, _thumbUrl, cargar,
+ * activarAvisosEscritorio, desactivarAvisosEscritorio, probarAvisoEscritorio.
+ */
+(function () {
+  'use strict';
+  if (window.MiraruAvisos) return;
+  const tr = s => (window._tr ? window._tr(s) : s);
+  let _datos = null, _cargando = null;
+
+  function css() {
+    if (document.getElementById('mav-css')) return;
+    const st = document.createElement('style');
+    st.id = 'mav-css';
+    st.textContent = `
+.mav{position:fixed;z-index:8600;width:min(400px,calc(100vw - 24px));max-height:min(78vh,640px);display:flex;flex-direction:column;
+  background:var(--card,#181426);color:var(--fg,#edecf4);border:1px solid var(--border,#2b2542);border-radius:16px;
+  box-shadow:0 22px 60px rgba(0,0,0,.5);font-size:13px;line-height:1.45;overflow:hidden;animation:mavIn .2s cubic-bezier(.25,1,.5,1)}
+@keyframes mavIn{from{opacity:0;transform:translateY(-6px)}}
+.mav-cab{display:flex;align-items:center;gap:8px;padding:14px 16px 10px}
+.mav-cab h2{margin:0;flex:1;font-size:16px;font-weight:800;letter-spacing:-.01em}
+.mav-ib{border:0;background:transparent;color:var(--muted,#a49dc0);width:30px;height:30px;border-radius:8px;cursor:pointer;font-size:16px;display:grid;place-items:center}
+.mav-ib:hover{background:var(--card2,#110e1c);color:var(--fg,#fff)}
+.mav-ib:focus-visible,.mav button:focus-visible{outline:2px solid var(--accent,#7c3aed);outline-offset:2px}
+.mav-cuerpo{overflow-y:auto;overscroll-behavior:contain;padding:0 8px 8px}
+.mav-esc{margin:0 8px 10px;padding:11px 12px;border-radius:12px;display:flex;gap:10px;align-items:center;background:var(--card2,#110e1c);border:1px solid var(--border,#2b2542)}
+.mav-esc .t{flex:1;min-width:0}
+.mav-esc b{display:block;font-size:13px}
+.mav-esc small{display:block;color:var(--muted,#a49dc0);font-size:12px;line-height:1.4}
+.mav-esc.mal{border-color:rgba(245,158,11,.45);background:rgba(245,158,11,.08)}
+.mav-sw{position:relative;width:40px;height:22px;flex:none;border-radius:99px;border:0;cursor:pointer;background:var(--border,#2b2542);transition:background .2s}
+.mav-sw::after{content:'';position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .2s cubic-bezier(.25,1,.5,1)}
+.mav-sw[aria-checked="true"]{background:var(--accent,#7c3aed)}
+.mav-sw[aria-checked="true"]::after{transform:translateX(18px)}
+.mav-h{display:flex;align-items:baseline;gap:6px;margin:12px 8px 4px;font-size:12.5px;font-weight:700;color:var(--muted,#a49dc0)}
+.mav-h span{font-weight:500}
+.mav-fila{display:flex;align-items:center;gap:10px;padding:7px 8px;border-radius:10px;cursor:pointer}
+.mav-fila:hover{background:var(--card2,#110e1c)}
+.mav-fila img,.mav-fila .ph{width:30px;height:42px;border-radius:5px;object-fit:cover;flex:none;background:var(--card2,#110e1c)}
+.mav-fila .i{flex:1;min-width:0}
+.mav-fila .n{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mav-fila .s{font-size:12px;color:var(--muted,#a49dc0)}
+.mav-fila .s.nuevo{color:#34d399;font-weight:600}
+.mav-mas1{flex:none;border:0;border-radius:8px;padding:6px 10px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;background:var(--accent,#7c3aed);color:#fff}
+.mav-mas1:disabled{opacity:.6}
+.mav-quitar{flex:none;border:0;background:transparent;color:var(--muted,#a49dc0);border-radius:7px;padding:4px 8px;cursor:pointer;font:inherit;font-size:12px}
+.mav-quitar:hover{background:rgba(220,38,38,.14);color:#f87171}
+.mav-tag{font-size:11px;padding:1px 7px;border-radius:99px;background:var(--card2,#110e1c);border:1px solid var(--border,#2b2542);color:var(--muted,#a49dc0);white-space:nowrap}
+.mav-vacio{margin:4px 8px 6px;padding:10px 12px;border-radius:10px;font-size:12.5px;color:var(--muted,#a49dc0);background:var(--card2,#110e1c)}
+.mav-pie{display:flex;gap:8px;flex-wrap:wrap;padding:10px 16px 14px;border-top:1px solid var(--border,#2b2542)}
+.mav-btn{border:1px solid var(--border,#2b2542);background:var(--card2,#110e1c);color:var(--fg,#fff);border-radius:9px;padding:7px 11px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}
+.mav-btn:hover{border-color:var(--accent,#7c3aed)}
+.mav-cargando{padding:18px 16px;color:var(--muted,#a49dc0);font-size:12.5px}
+#btn-notif-perm .notif-badge{top:-7px;right:-7px;height:17px;min-width:17px;font-size:10px;box-shadow:0 0 0 2px var(--bg,#0d0b14);animation:mavLatido .5s cubic-bezier(.25,1,.5,1)}
+@keyframes mavLatido{from{transform:scale(.4)}}
+[data-theme=light] .mav{background:#fff}
+@media (prefers-reduced-motion:reduce){.mav,#btn-notif-perm .notif-badge{animation:none}.mav-sw,.mav-sw::after{transition:none}}
+@media (max-width:560px){.mav{left:12px!important;right:12px!important;width:auto}}`;
+    document.head.appendChild(st);
+  }
+
+  const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = tr(txt); return e; };
+  function portada(src) {
+    if (!src) return el('span', 'ph');
+    const i = document.createElement('img');
+    i.alt = ''; i.loading = 'lazy';
+    i.src = window._thumbUrl ? window._thumbUrl(src) : src;
+    i.onerror = () => { i.style.visibility = 'hidden'; };
+    return i;
+  }
+  function idioma() {
+    try { return localStorage.getItem('lang') || document.documentElement.lang || 'es'; } catch (e) { return 'es'; }
+  }
+  function cuando(ts) {
+    const d = new Date(ts * 1000), hoy = new Date(), L = idioma();
+    const dias = Math.round((new Date(d.toDateString()) - new Date(hoy.toDateString())) / 86400000);
+    const hora = d.toLocaleTimeString(L, {hour: '2-digit', minute: '2-digit'});
+    if (dias <= 0) return tr('hoy') + ' ' + hora;
+    if (dias === 1) return tr('mañana') + ' ' + hora;
+    if (dias < 7) return d.toLocaleDateString(L, {weekday: 'long'}) + ' ' + hora;
+    return d.toLocaleDateString(L, {day: 'numeric', month: 'long'}) + ' · ' + hora;
+  }
+
+  // ── Estado de los avisos en el escritorio ──────────────────────────────────
+  function escritorio() {
+    if (!('Notification' in window)) return 'no';
+    if (Notification.permission === 'denied') return 'bloqueado';
+    let on = null;
+    try { on = localStorage.getItem('notif_enabled'); } catch (e) {}
+    return on === '1' && Notification.permission === 'granted' ? 'on' : 'off';
+  }
+
+  async function cargar(refrescar) {
+    if (_cargando && !refrescar) return _cargando;
+    _cargando = fetch('/api/notif/check' + (refrescar ? '?refrescar=1' : ''))
+      .then(r => r.ok ? r.json() : null).then(d => { if (d) _datos = d; pintarInsignia(); return _datos; })
+      .catch(() => _datos).finally(() => { setTimeout(() => { _cargando = null; }, 0); });
+    return _cargando;
+  }
+
+  // La campana: el número rojo = animes con episodios por ver.
+  function pintarInsignia() {
+    const btn = document.getElementById('btn-notif-perm');
+    if (!btn) return;
+    const esc = escritorio();
+    const n = (_datos && _datos.pendientes || []).length;
+    const ico = esc === 'on' ? '🔔' : '🔕';
+    btn.innerHTML = '';
+    btn.append(document.createTextNode(ico + ' '), el('span', '', 'Avisos'));
+    btn.style.borderColor = '';
+    if (n) {
+      const b = el('span', 'notif-badge');
+      b.textContent = n > 99 ? '99+' : String(n);
+      btn.append(b);
+    }
+    btn.setAttribute('aria-haspopup', 'dialog');
+    btn.setAttribute('aria-expanded', document.getElementById('mav') ? 'true' : 'false');
+    btn.title = n ? tr('Episodios nuevos') + ': ' + n : tr('Avisos de episodios nuevos');
+  }
+
+  function cerrar() {
+    const p = document.getElementById('mav');
+    if (p) p.remove();
+    document.removeEventListener('mousedown', fuera, true);
+    document.removeEventListener('keydown', teclaEsc, true);
+    pintarInsignia();
+  }
+  function fuera(e) {
+    const p = document.getElementById('mav');
+    if (p && !p.contains(e.target) && !e.target.closest('#btn-notif-perm')) cerrar();
+  }
+  function teclaEsc(e) { if (e.key === 'Escape') { e.stopPropagation(); cerrar(); document.getElementById('btn-notif-perm')?.focus(); } }
+
+  function colocar(p) {
+    const b = document.getElementById('btn-notif-perm');
+    if (!b) { p.style.top = '70px'; p.style.right = '16px'; return; }
+    const r = b.getBoundingClientRect();
+    p.style.top = Math.round(r.bottom + 8) + 'px';
+    const ancho = Math.min(400, innerWidth - 24);
+    p.style.left = Math.round(Math.max(12, Math.min(r.left, innerWidth - ancho - 12))) + 'px';
+  }
+
+  async function abrir() {
+    if (document.getElementById('mav')) { cerrar(); return; }
+    css();
+    const p = el('div', 'mav');
+    p.id = 'mav';
+    p.setAttribute('role', 'dialog');
+    p.setAttribute('aria-label', tr('Avisos'));
+    const cab = el('div', 'mav-cab');
+    cab.append(el('h2', '', 'Avisos'));
+    const ref = el('button', 'mav-ib', '↻'); ref.type = 'button'; ref.title = tr('Comprobar ahora'); ref.setAttribute('aria-label', tr('Comprobar ahora'));
+    const x = el('button', 'mav-ib', '×'); x.type = 'button'; x.setAttribute('aria-label', tr('Cerrar')); x.onclick = cerrar;
+    cab.append(ref, x);
+    const cuerpo = el('div', 'mav-cuerpo');
+    cuerpo.append(el('div', 'mav-cargando', 'Comprobando episodios…'));
+    p.append(cab, cuerpo);
+    document.body.append(p);
+    colocar(p);
+    document.addEventListener('mousedown', fuera, true);
+    document.addEventListener('keydown', teclaEsc, true);
+    pintarInsignia();
+    ref.onclick = async () => { ref.disabled = true; await cargar(true); ref.disabled = false; pintar(cuerpo, p); };
+    // Lo último que se sabe sale al momento; el servidor guarda lo de AniList 10 min.
+    if (_datos) pintar(cuerpo, p, _datos);
+    _cargando = null;
+    const d = await cargar();
+    if (document.getElementById('mav')) pintar(cuerpo, p, d);
+    x.focus();
+  }
+
+  function pintar(cuerpo, p, d) {
+    d = d || _datos || {pendientes: [], proximos: [], vigilados: []};
+    cuerpo.innerHTML = '';
+    cuerpo.append(bloqueEscritorio(cuerpo, p));
+
+    // Ya puedes ver
+    const pend = d.pendientes || [];
+    const h1 = el('h3', 'mav-h', 'Ya puedes ver');
+    if (pend.length) { const c = el('span'); c.textContent = '· ' + pend.length; h1.append(c); }
+    cuerpo.append(h1);
+    if (!pend.length) {
+      cuerpo.append(el('div', 'mav-vacio', (d.vigilados || []).length ? '✨ Estás al día: no hay episodios nuevos sin ver.'
+                                                                        : 'Aquí saldrán los episodios nuevos de lo que sigues.'));
+    }
+    pend.forEach(x => {
+      const f = el('div', 'mav-fila');
+      const i = el('div', 'i');
+      const n = el('div', 'n'); n.textContent = x.nombre; n.setAttribute('data-no-i18n', '');
+      const s = el('div', 's nuevo');
+      s.textContent = x.nuevos > 1 ? tr('Episodios') + ' ' + x.siguiente + '–' + x.ultimo_emitido + ' ' + tr('ya disponibles')
+                                   : tr('Episodio') + ' ' + x.siguiente + ' ' + tr('ya disponible');
+      s.setAttribute('data-no-i18n', '');
+      i.append(n, s);
+      const b = el('button', 'mav-mas1', '+1 visto'); b.type = 'button';
+      b.title = tr('Marcar el episodio') + ' ' + x.siguiente + ' ' + tr('como visto');
+      b.onclick = async e => {
+        e.stopPropagation(); b.disabled = true;
+        try {
+          const r = await fetch('/api/animes/' + encodeURIComponent(x.nombre) + '/plus1', {method: 'POST'});
+          if (!r.ok) throw 0;
+          if (window.toast) window.toast('✓ ' + x.nombre + ' · ep ' + x.siguiente, 'ok');
+          if (typeof window.cargar === 'function') window.cargar();
+          _cargando = null;
+          await cargar();
+          pintar(cuerpo, p);
+        } catch (_) { b.disabled = false; if (window.toast) window.toast(tr('No se pudo guardar'), 'err'); }
+      };
+      f.onclick = () => { cerrar(); if (window.abrirModal) window.abrirModal(encodeURIComponent(x.nombre)); };
+      f.append(portada(x.imagen), i, b);
+      cuerpo.append(f);
+    });
+
+    // Próximos
+    const prox = d.proximos || [];
+    if (prox.length) {
+      cuerpo.append(el('h3', 'mav-h', 'Próximos episodios'));
+      prox.forEach(x => {
+        const f = el('div', 'mav-fila');
+        const i = el('div', 'i');
+        const n = el('div', 'n'); n.textContent = x.nombre; n.setAttribute('data-no-i18n', '');
+        const s = el('div', 's'); s.textContent = tr('Ep') + ' ' + x.ep + ' · ' + cuando(x.at); s.setAttribute('data-no-i18n', '');
+        i.append(n, s);
+        f.onclick = () => { cerrar(); if (window.abrirModal) window.abrirModal(encodeURIComponent(x.nombre)); };
+        f.append(portada(x.imagen), i);
+        cuerpo.append(f);
+      });
+    }
+
+    // Te avisa de
+    const vig = d.vigilados || [];
+    const h3 = el('h3', 'mav-h', 'Te avisa de');
+    if (vig.length) { const c = el('span'); c.textContent = '· ' + vig.length; h3.append(c); }
+    cuerpo.append(h3);
+    if (!vig.length) {
+      cuerpo.append(el('div', 'mav-vacio', 'Todavía de nada. Te avisa solo de lo que estás viendo y sigue en emisión; para cualquier otro, abre su ficha, pulsa ✏️ y marca «Notificar nuevos eps».'));
+    }
+    vig.forEach(x => {
+      const f = el('div', 'mav-fila');
+      const i = el('div', 'i');
+      const n = el('div', 'n'); n.textContent = x.nombre; n.setAttribute('data-no-i18n', '');
+      i.append(n);
+      const t = el('span', 'mav-tag', x.motivo === 'campana' ? '🔔 Lo pediste tú' : '▶ Lo estás viendo');
+      const q = el('button', 'mav-quitar', 'Quitar'); q.type = 'button';
+      q.title = tr('Dejar de avisar de este anime');
+      q.onclick = async e => {
+        e.stopPropagation(); q.disabled = true;
+        try {
+          const r = await fetch('/api/notif/vigilar', {method: 'POST', headers: {'Content-Type': 'application/json'},
+                                                       body: JSON.stringify({nombre: x.nombre, activo: false})});
+          if (!r.ok) throw 0;
+          await cargar(true); pintar(cuerpo, p);
+          if (window.toastUndo) {
+            window.toastUndo(tr('Ya no te aviso de') + ' ' + x.nombre, async () => {
+              await fetch('/api/notif/vigilar', {method: 'POST', headers: {'Content-Type': 'application/json'},
+                                                 body: JSON.stringify({nombre: x.nombre, activo: true})});
+              await cargar(true);
+              if (document.getElementById('mav')) pintar(cuerpo, p);
+            });
+          }
+        } catch (_) { q.disabled = false; }
+      };
+      f.onclick = () => { cerrar(); if (window.abrirModal) window.abrirModal(encodeURIComponent(x.nombre)); };
+      f.append(portada(x.imagen), i, t, q);
+      cuerpo.append(f);
+    });
+
+    // Pie
+    p.querySelector('.mav-pie')?.remove();
+    const pie = el('div', 'mav-pie');
+    if (escritorio() === 'on') {
+      const pr = el('button', 'mav-btn', 'Probar un aviso'); pr.type = 'button';
+      pr.onclick = () => window.probarAvisoEscritorio && window.probarAvisoEscritorio();
+      pie.append(pr);
+    }
+    const mv = el('button', 'mav-btn', '📲 Avisos en el móvil'); mv.type = 'button';
+    mv.onclick = () => { cerrar(); if (window.MiraruPlus) window.MiraruPlus.abrir('movil'); };
+    pie.append(mv);
+    p.append(pie);
+  }
+
+  function bloqueEscritorio(cuerpo, p) {
+    const est = escritorio();
+    const caja = el('div', 'mav-esc' + (est === 'bloqueado' || est === 'no' ? ' mal' : ''));
+    const t = el('div', 't');
+    if (est === 'no') {
+      t.append(el('b', '', 'Este navegador no muestra avisos'), el('small', '', 'Los episodios nuevos seguirán saliendo aquí, en la campana.'));
+      caja.append(t);
+      return caja;
+    }
+    if (est === 'bloqueado') {
+      t.append(el('b', '', 'El navegador tiene bloqueados los avisos de Miraru'),
+               el('small', '', 'Para desbloquearlos: pulsa el candado 🔒 a la izquierda de la dirección, busca «Notificaciones» y elige «Permitir». Luego vuelve a abrir este panel.'));
+      caja.append(t);
+      return caja;
+    }
+    const on = est === 'on';
+    t.append(el('b', '', on ? 'Avisos en el escritorio: activados' : 'Avisos en el escritorio: desactivados'),
+             el('small', '', on ? 'Cuando salga un episodio de lo que sigues, te llega un aviso de Windows mientras Miraru esté abierto.'
+                                : 'Actívalos para enterarte de cada episodio nuevo aunque estés en otra ventana.'));
+    const sw = el('button', 'mav-sw'); sw.type = 'button';
+    sw.setAttribute('role', 'switch'); sw.setAttribute('aria-checked', String(on));
+    sw.setAttribute('aria-label', tr('Avisos en el escritorio'));
+    sw.onclick = async () => {
+      sw.disabled = true;
+      if (on) await window.desactivarAvisosEscritorio(); else await window.activarAvisosEscritorio();
+      sw.disabled = false;
+      pintar(cuerpo, p);
+      pintarInsignia();
+    };
+    caja.append(t, sw);
+    return caja;
+  }
+
+  window.MiraruAvisos = {abrir, cerrar, cargar, pintarInsignia};
+  // Al cargar y cada 30 min: el número de la campana al día.
+  cargar();
+  setInterval(() => cargar(), 30 * 60 * 1000);
+})();

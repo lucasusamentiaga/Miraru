@@ -1,6 +1,19 @@
 # Changelog
 
-## v2.18.8 (en preparación: sale con la apertura de la venta de Plus)
+## v2.18.8 — Panel de Avisos y tu suscripción de Plus
+
+- **Avisos** (static/avisos.js): la campana abre un panel con «Ya puedes ver» (+1 visto), «Próximos
+  episodios» y «Te avisa de» (motivo: campanita o «lo estás viendo»; «Quitar» con deshacer). Interruptor de
+  avisos en el escritorio con estados activado / desactivado / bloqueado (cómo desbloquear) / no soportado.
+  El número rojo = animes con episodios por ver, siempre (antes solo con los avisos encendidos).
+- **Arreglos**: guardar un anime con «Notificar nuevos eps» APAGABA los avisos si ya estaban encendidos
+  (`pedirPermiso()` era un interruptor); tras recargar la página la comprobación cada 30 min no
+  arrancaba; un anime terminado hace > 3 semanas y a medias salía como «episodio nuevo»
+  (`_ultimo_emitido()` con `status`/`endDate` de AniList).
+- `GET /api/notif/check` devuelve `pendientes` (+ `nuevos`), `proximos` y `vigilados`;
+  `POST /api/notif/vigilar` y config `notif_silenciados` (quitar los automáticos).
+
+### Plus (inactivo hasta abrir la venta)
 
 - **Tu suscripción** en la ventana de Plus: plan, precio, fecha de la próxima renovación (en amarillo si
   faltan ≤ 7 días), «Gestionar o cancelar» (account.microsoft.com/services) y «Comprobar ahora».

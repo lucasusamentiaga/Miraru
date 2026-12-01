@@ -5,6 +5,7 @@ Google Sheets es sincronización opcional.
 """
 from __future__ import annotations
 
+import json
 import os
 import sqlite3
 import threading
@@ -689,17 +690,52 @@ def registrar_historial(nombre: str, estado: str, nota: str = ""):
 # ── Listas personalizadas / Favoritos / Notificaciones ────────────────────────
 
 
+NOTIF_SILENCIADOS = "notif_silenciados"
+
+
+def notif_silenciados() -> set[str]:
+    """v2.18.8: animes que salen solos en Avisos (los estás viendo y siguen en
+    emisión) y que has quitado a mano."""
+    try:
+        v = json.loads(get_config(NOTIF_SILENCIADOS) or "[]")
+        return {str(x) for x in v} if isinstance(v, list) else set()
+    except ValueError:
+        return set()
+
+
 def listar_con_notif() -> list[dict]:
     """Animes de los que avisar cuando salga un episodio: los que tienen la
     campanita y, v2.16.1, también los que estás viendo y siguen en emisión
-    (antes sin la campanita no avisaba de nada, aunque activaras «Avisos»)."""
+    (antes sin la campanita no avisaba de nada, aunque activaras «Avisos»).
+    v2.18.8: cada uno lleva `motivo` («campana» o «viendo») y los que quitaste
+    a mano del aviso automático no salen."""
+    silenciados = notif_silenciados()
     with get_conn() as conn:
         rows = conn.execute(
             "SELECT * FROM animes WHERE notif_activa=1 OR ("
             " estado_usuario IN ('viendo','watching') AND COALESCE(tipo,'anime') <> 'manga'"
             " AND lower(COALESCE(estado_anime,'')) IN ('en emisión','en emision','releasing','currently airing'))"
         ).fetchall()
-        return [dict(r) for r in rows]
+    out = []
+    for r in rows:
+        d = dict(r)
+        d["motivo"] = "campana" if d.get("notif_activa") == 1 else "viendo"
+        if d["motivo"] == "viendo" and d["nombre"] in silenciados:
+            continue
+        out.append(d)
+    return out
+
+
+def notif_vigilar(nombre: str, activo: bool) -> None:
+    """Avisar (o dejar de avisar) de un anime, sea por la campanita o automático."""
+    sil = notif_silenciados()
+    if activo:
+        sil.discard(nombre)
+        actualizar_anime(nombre, {"notif_activa": 1})
+    else:
+        actualizar_anime(nombre, {"notif_activa": 0})
+        sil.add(nombre)
+    set_config(NOTIF_SILENCIADOS, json.dumps(sorted(sil), ensure_ascii=False))
 
 
 
