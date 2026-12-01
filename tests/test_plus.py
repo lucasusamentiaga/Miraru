@@ -190,3 +190,66 @@ def test_stats_avanzadas_ignoran_marcas_masivas(cliente):
     assert r["faltan_episodios"] == 10
     w = c.get("/api/stats/wrapped/extra?year=2026").json()
     assert w["hora_top"] == 23
+
+
+# ── v2.18.8: tu suscripción y el recordatorio antes de renovarse ─────────────
+def test_recordatorio_antes_de_renovar_una_sola_vez(db, monkeypatch):
+    import time
+
+    import plus
+    _sin_plus(monkeypatch)
+    monkeypatch.setenv("MIRARU_VENTA", "1")
+    monkeypatch.setattr(plus, "empaquetado", lambda: False)
+    ahora = time.time()
+    # anual: a 20 días no avisa, a 5 sí
+    db.set_config(plus.CLAVE, json.dumps({"plus": True, "plan": "anual", "fuente": "store",
+                                          "comprobado": ahora, "caduca": ahora + 20 * 86400}))
+    assert plus.estado()["recordatorio"] is None
+    db.set_config(plus.CLAVE, json.dumps({"plus": True, "plan": "anual", "fuente": "store",
+                                          "comprobado": ahora, "caduca": ahora + 5 * 86400}))
+    r = plus.estado()
+    assert r["plus"] is True and r["recordatorio"]["dias"] == 5 and r["gestionar"].startswith("https://account.microsoft.com")
+    plus.recordatorio_visto()
+    assert plus.estado()["recordatorio"] is None
+    # mensual: solo los 3 últimos días
+    db.set_config(plus.CLAVE, json.dumps({"plus": True, "plan": "mensual", "fuente": "store",
+                                          "comprobado": ahora, "caduca": ahora + 5 * 86400}))
+    assert plus.estado()["recordatorio"] is None
+    db.set_config(plus.CLAVE, json.dumps({"plus": True, "plan": "mensual", "fuente": "store",
+                                          "comprobado": ahora, "caduca": ahora + 2 * 86400}))
+    assert plus.estado()["recordatorio"]["dias"] == 2
+
+
+def test_al_terminar_se_recuerda_el_plan(db, monkeypatch):
+    import time
+
+    import plus
+    _sin_plus(monkeypatch)
+    monkeypatch.setenv("MIRARU_VENTA", "1")
+    monkeypatch.setattr(plus, "empaquetado", lambda: True)
+    ahora = time.time()
+    db.set_config(plus.CLAVE, json.dumps({"plus": True, "plan": "mensual", "fuente": "store",
+                                          "comprobado": ahora, "caduca": ahora - 3600}))
+    monkeypatch.setattr(plus, "_licencia_store", lambda: (False, "", 0.0))
+    r = plus.refrescar()
+    assert r["plus"] is False and r["termino"]["plan"] == "mensual"
+    # sigue recordándolo en las siguientes comprobaciones
+    assert plus.refrescar()["termino"]["plan"] == "mensual"
+
+
+def test_el_recordatorio_llega_al_movil_una_vez(db, monkeypatch):
+    import time
+
+    import avisos_movil
+    import plus
+    enviados = []
+    monkeypatch.setattr(avisos_movil, "enviar", lambda *a, **k: enviados.append(a) or True)
+    caduca = time.time() + 2 * 86400
+    plus._avisar_movil("anual", caduca)
+    plus._avisar_movil("anual", caduca)
+    assert len(enviados) == 1 and "renueva" in enviados[0][1]
+
+
+def test_marcar_recordatorio_visto(cliente):
+    c, _ = cliente
+    assert c.post("/api/plus/recordatorio/visto").json() == {"ok": True}

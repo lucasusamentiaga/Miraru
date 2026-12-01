@@ -91,9 +91,25 @@
 .mplus-qr ol{margin:0;padding-left:18px;font-size:12.5px;color:var(--muted,#a49dc0)}
 .mplus-qr code{font-size:11.5px;word-break:break-all;color:var(--fg,#fff)}
 .mplus-candado{margin-left:6px;font-size:.85em;opacity:.85}
+.mplus-sub{margin:0 0 16px;padding:14px 16px;border-radius:14px;background:var(--card2,#110e1c);border:1px solid var(--border,#2b2542)}
+.mplus-sub h3{margin:0 0 10px;font-size:13px;font-weight:700;color:var(--muted,#a49dc0)}
+.mplus-sub dl{margin:0 0 12px;display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:13.5px}
+.mplus-sub dt{color:var(--muted,#a49dc0)}
+.mplus-sub dd{margin:0;font-weight:600}
+.mplus-sub .pronto{color:#fbbf24}
+.mplus-sub p{margin:0 0 12px;font-size:12.5px;color:var(--muted,#a49dc0);line-height:1.5}
+.mplus-plan .m{display:block;font-size:11.5px;color:var(--muted,#a49dc0);margin-top:2px}
+.mplus-recuerda{position:fixed;right:18px;bottom:18px;z-index:8500;width:min(360px,calc(100vw - 32px));padding:16px 16px 12px;
+  border-radius:16px;background:var(--card,#181426);color:var(--fg,#edecf4);border:1px solid var(--border,#2b2542);
+  box-shadow:0 18px 50px rgba(0,0,0,.45);font:13.5px/1.5 Inter,system-ui,sans-serif;animation:mplusPop .3s cubic-bezier(.16,1,.3,1)}
+.mplus-recuerda[hidden]{display:none}
+.mplus-recuerda b{display:block;font-size:14.5px;margin-bottom:4px}
+.mplus-recuerda p{margin:0 0 12px;color:var(--muted,#a49dc0)}
+.mplus-recuerda .mplus-btn{margin-bottom:0}
 @keyframes mplusIn{from{opacity:0}to{opacity:1}}
 @keyframes mplusPop{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
-[data-motion="reducido"] .mplus,[data-motion="reducido"] .mplus-fondo{animation:none}`;
+[data-motion="reducido"] .mplus,[data-motion="reducido"] .mplus-fondo,[data-motion="reducido"] .mplus-recuerda{animation:none}
+@media (prefers-reduced-motion:reduce){.mplus,.mplus-fondo,.mplus-recuerda{animation:none}}`;
     document.head.appendChild(st);
   }
 
@@ -114,6 +130,16 @@
   function aviso(msg, tipo) {
     if (window.toast) window.toast(tr(msg), tipo || 'ok');
   }
+
+  // v2.18.8: fechas en tu idioma («3 de enero de 2027»)
+  function fecha(ts) {
+    let lang = 'es';
+    try { lang = localStorage.getItem('lang') || document.documentElement.lang || 'es'; } catch (e) {}
+    try { return new Date(ts * 1000).toLocaleDateString(lang, {day: 'numeric', month: 'long', year: 'numeric'}); }
+    catch (e) { return new Date(ts * 1000).toLocaleDateString(); }
+  }
+  function nombrePlan(p) { return tr(p === 'anual' ? 'Anual' : p === 'mensual' ? 'Mensual' : 'Plus'); }
+  function abrirGestion(d) { window.open((d && d.gestionar) || 'https://account.microsoft.com/services', '_blank', 'noopener'); }
 
   async function post(url, body) {
     const r = await fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json'},
@@ -250,6 +276,7 @@
     cab.append(h, el('p', '', lanzamiento
       ? 'De estreno: mientras se abre la venta en la Microsoft Store, todo esto es gratis para ti.'
       : d.plus ? 'Gracias por apoyar Miraru. Esto es lo que tienes:'
+      : d.termino ? 'Tu Plus terminó. Tu lista y todo lo gratis siguen igual; si quieres, puedes volver cuando quieras.'
                : 'Lo de siempre sigue gratis. Plus añade esto y ayuda a que Miraru siga creciendo.'), x);
     if (d.plus) {
       const ins = el('span', 'mplus-insignia');
@@ -260,6 +287,7 @@
       cab.append(ins);
     }
     const cuerpo = el('div', 'mplus-cuerpo');
+    if (d.plus && d.fuente === 'store') cuerpo.append(tuSuscripcion(d, cerrar));
     const lista = el('ul', 'mplus-ventajas');
     (d.ventajas || []).forEach(v => {
       const li = el('li', 'mplus-v' + (v.id === foco ? ' foco' : ''));
@@ -292,7 +320,7 @@
       cuerpo.append(n);
     }
     if (!d.plus) {
-      let plan = 'anual';
+      let plan = (d.termino && d.termino.plan) || 'anual';
       const planes = el('div', 'mplus-planes');
       const tarjeta = (id, nombre, precio, extra) => {
         const b = el('button', 'mplus-plan'); b.type = 'button';
@@ -300,6 +328,10 @@
         b.append(el('span', 'n', nombre));
         const p = el('span', 'p'); p.textContent = precio; p.setAttribute('data-no-i18n', '');
         b.append(p);
+        if (id === 'anual') {
+          const m = el('span', 'm'); m.textContent = '≈ 1,67 €/' + tr('mes'); m.setAttribute('data-no-i18n', '');
+          b.append(m);
+        }
         if (extra) b.append(el('span', 'e', extra));
         b.onclick = () => { plan = id; planes.querySelectorAll('.mplus-plan').forEach(x => x.setAttribute('aria-pressed', String(x === b))); };
         return b;
@@ -322,10 +354,14 @@
           cerrar(); abrir();
         } else if (r.ok && r.d && r.d.modo !== 'store') {
           aviso('Se ha abierto la Microsoft Store');
+        } else if (r.d && r.d.motivo === 'cancelado') {
+          aviso('Compra cancelada: no se te ha cobrado nada.', 'err');
+        } else {
+          aviso('No se pudo abrir la compra. Prueba otra vez en un momento.', 'err');
         }
       };
       cuerpo.append(planes, comprar,
-        el('p', 'mplus-nota', 'Pago seguro con la Microsoft Store. Cancela cuando quieras desde tu cuenta de Microsoft.'));
+        el('p', 'mplus-nota', 'Pago seguro con la Microsoft Store. Se renueva solo y Miraru te avisa unos días antes; cancela cuando quieras desde tu cuenta de Microsoft.'));
       if (d.se_puede_comprar) {
         cuerpo.append(boton('Ya lo compré: comprobar', '', async () => {
           const r = await post('/api/plus/refrescar');
@@ -342,6 +378,60 @@
     if (f) f.scrollIntoView({block: 'nearest'});
   }
 
+  // v2.18.8: «Tu suscripción»: plan, cuándo se renueva y dónde gestionarla.
+  function tuSuscripcion(d, cerrar) {
+    const caja = el('section', 'mplus-sub');
+    caja.append(el('h3', '', 'Tu suscripción'));
+    const dl = el('dl');
+    const fila = (k, v, clase) => { const dd = el('dd', clase || ''); dd.textContent = v; dd.setAttribute('data-no-i18n', ''); dl.append(el('dt', '', k), dd); };
+    fila('Plan', nombrePlan(d.plan) + (d.plan ? ' · ' + d.precios[d.plan] : ''));
+    if (d.caduca) {
+      const dias = Math.ceil((d.caduca * 1000 - Date.now()) / 86400000);
+      fila('Próxima renovación', fecha(d.caduca) + (dias > 0 && dias <= 7 ? ' (' + tr('en') + ' ' + dias + ' ' + tr(dias === 1 ? 'día' : 'días') + ')' : ''),
+           dias > 0 && dias <= 7 ? 'pronto' : '');
+    }
+    caja.append(dl,
+      el('p', '', 'Se renueva sola en esa fecha con el mismo precio. Si la cancelas, sigues teniendo Plus hasta entonces. Unos días antes te avisamos aquí y, si tienes los avisos en el móvil, también allí.'));
+    caja.append(boton('Gestionar o cancelar', 'p', () => abrirGestion(d)),
+      boton('Comprobar ahora', '', async () => {
+        const r = await post('/api/plus/refrescar');
+        if (r.d) _guardar(r.d);
+        aviso(r.d && r.d.plus ? 'Tu Plus está al día' : 'No se encontró una suscripción activa', r.d && r.d.plus ? 'ok' : 'err');
+        cerrar(); abrir();
+      }));
+    return caja;
+  }
+
+  // v2.18.8: «Tu Plus se renueva pronto»: unos días antes (7 el anual, 3 el mensual),
+  // una sola vez por fecha, y sin taparse con otra ventana de Miraru.
+  function recordar(d) {
+    if (!d || !d.recordatorio || document.querySelector('.mplus-recuerda')) return;
+    let visto = false;
+    try { visto = sessionStorage.getItem('mplus_recuerda') === '1'; } catch (e) {}
+    if (visto) return;
+    const ocupado = () => document.querySelector('.modal-bg.open, .mnv-bg, .mnav-bg, .mdlg-fondo, #mplus, #wrap-fondo') ||
+                          document.body.classList.contains('mtour-on');
+    if (ocupado()) { setTimeout(() => recordar(d), 15000); return; }
+    css();
+    const r = d.recordatorio;
+    const caja = el('div', 'mplus-recuerda');
+    caja.setAttribute('role', 'status');
+    const t = el('b'); t.textContent = '✨ ' + tr('Tu Miraru Plus se renueva pronto');
+    const p = el('p');
+    p.textContent = tr('Tu plan') + ' ' + nombrePlan(r.plan).toLowerCase() + ' ' + tr('se renueva el') + ' ' + fecha(r.fecha) +
+      ' (' + tr('en') + ' ' + r.dias + ' ' + tr(r.dias === 1 ? 'día' : 'días') + '). ' +
+      tr('Si no quieres renovarlo, cancélalo antes desde tu cuenta de Microsoft.');
+    p.setAttribute('data-no-i18n', '');
+    const listo = () => { caja.remove(); try { sessionStorage.setItem('mplus_recuerda', '1'); } catch (e) {} post('/api/plus/recordatorio/visto'); };
+    caja.append(t, p, boton('Gestionar suscripción', 'p', () => { abrirGestion(d); listo(); }), boton('Entendido', '', listo));
+    document.body.append(caja);
+    // Si luego se abre otra ventana (el recorrido, Novedades…), se aparta hasta que se cierre.
+    const vigila = setInterval(() => {
+      if (!caja.isConnected) { clearInterval(vigila); return; }
+      caja.hidden = !!ocupado();
+    }, 800);
+  }
+
   function candado(nodo, id) {
     if (!nodo || es()) return false;
     if (!nodo.querySelector('.mplus-candado')) {
@@ -355,7 +445,7 @@
 
   window.MiraruPlus = {es, estado, abrir, candado};
   // Estado al día al cargar la página (barato: no pregunta a la Store cada vez).
-  estado();
+  estado().then(d => setTimeout(() => recordar(d), 3000));
   function porHash() {
     if (location.hash !== '#plus' && !location.hash.startsWith('#plus=')) return;
     const foco = location.hash.split('=')[1];

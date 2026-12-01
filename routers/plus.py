@@ -57,6 +57,13 @@ async def plus_refrescar():
     return await _hilo(plus.refrescar)
 
 
+@router.post("/api/plus/recordatorio/visto")
+async def plus_recordatorio_visto():
+    """v2.18.8: el aviso de «tu Plus se renueva pronto» ya se enseñó: no repetirlo."""
+    plus.recordatorio_visto()
+    return {"ok": True}
+
+
 @router.post("/api/plus/comprar")
 async def plus_comprar(req: _Plan):
     if req.plan not in plus.OFERTAS:

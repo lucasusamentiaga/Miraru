@@ -1,5 +1,17 @@
 # Changelog
 
+## v2.18.8 (en preparación: sale con la apertura de la venta de Plus)
+
+- **Tu suscripción** en la ventana de Plus: plan, precio, fecha de la próxima renovación (en amarillo si
+  faltan ≤ 7 días), «Gestionar o cancelar» (account.microsoft.com/services) y «Comprobar ahora».
+- **Recordatorio antes de renovarse**: 7 días antes (anual) o 3 (mensual), una vez por fecha
+  (`plus_recordado`). Tarjeta en la esquina que se aparta si hay otra ventana abierta. Si tienes
+  los avisos en el móvil (ntfy), también llega allí, una vez (`plus_recordado_movil`), desde `refrescar()`.
+  Sin correo: Miraru no tiene cuentas ni conoce el email del usuario.
+- **Si Plus termina**: lo dice, recuerda el plan (`termino`) y lo deja preseleccionado para volver.
+- Compra: aviso si se cancela («no se te ha cobrado nada») o si falla; el anual enseña ≈ 1,67 €/mes.
+- `plus.venta_abierta()` + `MIRARU_VENTA=1` para probar la venta en desarrollo.
+
 ## v2.18.7 — Buscador principal más claro y vivo
 
 - **Buscador para añadir** (`#bz`): 44 px de alto, lupa, botón borrar, tecla `N` visible; placeholder

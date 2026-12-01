@@ -45,6 +45,15 @@ VENTA_ABIERTA = False
 CADA = 6 * 3600          # se vuelve a preguntar a la Store cada 6 h
 GRACIA = 7 * 86400       # sin poder preguntar (sin internet): 7 días más
 
+# v2.18.8: tu suscripción. Donde se gestiona o cancela (la cuenta de Microsoft) y
+# cuántos días antes de renovarse o terminar se avisa (en Miraru y, si tienes los
+# avisos en el móvil, también allí). Sin correo: Miraru no tiene cuentas ni sabe
+# tu email; el cobro y sus recibos los manda Microsoft.
+GESTIONAR = "https://account.microsoft.com/services"
+AVISAR_DIAS = {"mensual": 3, "anual": 7}
+CLAVE_RECORDADO = "plus_recordado"          # caducidad ya avisada en Miraru
+CLAVE_RECORDADO_MOVIL = "plus_recordado_movil"
+
 # Lo que trae Plus (la ventana de Plus y la ficha lo enseñan así).
 VENTAJAS = [
     {"id": "saltar", "icono": "⏭️", "titulo": "Saltar opening y siguiente automático",
@@ -77,6 +86,11 @@ def empaquetado() -> bool:
         return False
 
 
+def venta_abierta() -> bool:
+    """¿Se puede comprar Plus? MIRARU_VENTA=1 la abre para probar en desarrollo."""
+    return VENTA_ABIERTA or os.environ.get("MIRARU_VENTA") == "1"
+
+
 def desde_codigo() -> bool:
     """Ejecutando el código fuente (no el .exe compilado): quien desarrolla."""
     if os.environ.get("MIRARU_PLUS") == "0":
@@ -103,11 +117,13 @@ def activo() -> bool:
 
 def estado(refrescar_si_toca: bool = True) -> dict:
     """{plus, fuente, plan, caduca, se_puede_comprar, precios, ventajas}."""
-    base = {"precios": PRECIOS, "ventajas": VENTAJAS, "se_puede_comprar": empaquetado() and VENTA_ABIERTA,
-            "venta_abierta": VENTA_ABIERTA}
+    abierta = venta_abierta()
+    base = {"precios": PRECIOS, "ventajas": VENTAJAS, "se_puede_comprar": empaquetado() and abierta,
+            "venta_abierta": abierta, "gestionar": GESTIONAR, "recordatorio": None,
+            "comprobado": 0, "termino": None}
     if os.environ.get("MIRARU_PLUS") == "1" or desde_codigo():
         return {**base, "plus": True, "fuente": "desarrollo", "plan": "", "caduca": 0}
-    if not VENTA_ABIERTA and os.environ.get("MIRARU_PLUS") != "0":
+    if not abierta and os.environ.get("MIRARU_PLUS") != "0":
         return {**base, "plus": True, "fuente": "lanzamiento", "plan": "", "caduca": 0}
     d = _leer()
     ahora = time.time()
@@ -121,8 +137,58 @@ def estado(refrescar_si_toca: bool = True) -> dict:
             plus = False
         if ahora - float(d.get("comprobado", 0) or 0) > CADA + GRACIA:
             plus = False
-    return {**base, "plus": plus, "fuente": d.get("fuente", ""), "plan": d.get("plan", ""),
-            "caduca": float(d.get("caduca", 0) or 0)}
+    caduca = float(d.get("caduca", 0) or 0)
+    plan = d.get("plan", "")
+    # Si ya no tienes Plus pero lo tuviste: cuándo terminó y qué plan era (para ofrecer volver).
+    termino = d.get("termino") if not plus else None
+    if not plus and not termino and d.get("plus") and caduca:
+        termino = {"plan": plan, "fecha": caduca}
+    return {**base, "plus": plus, "fuente": d.get("fuente", ""), "plan": plan, "caduca": caduca,
+            "comprobado": float(d.get("comprobado", 0) or 0), "termino": termino,
+            "recordatorio": recordatorio(plus, plan, caduca, ahora)}
+
+
+# ── Recordatorio antes de renovarse o terminar ───────────────────────────────
+def _dias_para(caduca: float, ahora: float) -> float:
+    return (caduca - ahora) / 86400
+
+
+def recordatorio(plus: bool, plan: str, caduca: float, ahora: float | None = None,
+                 clave: str = CLAVE_RECORDADO) -> dict | None:
+    """{dias, fecha, plan} si toca avisar (y no se avisó ya de esta fecha)."""
+    if not plus or not caduca:
+        return None
+    ahora = ahora or time.time()
+    dias = _dias_para(caduca, ahora)
+    if not (0 < dias <= AVISAR_DIAS.get(plan, 3)):
+        return None
+    if (db.get_config(clave) or "") == str(int(caduca)):
+        return None
+    return {"dias": max(1, int(-(-dias // 1))), "fecha": caduca, "plan": plan}
+
+
+def recordatorio_visto() -> None:
+    d = _leer()
+    if d.get("caduca"):
+        db.set_config(CLAVE_RECORDADO, str(int(float(d["caduca"]))))
+
+
+def _avisar_movil(plan: str, caduca: float) -> None:
+    """Con los avisos en el móvil activados, el recordatorio llega también allí (una vez)."""
+    r = recordatorio(True, plan, caduca, clave=CLAVE_RECORDADO_MOVIL)
+    if not r:
+        return
+    try:
+        import datetime
+
+        import avisos_movil
+        fecha = datetime.datetime.fromtimestamp(caduca).strftime("%d/%m/%Y")
+        txt = (f"Tu Miraru Plus ({'anual' if plan == 'anual' else 'mensual'}) se renueva o termina el {fecha}. "
+               "Si no quieres renovarlo, cancélalo antes en tu cuenta de Microsoft.")
+        if avisos_movil.enviar("Miraru Plus se renueva pronto", txt, etiquetas="sparkles", clic=GESTIONAR):
+            db.set_config(CLAVE_RECORDADO_MOVIL, str(int(caduca)))
+    except Exception as e:  # noqa: BLE001
+        log.warning("Plus: recordatorio en el móvil: %s", e)
 
 
 def refrescar() -> dict:
@@ -135,8 +201,17 @@ def refrescar() -> dict:
         except Exception as e:  # noqa: BLE001
             log.warning("Plus: no se pudo preguntar a la Store: %s", e)
             return estado(refrescar_si_toca=False)
-        _guardar({"plus": plus, "plan": plan, "caduca": caduca, "fuente": "store",
-                  "comprobado": time.time()})
+        antes = _leer()
+        nuevo = {"plus": plus, "plan": plan, "caduca": caduca, "fuente": "store", "comprobado": time.time()}
+        if not plus:
+            # Se acabó (o nunca lo tuvo): se recuerda cuándo terminó para ofrecer volver.
+            if antes.get("plus") and antes.get("plan"):
+                nuevo["termino"] = {"plan": antes["plan"], "fecha": float(antes.get("caduca") or time.time())}
+            elif antes.get("termino"):
+                nuevo["termino"] = antes["termino"]
+        _guardar(nuevo)
+    if plus and caduca:
+        _avisar_movil(plan, caduca)
     return estado(refrescar_si_toca=False)
 
 
