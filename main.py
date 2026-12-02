@@ -3764,32 +3764,85 @@ async def streak():
     return db.ep_log_streak()
 
 
+_portadas_cache: dict[str, tuple[float, bytes, str]] = {}
+
+
+@app.get("/api/portada")
+async def portada(url: str):
+    """v2.18.9: la portada de un anime de TU lista, servida por Miraru. La
+    imagen de «Mi año en anime» se dibuja en un lienzo y el navegador no deja
+    exportarlo con imágenes de webs sin CORS (salía una letra en vez de la
+    portada). Solo sirve URLs que ya son la portada de algún anime guardado."""
+    if not url.startswith(("https://", "http://")):
+        raise HTTPException(400, "URL no válida")
+    with db.get_conn() as conn:
+        if not conn.execute("SELECT 1 FROM animes WHERE imagen=? LIMIT 1", (url,)).fetchone():
+            raise HTTPException(404, "No es una portada de tu lista")
+    hit = _portadas_cache.get(url)
+    if hit and hit[0] > _time.time() - 6 * 3600:
+        return Response(content=hit[1], media_type=hit[2], headers={"Cache-Control": "max-age=86400"})
+
+    def _bajar():
+        r = requests.get(url, timeout=10, headers={"User-Agent": "Mozilla/5.0", "Referer": ""}, stream=True)
+        tipo = r.headers.get("Content-Type", "").split(";")[0].strip()
+        if r.status_code != 200 or not tipo.startswith("image/"):
+            return None, ""
+        datos = r.raw.read(5 * 1024 * 1024 + 1, decode_content=True)
+        if len(datos) > 5 * 1024 * 1024:
+            return None, ""
+        return datos, tipo
+    datos, tipo = await asyncio.get_running_loop().run_in_executor(executor, _bajar)
+    if not datos:
+        raise HTTPException(502, "No se pudo bajar la portada")
+    if len(_portadas_cache) > 60:
+        _portadas_cache.clear()
+    _portadas_cache[url] = (_time.time(), datos, tipo)
+    return Response(content=datos, media_type=tipo, headers={"Cache-Control": "max-age=86400"})
+
+
 @app.get("/api/stats/completion")
 async def stats_completion():
-    """'Tiempo hasta completar': combina ep_log (primer/último visionado) con el
-    estado del anime. Solo devuelve animes completados con varios eps loggeados —
-    para los importados de golpe ep_log está vacío, así que no aparecen."""
+    """«Ritmo para terminar» (v2.18.9; antes «Tiempo hasta completar», que
+    parecía lo que te falta y en realidad eran animes ya terminados):
+    - en_curso: lo que estás viendo, cuántos episodios te quedan y cuánto
+      tardarías a tu ritmo de los últimos 30 días;
+    - animes: lo que ya terminaste y en cuántos días (de ep_log: primer y
+      último episodio marcado; los importados de golpe no tienen fechas)."""
+    import math
+
+    import emision
     spans = {s["nombre"]: s for s in db.ep_log_spans(min_eps=2)}
-    if not spans:
-        return {"animes": []}
-    out = []
+    ritmo = db.ep_log_ritmo(30)
+    hechos, en_curso = [], []
     for a in db.listar_animes():
-        s = spans.get(a["nombre"])
-        if not s:
+        if (a.get("tipo") or "anime") == "manga":
             continue
         estado = a.get("estado_usuario", "")
-        if estado not in ("completado", "completed"):
-            continue
-        out.append({
-            "nombre":     a["nombre"],
-            "imagen":     a.get("imagen") or "",
-            "episodios":  s["episodios"],
-            "dias":       s["dias"],
-            "primer":     s["primer"],
-            "ultimo":     s["ultimo"],
-        })
-    out.sort(key=lambda x: -x["dias"])
-    return {"animes": out[:15]}
+        if estado in ("completado", "completed"):
+            s = spans.get(a["nombre"])
+            if s:
+                hechos.append({"nombre": a["nombre"], "imagen": a.get("imagen") or "",
+                               "episodios": s["episodios"], "dias": s["dias"],
+                               "primer": s["primer"], "ultimo": s["ultimo"]})
+        elif estado in ("viendo", "watching"):
+            vistos = int(a.get("episodios_vistos") or 0)
+            try:
+                total = int(a.get("capitulos") or 0)
+            except (TypeError, ValueError):
+                total = 0
+            emitidos = int(emision.emitidos(a) or 0) if a.get("estado_anime") == "En emisión" else 0
+            tope = emitidos or total
+            if not tope or vistos >= tope:
+                continue
+            quedan = tope - vistos
+            r = ritmo.get(a["nombre"]) or ritmo.get("_total") or 0
+            en_curso.append({"nombre": a["nombre"], "imagen": a.get("imagen") or "",
+                             "vistos": vistos, "total": total, "quedan": quedan,
+                             "en_emision": bool(emitidos),
+                             "dias_estimados": max(1, math.ceil(quedan / r)) if r else None})
+    hechos.sort(key=lambda x: x["ultimo"], reverse=True)
+    en_curso.sort(key=lambda x: (x["dias_estimados"] is None, x["dias_estimados"] or 0, x["quedan"]))
+    return {"animes": hechos[:12], "en_curso": en_curso[:8]}
 
 
 @app.get("/api/continuar")
@@ -4266,7 +4319,7 @@ async def anime_scores(nombre: str):
 # ── Recomendaciones (AniList trending filtrado por géneros del usuario) ────────
 
 @app.get("/api/recomendaciones")
-async def api_recomendaciones():
+async def api_recomendaciones(pagina: int = 1):
     animes = db.listar_animes()
     genre_weight: Counter = Counter()
     nombres_existentes = set()
@@ -4287,14 +4340,20 @@ async def api_recomendaciones():
     if not top_genres:
         top_genres = ["Action", "Adventure", "Fantasy"]
     loop = asyncio.get_running_loop()
-    result = await loop.run_in_executor(executor, _fetch_recomendaciones, top_genres, nombres_existentes, anilist_ids_existentes)
+    pagina = max(1, min(int(pagina), 10))
+    result = await loop.run_in_executor(executor, _fetch_recomendaciones, top_genres, nombres_existentes,
+                                        anilist_ids_existentes, pagina)
     return result
 
 
-def _fetch_recomendaciones(top_genres: list, existentes: set, existentes_ids: set | None = None) -> dict:
+def _fetch_recomendaciones(top_genres: list, existentes: set, existentes_ids: set | None = None,
+                           pagina: int = 1) -> dict:
+    """v2.18.9: por páginas («+ Ver más»): cada página son 30 de AniList, de las
+    que se quitan las que ya tienes."""
     try:
-        query = """query($genres: [String]) {
-          Page(page:1, perPage:30) {
+        query = """query($genres: [String], $page: Int) {
+          Page(page:$page, perPage:30) {
+            pageInfo { hasNextPage }
             media(sort:TRENDING_DESC, type:ANIME, genre_in:$genres, isAdult:false,
                   status_in:[RELEASING,NOT_YET_RELEASED,FINISHED]) {
               id title { romaji english }
@@ -4305,9 +4364,13 @@ def _fetch_recomendaciones(top_genres: list, existentes: set, existentes_ids: se
             }
           }
         }"""
-        data, fallo = _anilist_con_error(query, {"genres": top_genres}, timeout=15)
+        data, fallo = _anilist_con_error(query, {"genres": top_genres, "page": pagina}, timeout=15)
         items = (data.get("Page") or {}).get("media", [])
+        hay_mas = bool(((data.get("Page") or {}).get("pageInfo") or {}).get("hasNextPage")) and pagina < 10
         if not items:
+            if pagina > 1:
+                return {"recomendaciones": [], "hay_mas": False, "pagina": pagina,
+                        "generos_base": [generos.nombre(g) for g in top_genres]}
             return _recomendaciones_respaldo(top_genres, existentes, fallo)
         recos = []
         for a in items:
@@ -4334,8 +4397,9 @@ def _fetch_recomendaciones(top_genres: list, existentes: set, existentes_ids: se
                 "trending": a.get("trending") or 0,
             })
         recos.sort(key=lambda x: -x["trending"])
-        return {"recomendaciones": recos[:15], "generos_base": [generos.nombre(g) for g in top_genres],
-                "fuente": "AniList"}
+        return {"recomendaciones": recos[:15] if pagina == 1 else recos, "generos_base": [generos.nombre(g) for g in top_genres],
+                "fuente": "AniList", "pagina": pagina, "hay_mas": hay_mas or (pagina == 1 and len(recos) > 15),
+                "sobrantes": recos[15:] if pagina == 1 else []}
     except Exception as e:
         _sync_log.warning("Recomendaciones error: %s", e)
         return _recomendaciones_respaldo(top_genres, existentes, str(e)[:200])
@@ -4438,6 +4502,46 @@ async def _fichas_gateway(pares: list) -> tuple:
     if any(f.get("imagen") for f in datos.values()):
         _cache_set(clave, (datos, aviso), ttl=_TTL_FICHAS_GATEWAY)
     return datos, aviso
+
+
+_TOP_CACHE: dict = {}
+
+
+@app.get("/api/recomendaciones/top")
+async def api_reco_top():
+    """v2.18.9: «Animes mejor valorados»: los 50 con mejor nota media de AniList
+    (con un mínimo de popularidad para que no se cuelen rarezas con 40 votos).
+    Los que ya tienes salen marcados, no se quitan: es un ranking."""
+    if _TOP_CACHE.get("t", 0) > _time.time() - 12 * 3600 and _TOP_CACHE.get("d"):
+        items = _TOP_CACHE["d"]
+    else:
+        q = """query { Page(page:1, perPage:50) {
+            media(sort:SCORE_DESC, type:ANIME, isAdult:false, popularity_greater:20000, format_in:[TV,MOVIE,ONA,OVA,TV_SHORT]) {
+              id title { romaji english } coverImage { large } siteUrl genres episodes format
+              averageScore popularity seasonYear } } }"""
+        data, fallo = await asyncio.get_running_loop().run_in_executor(
+            executor, lambda: _anilist_con_error(q, {}, timeout=15))
+        items = []
+        for m in ((data or {}).get("Page") or {}).get("media") or []:
+            t = m.get("title") or {}
+            items.append({"id": m.get("id"), "nombre": (t.get("english") or t.get("romaji") or "").strip(),
+                          "romaji": (t.get("romaji") or "").strip(),
+                          "imagen": (m.get("coverImage") or {}).get("large") or "",
+                          "generos": [generos.nombre(g) for g in (m.get("genres") or [])[:3]],
+                          "episodios": m.get("episodes") or None, "formato": m.get("format") or "",
+                          "anio": m.get("seasonYear"), "puntuacion_global": round((m.get("averageScore") or 0) / 10, 1),
+                          "link": m.get("siteUrl") or ""})
+        if not items:
+            return {"top": [], "error": "Ahora mismo no se puede cargar el ranking. Inténtalo en un rato."}
+        _TOP_CACHE.update(t=_time.time(), d=items)
+    animes = db.listar_animes()
+    ids = {int(a["anilist_id"]) for a in animes if a.get("anilist_id")}
+    claves = {db.clave_nombre(a.get("nombre") or "") for a in animes}
+    out = []
+    for i, it in enumerate(items, 1):
+        en = (it["id"] in ids) or db.clave_nombre(it["nombre"]) in claves or db.clave_nombre(it["romaji"]) in claves
+        out.append({**it, "puesto": i, "en_lista": en})
+    return {"top": out}
 
 
 @app.get("/api/recomendaciones/principiante")
@@ -4619,15 +4723,24 @@ async def stats_wrapped(year: Optional[int] = None):
             # v2.16: sin contar importaciones ni sincronizaciones masivas
             # (cientos de «completado» en el mismo minuto al importar de
             # AniList no son cientos de animes terminados ese año).
-            completados_year = int(conn.execute(
-                "SELECT COUNT(DISTINCT h.nombre) AS c FROM historial h "
+            completados_nombres = {r["nombre"] for r in conn.execute(
+                "SELECT DISTINCT h.nombre FROM historial h "
                 "WHERE strftime('%Y', h.fecha) = ? AND h.estado IN ('completado','completed') "
                 "AND substr(h.fecha, 1, 16) IN ("
                 "  SELECT substr(fecha, 1, 16) FROM historial "
                 "  WHERE strftime('%Y', fecha) = ? AND estado IN ('completado','completed') "
                 "  GROUP BY substr(fecha, 1, 16) HAVING COUNT(*) <= 5)",
                 (str(year), str(year))
-            ).fetchone()["c"] or 0)
+            ).fetchall()}
+            # v2.18.9: también los terminados cuyo ÚLTIMO episodio marcaste ese año
+            # (si el cambio de estado no quedó en el historial, contaban 0).
+            completados_nombres |= {r["nombre"] for r in conn.execute(
+                "SELECT l.nombre FROM ep_log l JOIN animes a ON a.nombre = l.nombre "
+                "WHERE a.estado_usuario IN ('completado','completed') AND COALESCE(a.tipo,'anime') <> 'manga' "
+                "GROUP BY l.nombre HAVING strftime('%Y', MAX(l.fecha)) = ? "
+                "AND MAX(l.episodio) >= COALESCE(MAX(a.episodios_vistos), 0)",
+                (str(year),)).fetchall()}
+            completados_year = len(completados_nombres)
         # Top géneros: solo de animes con actividad ese año
         relevantes = [a for a in animes if a["nombre"] in nombres_activos]
         genre_cnt: Counter = Counter()
@@ -4694,6 +4807,8 @@ async def stats_wrapped(year: Optional[int] = None):
                 # pueden contarse como de este año (Gurren Lagann: 7 este año, vas por el 21).
                 vistos_anio.append({"nombre": r["nombre"], "episodios": r["c"],
                                     "vas_por": int(a.get("episodios_vistos") or 0),
+                                    # v2.18.9: terminado → «lo terminaste», no «vas por el ep 27»
+                                    "completado": a.get("estado_usuario") in ("completado", "completed"),
                                     "imagen": a.get("imagen") or "", "puntuacion": a.get("puntuacion")})
             mas_vistos = vistos_anio[:5]
             nuevos_year = sum(1 for a in animes if str(a.get("creado_en") or "").startswith(y))

@@ -10,6 +10,59 @@
 (function () {
   "use strict";
 
+  // ── v2.18.9: dirección con nombre ─────────────────────────────────────────
+  // Miraru se abría en «127.0.0.1:8765/…»; ahora en «miraru.localhost:8765/…»
+  // (el navegador lo lleva a tu propio PC, igual que 127.0.0.1). Como cada
+  // dirección tiene sus propios ajustes guardados, al pasar se llevan con ella
+  // (tema, idioma, filtros…). Si el nombre no responde, se queda donde está.
+  try {
+    var NOMBRE = "miraru.localhost";
+    var h = location.hostname;
+    if (h === NOMBRE && location.hash.indexOf("#__migrar=") === 0) {
+      var datos = JSON.parse(decodeURIComponent(escape(atob(location.hash.slice(10)))));
+      Object.keys(datos || {}).forEach(function (k) {
+        if (k !== "__hash" && localStorage.getItem(k) === null) localStorage.setItem(k, String(datos[k]));
+      });
+      if (datos.notif_enabled === "1") {
+        // El permiso de avisos es de cada dirección: hay que darlo otra vez.
+        localStorage.setItem("notif_enabled", "0");
+        localStorage.setItem("miraru_reactivar_avisos", "1");
+      }
+      history.replaceState(null, "", location.pathname + location.search + (datos.__hash || ""));
+    } else if ((h === "127.0.0.1" || h === "localhost") && !/^\/(anilist|m\b|mobile|api)/.test(location.pathname) &&
+               window.fetch && sessionStorage.getItem("miraru_sin_nombre") !== "1") {
+      var destino = location.protocol + "//" + NOMBRE + (location.port ? ":" + location.port : "");
+      var ctl = window.AbortController ? new AbortController() : null;
+      var corte = setTimeout(function () { if (ctl) ctl.abort(); }, 1500);
+      fetch(destino + "/api/health", {mode: "no-cors", cache: "no-store", signal: ctl ? ctl.signal : undefined})
+        .then(function () {
+          clearTimeout(corte);
+          var copia = {__hash: location.hash || ""};
+          for (var i = 0; i < localStorage.length; i++) {
+            var k = localStorage.key(i);
+            copia[k] = localStorage.getItem(k);
+          }
+          var salto = function () {
+            location.replace(destino + location.pathname + location.search + "#__migrar=" +
+                             btoa(unescape(encodeURIComponent(JSON.stringify(copia)))));
+          };
+          // Los avisos con la pestaña cerrada (Web Push) se dan de baja aquí: si no,
+          // al reactivarlos en la dirección nueva llegarían dos veces.
+          if (copia.push_ok === "1" && navigator.serviceWorker) {
+            navigator.serviceWorker.getRegistration("/").then(function (reg) {
+              return reg && reg.pushManager.getSubscription();
+            }).then(function (sub) {
+              if (!sub) return;
+              return fetch("/api/push/unsubscribe", {method: "POST", headers: {"Content-Type": "application/json"},
+                                                     body: JSON.stringify({endpoint: sub.endpoint})})
+                .then(function () { return sub.unsubscribe(); });
+            }).catch(function () {}).then(salto);
+          } else salto();
+        })
+        .catch(function () { clearTimeout(corte); try { sessionStorage.setItem("miraru_sin_nombre", "1"); } catch (e) {} });
+    }
+  } catch (e) {}
+
   // Evitar que el navegador envíe el header Referer al cargar imágenes externas.
   // Sin esto, sitios como animeflv bloquean las portadas con 403 porque detectan
   // que la petición viene de un dominio distinto (hotlinking protection).
@@ -387,7 +440,8 @@
     ap.textContent = "🎨";
     ap.addEventListener("click", open);
     // v2.16: en la app, «?» repite el recorrido guiado cuando quieras.
-    if (location.pathname === "/app") {
+    // v2.18.9: en todas las pantallas con recorrido; abre la elección rápido / completo.
+    if (/^\/(app|manga|stats|novedades|calendario|recomendaciones|peliculas)\/?$/.test(location.pathname)) {
       var ay = document.createElement("button");
       ay.type = "button";
       ay.className = "md-b md-ap";
@@ -396,7 +450,11 @@
       ay.setAttribute("aria-label", "Recorrido por la app");
       ay.textContent = "?";
       ay.style.fontWeight = "800";
-      ay.addEventListener("click", function () { if (window.miraruTour) window.miraruTour.empezar(true); });
+      ay.addEventListener("click", function () {
+        if (window.miraruTour) { (window.miraruTour.elegir || window.miraruTour.empezar)(true); return; }
+        // Sin el recorrido cargado (no debería pasar): a la lista, que lo tiene.
+        location.href = "/app#recorrido";
+      });
       d.appendChild(ay);
     }
     d.appendChild(ap);

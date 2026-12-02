@@ -111,6 +111,7 @@
   function pintarInsignia() {
     const btn = document.getElementById('btn-notif-perm');
     if (!btn) return;
+    css();                     // el número rojo usa estos estilos aunque el panel no se haya abierto
     const esc = escritorio();
     const n = (_datos && _datos.pendientes || []).length;
     const ico = esc === 'on' ? '🔔' : '🔕';
@@ -288,6 +289,8 @@
     p.append(pie);
   }
 
+  function reactivar() { try { return localStorage.getItem('miraru_reactivar_avisos') === '1'; } catch (e) { return false; } }
+
   function bloqueEscritorio(cuerpo, p) {
     const est = escritorio();
     const caja = el('div', 'mav-esc' + (est === 'bloqueado' || est === 'no' ? ' mal' : ''));
@@ -306,13 +309,15 @@
     const on = est === 'on';
     t.append(el('b', '', on ? 'Avisos en el escritorio: activados' : 'Avisos en el escritorio: desactivados'),
              el('small', '', on ? 'Cuando salga un episodio de lo que sigues, te llega un aviso de Windows mientras Miraru esté abierto.'
+                                : reactivar() ? 'Miraru tiene dirección nueva (miraru.localhost) y el navegador pide el permiso otra vez: vuelve a activarlos.'
                                 : 'Actívalos para enterarte de cada episodio nuevo aunque estés en otra ventana.'));
     const sw = el('button', 'mav-sw'); sw.type = 'button';
     sw.setAttribute('role', 'switch'); sw.setAttribute('aria-checked', String(on));
     sw.setAttribute('aria-label', tr('Avisos en el escritorio'));
     sw.onclick = async () => {
       sw.disabled = true;
-      if (on) await window.desactivarAvisosEscritorio(); else await window.activarAvisosEscritorio();
+      if (on) await window.desactivarAvisosEscritorio();
+      else if (await window.activarAvisosEscritorio()) { try { localStorage.removeItem('miraru_reactivar_avisos'); } catch (e) {} }
       sw.disabled = false;
       pintar(cuerpo, p);
       pintarInsignia();

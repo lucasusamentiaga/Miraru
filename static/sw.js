@@ -47,7 +47,8 @@
 // v67 = Miraru Plus (static/plus.js).
 // v68 = Retomar (static/retomar.js) y pestañas en Estadísticas.
 // v75 = panel de Avisos (static/avisos.js).
-const CACHE_NAME = 'miraru-v75';
+// v76 = recorrido completo en todas las pantallas, miraru.localhost.
+const CACHE_NAME = 'miraru-v76';
 const STATIC_ASSETS = [
   '/',
   '/app',
@@ -63,6 +64,7 @@ const STATIC_ASSETS = [
   '/static/customize.js',
   '/static/plus.js',
   '/static/avisos.js',
+  '/static/tour.js',
   '/static/retomar.js',
   '/static/i18n-dom.js',
   '/static/dialogos.js',

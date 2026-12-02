@@ -896,6 +896,22 @@ def ep_log_spans(min_eps: int = 2) -> list[dict]:
     return out
 
 
+def ep_log_ritmo(dias: int = 30) -> dict:
+    """v2.18.9: tu ritmo reciente: {nombre: eps por día con actividad} y el
+    general («_total»), contando solo los días en que viste algo."""
+    with get_conn() as conn:
+        rows = conn.execute(
+            "SELECT nombre, COUNT(*) AS c, COUNT(DISTINCT date(fecha)) AS d FROM ep_log "
+            "WHERE fecha >= datetime('now', ?) AND " + _SIN_MANGA + " GROUP BY nombre",
+            (f"-{int(dias)} days",)).fetchall()
+        tot = conn.execute(
+            "SELECT COUNT(*) AS c, COUNT(DISTINCT date(fecha)) AS d FROM ep_log "
+            "WHERE fecha >= datetime('now', ?) AND " + _SIN_MANGA, (f"-{int(dias)} days",)).fetchone()
+    out = {r["nombre"]: r["c"] / max(1, r["d"]) for r in rows}
+    out["_total"] = (tot["c"] / max(1, tot["d"])) if tot and tot["c"] else 0.0
+    return out
+
+
 def ep_log_total(dias: Optional[int] = None) -> int:
     """Total de episodios vistos (loggeados) en los últimos N días (o todos)."""
     if dias is not None and int(dias) <= 0:

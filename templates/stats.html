@@ -66,6 +66,13 @@ main{padding:20px;max-width:900px;margin:0 auto}
 .anime-row .info{flex:1;min-width:0}
 .anime-row .name{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .anime-row .meta{font-size:11px;color:var(--muted)}
+.rt-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:18px}
+.rt-h{margin:0 0 10px;font-size:13px;font-weight:700;color:var(--muted)}
+.rt-barra{height:4px;border-radius:99px;background:rgba(255,255,255,.07);margin-top:6px;overflow:hidden}
+.rt-barra i{display:block;height:100%;border-radius:99px;background:var(--accent,#7c3aed)}
+.rt-ok{background:rgba(16,185,129,.12);color:#34d399}
+[data-theme=light] .rt-barra{background:rgba(0,0,0,.08)}
+[data-theme=light] .rt-ok{color:#047857}
 .score-badge{background:#1e1a30;color:#fbbf24;border-radius:6px;padding:3px 8px;font-size:12px;font-weight:700;flex-shrink:0}
 
 /* Improved KPI cards with gradient + icon */
@@ -378,6 +385,7 @@ a.anime-row:hover{background:var(--card2)}
 <!-- Sistema visual unificado (theme.css) -->
 <link rel="stylesheet" href="/static/theme.css">
 <script src="/static/customize.js"></script>
+<script src="/static/tour.js?v=2.18.9" defer></script>
 <script src="/static/i18n-dom.js" defer></script>
 <script src="/static/dialogos.js" defer></script>
 </head>
@@ -518,10 +526,13 @@ a.anime-row:hover{background:var(--card2)}
     <div id="logros-grid"></div>
   </div>
 
-  <!-- v2.4: tiempo hasta completar (derivado de ep_log) -->
+  <!-- v2.18.9: ritmo para terminar: lo que te queda y lo que ya terminaste -->
   <div class="section" id="completion-section" style="margin-bottom:16px;display:none">
-    <h2 id="lbl-completion">⏱ Tiempo hasta completar</h2>
-    <div class="anime-list" id="list-completion"></div>
+    <h2 id="lbl-completion">⏱ Ritmo para terminar</h2>
+    <div class="rt-cols">
+      <div id="rt-queda" hidden><h3 class="rt-h">Te queda por terminar</h3><div class="anime-list" id="list-queda"></div></div>
+      <div id="rt-hecho" hidden><h3 class="rt-h">Cuánto tardaste en terminarlos</h3><div class="anime-list" id="list-completion"></div></div>
+    </div>
   </div>
 
   <div class="grid-3">
@@ -840,49 +851,64 @@ async function arrancarStats() {
 
 arrancarStats();
 
-// v2.4: tiempo hasta completar — derivado de ep_log (primer vs último visionado)
+// v2.18.9: «Ritmo para terminar». Antes se llamaba «Tiempo hasta completar» y
+// solo enseñaba animes YA terminados: parecía lo que te faltaba. Ahora son dos
+// columnas: lo que te queda (con cuánto tardarías a tu ritmo) y lo que ya
+// terminaste (en cuántos días, contando los episodios que marcaste aquí).
+function _rtFila(a, linea, insignia, clase, progreso) {
+  const row = document.createElement('div');
+  row.className = 'anime-row';
+  const img = document.createElement('img');
+  if (a.imagen) { img.src = _thumbUrl(a.imagen); img.loading = 'lazy'; } else { img.style.visibility = 'hidden'; }
+  img.alt = '';
+  img.onerror = () => { img.style.visibility = 'hidden'; };
+  const info = document.createElement('div'); info.className = 'info';
+  const name = document.createElement('div'); name.className = 'name'; name.textContent = a.nombre || '';
+  name.setAttribute('data-no-i18n', '');
+  const meta = document.createElement('div'); meta.className = 'meta'; meta.textContent = linea;
+  meta.setAttribute('data-no-i18n', '');
+  info.append(name, meta);
+  if (progreso != null) {
+    const b = document.createElement('div'); b.className = 'rt-barra';
+    const i = document.createElement('i'); i.style.width = Math.max(3, Math.min(100, progreso)) + '%';
+    b.append(i); info.append(b);
+  }
+  const badge = document.createElement('span');
+  badge.className = 'score-badge' + (clase ? ' ' + clase : '');
+  badge.textContent = insignia;
+  badge.setAttribute('data-no-i18n', '');
+  row.append(img, info, badge);
+  return row;
+}
+const _tr = t => (window.miraruTraducir ? window.miraruTraducir(t) : t);
+function _rtDias(n) { return n + ' ' + _tr(n === 1 ? 'día' : 'días'); }
 async function loadCompletion() {
   const sec = document.getElementById('completion-section');
-  const list = document.getElementById('list-completion');
-  if (!sec || !list) return;
-  const lbl = document.getElementById('lbl-completion');
-  if (lbl) lbl.textContent = '⏱ ' + (TR.completion_title || 'Tiempo hasta completar');
+  if (!sec) return;
   try {
     const r = await fetch('/api/stats/completion');
     if (!r.ok) return;
     const d = await r.json();
-    const items = d.animes || [];
-    if (!items.length) return;       // sin datos → la sección queda oculta
-    list.innerHTML = '';
-    items.forEach(a => {
-      const row = document.createElement('div');
-      row.className = 'anime-row';
-      const img = document.createElement('img');
-      // src="" haría que el navegador se bajase esta misma página como imagen.
-      if (a.imagen) { img.src = _thumbUrl(a.imagen); img.loading = 'lazy'; }
-      else { img.style.display = 'none'; }
-      img.alt = '';
-      img.onerror = () => { img.style.display = 'none'; };
-      row.appendChild(img);
-      const info = document.createElement('div');
-      info.className = 'info';
-      const name = document.createElement('div');
-      name.className = 'name';
-      name.textContent = a.nombre || '';
-      const meta = document.createElement('div');
-      meta.className = 'meta';
-      const dias = a.dias || 0;
-      const span = dias === 0 ? 'en 1 día' : (dias === 1 ? '1 día' : dias + ' días');
-      meta.textContent = a.episodios + ' eps · ' + span;
-      info.appendChild(name);
-      info.appendChild(meta);
-      row.appendChild(info);
-      const badge = document.createElement('span');
-      badge.className = 'score-badge';
-      badge.textContent = dias === 0 ? '⚡' : '📅 ' + dias + 'd';
-      row.appendChild(badge);
-      list.appendChild(row);
+    const queda = d.en_curso || [], hechos = d.animes || [];
+    if (!queda.length && !hechos.length) return;       // sin datos → la sección queda oculta
+    const lq = document.getElementById('list-queda'), lh = document.getElementById('list-completion');
+    lq.innerHTML = ''; lh.innerHTML = '';
+    queda.forEach(a => {
+      const linea = _tr('Te quedan') + ' ' + a.quedan + ' eps · ' + _tr('vas por el') + ' ' + a.vistos +
+                    (a.total ? ' ' + _tr('de') + ' ' + a.total : '') + (a.en_emision ? ' · ' + _tr('en emisión') : '');
+      const ins = a.dias_estimados ? '≈ ' + _rtDias(a.dias_estimados) : a.quedan + ' eps';
+      lq.append(_rtFila(a, linea, ins, '', a.total ? a.vistos / a.total * 100 : null));
     });
+    hechos.forEach(a => {
+      const dias = a.dias || 0;
+      const linea = (dias === 0 ? _tr('Lo terminaste en un día') : _tr('Lo terminaste en') + ' ' + _rtDias(dias)) +
+                    ' · ' + a.episodios + ' ' + _tr('eps marcados aquí');
+      let fin = a.ultimo || '';
+      try { fin = new Date(a.ultimo + 'T12:00:00').toLocaleDateString(document.documentElement.lang || 'es', {day: 'numeric', month: 'short'}); } catch (_) {}
+      lh.append(_rtFila(a, linea, '✓ ' + fin, 'rt-ok'));
+    });
+    document.getElementById('rt-queda').hidden = !queda.length;
+    document.getElementById('rt-hecho').hidden = !hechos.length;
     sec.style.display = 'block';
   } catch(_) {}
 }
@@ -1100,7 +1126,8 @@ async function abrirListaKpi(tipo) {
       const w = _wrapDatos && _wrapDatos.year === new Date().getFullYear() ? _wrapDatos
         : await (await fetch('/api/stats/wrapped?year=' + new Date().getFullYear(), {cache: 'no-store'})).json();
       filas = (w.vistos_anio || []).map(a => ({nombre: a.nombre, imagen: a.imagen, meta: a.episodios + ' ' + (a.episodios === 1 ? 'episodio' : 'episodios') + ' este año'
-        + (Number(a.vas_por || 0) > a.episodios ? ' · ' + (window.miraruTraducir ? window.miraruTraducir('vas por el ep {n}') : 'vas por el ep {n}').replace('{n}', a.vas_por) : '')}));
+        + (a.completado ? ' · ' + (window.miraruTraducir ? window.miraruTraducir('terminado') : 'terminado')
+           : Number(a.vas_por || 0) > a.episodios ? ' · ' + (window.miraruTraducir ? window.miraruTraducir('vas por el ep {n}') : 'vas por el ep {n}').replace('{n}', a.vas_por) : '')}));
     } else {
       const d = await (await fetch('/api/animes/slim', {cache: 'no-store'})).json();
       const est = tipo === 'viendo' ? ['viendo', 'watching'] : ['completado', 'completed'];
@@ -1258,7 +1285,8 @@ function _pintarWrapped(fondo, d) {
         if (a.imagen) img.src = _thumbUrl(a.imagen); else img.style.visibility = 'hidden';
         img.onerror = () => { img.style.visibility = 'hidden'; };
         const t = _wEl('div', 't');
-        const vas = Number(a.vas_por || 0) > a.episodios ? ' · ' + _wTr('vas por el ep {n}').replace('{n}', a.vas_por) : '';
+        const vas = a.completado ? ' · ' + _wTr('terminado')
+          : Number(a.vas_por || 0) > a.episodios ? ' · ' + _wTr('vas por el ep {n}').replace('{n}', a.vas_por) : '';
         t.append(_wEl('strong', null, a.nombre), _wEl('small', null, a.episodios + ' episodios' + vas + (a.puntuacion ? ' · ⭐ ' + a.puntuacion : '')));
         li.append(img, t);
         ol.append(li);
@@ -1338,9 +1366,9 @@ async function exportarWrapped(btn, formato) {
       const t = setTimeout(() => ok(null), 5000);
       im.onload = () => { clearTimeout(t); ok(im); };
       im.onerror = () => { clearTimeout(t); ok(null); };
-      // La misma portada ya se pintó sin CORS en el resumen y el navegador la
-      // tiene en caché sin la cabecera: otra URL obliga a pedirla de nuevo.
-      im.src = url + (url.includes('?') ? '&' : '?') + 'cors=1';
+      // v2.18.9: la sirve Miraru (misma web): antes las portadas de webs sin
+      // CORS fallaban y salía una letra en su lugar.
+      im.src = '/api/portada?url=' + encodeURIComponent(url);
     });
     const top = (d.mas_vistos || []).slice(0, 5);
     const imgs = await Promise.all(top.map(a => cargaImg(a.imagen)));
@@ -1427,7 +1455,8 @@ async function exportarWrapped(btn, formato) {
       yy += 54 + l0.length * 50;
       ctx.fillStyle = 'rgba(255,255,255,.65)'; ctx.font = F(500, 24);
       // v2.18.5: si ya ibas más avanzado (lo importado no tiene fecha), se dice.
-      const vas = Number(top[0].vas_por || 0) > top[0].episodios ? '  ·  ' + T('vas por el ep {n}').replace('{n}', top[0].vas_por) : '';
+      const vas = top[0].completado ? '  ·  ' + T('terminado')
+        : Number(top[0].vas_por || 0) > top[0].episodios ? '  ·  ' + T('vas por el ep {n}').replace('{n}', top[0].vas_por) : '';
       ctx.fillText(recorta(T(top[0].episodios + ' episodios este año') + vas + (top[0].puntuacion ? '  ·  ★ ' + top[0].puntuacion : ''), anchoD), cx0, yy - 6);
       yy += 30;
     }
@@ -1466,13 +1495,16 @@ async function exportarWrapped(btn, formato) {
     const MY = resto.length ? 1150 : 740;
     ctx.fillStyle = '#fff'; ctx.font = G(700, 26); ctx.fillText(T('Episodios por mes'), 80, MY);
     const pm = d.por_mes || [], mx = Math.max(1, ...pm), alto = resto.length ? 66 : 300, base = MY + alto + 48, ancho = 920 / 12;
+    // v2.18.9: los meses que aún no han llegado van casi transparentes, y cada
+    // mes con actividad lleva su número (antes solo el mejor).
+    const hoyW = new Date(), mesHoy = Number(d.year) === hoyW.getFullYear() ? hoyW.getMonth() : 11;
     pm.forEach((n, i) => {
-      const x = 80 + i * ancho, h = Math.max(n ? 6 : 3, (n / mx) * alto);
-      ctx.fillStyle = i === d.mes_top ? `rgba(${ACC},1)` : 'rgba(255,255,255,.18)';
+      const x = 80 + i * ancho, h = Math.max(n ? 8 : 3, (n / mx) * alto), futuro = i > mesHoy;
+      ctx.fillStyle = i === d.mes_top ? `rgba(${ACC},1)` : n ? `rgba(${ACC},.45)` : futuro ? 'rgba(255,255,255,.05)' : 'rgba(255,255,255,.14)';
       ctx.beginPath(); ctx.roundRect(x + 8, base - h, ancho - 16, h, 6); ctx.fill();
-      ctx.fillStyle = i === d.mes_top ? '#fff' : 'rgba(255,255,255,.45)'; ctx.font = F(600, 16); ctx.textAlign = 'center';
+      ctx.fillStyle = i === d.mes_top ? '#fff' : futuro ? 'rgba(255,255,255,.22)' : 'rgba(255,255,255,.5)'; ctx.font = F(600, 16); ctx.textAlign = 'center';
       ctx.fillText(_wMeses('short')[i], x + ancho / 2, base + 24);
-      if (n && i === d.mes_top) { ctx.fillStyle = '#fff'; ctx.font = F(700, 18); ctx.fillText(String(n), x + ancho / 2, base - h - 10); }
+      if (n) { ctx.fillStyle = i === d.mes_top ? '#fff' : 'rgba(255,255,255,.7)'; ctx.font = F(700, i === d.mes_top ? 18 : 15); ctx.fillText(String(n), x + ancho / 2, base - h - 10); }
       ctx.textAlign = 'left';
     });
     // A la derecha del título del gráfico: género favorito y racha

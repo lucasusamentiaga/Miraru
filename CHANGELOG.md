@@ -1,5 +1,25 @@
 # Changelog
 
+## v2.18.9 — Recorrido completo, top 50, ritmo para terminar y miraru.localhost
+
+- **Recorrido**: el «?» (ahora en /app, /manga, /stats, /novedades, /calendario, /recomendaciones y
+  /peliculas) abre «¿Qué recorrido quieres?»: Rápido (el de siempre) o Completo, pantalla a pantalla
+  (`EXT` y `PANTALLAS` en static/tour.js; progreso en sessionStorage `miraru_tour_ext`; /app#recorrido).
+- **Recomendados**: «+ Ver más recomendaciones» (`/api/recomendaciones?pagina=N`, `sobrantes`, `hay_mas`) y
+  «🏆 Animes mejor valorados» (`/api/recomendaciones/top`: 50 por SCORE_DESC con popularidad > 20 000,
+  caché 12 h, `en_lista`), 10 a la vista y «Ver los 50».
+- **Estadísticas**: «⏱ Ritmo para terminar» (antes «Tiempo hasta completar», que solo enseñaba animes
+  ya terminados y parecía lo pendiente): `en_curso` con lo que queda y días estimados a tu ritmo de 30 días
+  (`db.ep_log_ritmo`) + lo terminado con fecha.
+- **Mi año en anime**: portadas vía `/api/portada` (misma web, solo URLs que son portada de un anime
+  guardado; antes las webs sin CORS salían como una letra), «terminado» en vez de «vas por el ep N»,
+  número en cada mes con actividad y meses futuros atenuados; `completados` también cuenta los
+  terminados cuyo último episodio marcaste ese año.
+- **miraru.localhost**: customize.js pasa de 127.0.0.1/localhost a miraru.localhost (comprueba antes que
+  responde) llevándose el localStorage por el hash `#__migrar=`; da de baja el Web Push viejo y pide
+  reactivar los avisos (`miraru_reactivar_avisos`). No toca /anilist, /m, /mobile ni /api.
+- El número rojo de Avisos ya no se monta sobre la palabra (sus estilos se cargan al pintar el botón).
+
 ## v2.18.8 — Panel de Avisos y tu suscripción de Plus
 
 - **Avisos** (static/avisos.js): la campana abre un panel con «Ya puedes ver» (+1 visto), «Próximos

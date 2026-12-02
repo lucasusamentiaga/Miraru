@@ -13,6 +13,25 @@ from __future__ import annotations
 # pasos (opcional): frases cortas → «Cómo empezar», numeradas.
 NOVEDADES: list[dict] = [
     {
+        "version": "2.18.9",
+        "titulo": "Recorrido completo y los mejor valorados",
+        "puntos": [
+            {"icono": "🗺️", "titulo": "Recorrido por toda la app",
+             "texto": "El botón «?» ahora te deja elegir: el recorrido rápido de siempre o uno completo que va pantalla por pantalla. Está en todas las pantallas.",
+             "donde": ["Botón ?"]},
+            {"icono": "🏆", "titulo": "Los 50 mejor valorados",
+             "texto": "En Recomendados, un ranking con los 50 animes con mejor nota. Y si lo que te recomienda Miraru no te convence, «Ver más» trae otros.",
+             "donde": ["Recomendados"]},
+            {"icono": "⏱", "titulo": "Ritmo para terminar",
+             "texto": "En Estadísticas: lo que te queda de lo que estás viendo y cuánto tardarías a tu ritmo, y en cuántos días terminaste lo último. Antes solo salía lo terminado y parecía lo pendiente.",
+             "donde": ["Estadísticas"]},
+            {"icono": "✨", "titulo": "«Mi año en anime», con todas sus portadas",
+             "texto": "La imagen para compartir ya enseña la portada de todos tus animes (antes algunos salían con una letra), dice «terminado» cuando lo acabaste y cada mes lleva su número."},
+            {"icono": "🔗", "titulo": "Dirección con nombre",
+             "texto": "Miraru se abre en miraru.localhost en vez de 127.0.0.1. Tus ajustes se vienen contigo; solo tendrás que volver a permitir los avisos en el escritorio si los usabas."},
+        ],
+    },
+    {
         "version": "2.18.8",
         "titulo": "Avisos que se entienden",
         "puntos": [
