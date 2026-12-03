@@ -324,9 +324,50 @@ def guardar_copia(carpeta: Optional[Path] = None, forzar: bool = False) -> dict:
         parcial = final.with_name(final.name + ".tmp")
         shutil.copyfile(zip_tmp, parcial)
         os.replace(parcial, final)
+        _guardar_semanal(carpeta, zip_tmp)
     db.set_config(CLAVE_ULTIMA, json.dumps({"ts": int(time.time()), "animes": animes,
                                             "gen": _marca()}))
     return {"ok": True, "carpeta": str(carpeta), "animes": animes}
+
+
+# v2.18.10: además de la copia al día, una por semana (las 4 últimas) en
+# «semanales/». Si un día se borra algo sin querer, la copia al día se
+# actualiza con el error en 90 s; la de la semana pasada, no.
+SEMANALES = "semanales"
+GUARDAR_SEMANAS = 4
+
+
+def _guardar_semanal(carpeta: Path, zip_origen: Path) -> Optional[Path]:
+    try:
+        anio, semana, _ = datetime.date.today().isocalendar()
+        dest_dir = carpeta / SEMANALES
+        dest = dest_dir / f"{PREFIJO}{nombre_equipo()}-{anio}-S{semana:02d}.zip"
+        if dest.exists():
+            return None
+        dest_dir.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(zip_origen, dest)
+        viejas = sorted(dest_dir.glob(f"{PREFIJO}{nombre_equipo()}-*-S*.zip"))
+        for f in viejas[:-GUARDAR_SEMANAS]:
+            try:
+                f.unlink()
+            except OSError:
+                pass
+        return dest
+    except Exception as e:  # noqa: BLE001
+        log.warning("copia semanal: %s", e)
+        return None
+
+
+def copias_semanales(carpeta: Optional[Path] = None) -> list[dict]:
+    carpeta = carpeta or carpeta_activa()
+    if not carpeta or not (carpeta / SEMANALES).is_dir():
+        return []
+    out = []
+    for f in sorted((carpeta / SEMANALES).glob(f"{PREFIJO}{nombre_equipo()}-*-S*.zip"), reverse=True):
+        info = leer_info(f)
+        if info:
+            out.append(info)
+    return out
 
 
 def empezar_de_cero() -> None:

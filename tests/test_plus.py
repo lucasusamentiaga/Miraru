@@ -253,3 +253,21 @@ def test_el_recordatorio_llega_al_movil_una_vez(db, monkeypatch):
 def test_marcar_recordatorio_visto(cliente):
     c, _ = cliente
     assert c.post("/api/plus/recordatorio/visto").json() == {"ok": True}
+
+
+def test_prueba_gratis_siete_dias(db, monkeypatch):
+    import time
+
+    import plus
+    monkeypatch.setenv("MIRARU_PLUS", "0")
+    monkeypatch.setenv("MIRARU_PRUEBA", "1")
+    monkeypatch.setenv("MIRARU_VENTA", "1")
+    monkeypatch.setattr(plus, "empaquetado", lambda: False)
+    r = plus.estado()
+    assert r["plus"] is True and r["fuente"] == "prueba" and r["prueba"]["dias"] == 7
+    db.set_config(plus.CLAVE_PRUEBA, str(int(time.time() - 8 * 86400)))
+    r = plus.estado()
+    assert r["plus"] is False and r["prueba"]["activa"] is False
+    # quien ya pagó y terminó no tiene prueba
+    db.set_config(plus.CLAVE, json.dumps({"plus": False, "termino": {"plan": "anual", "fecha": time.time()}}))
+    assert plus.estado().get("prueba") is None

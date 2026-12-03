@@ -108,6 +108,9 @@ def test_evento_anade_actualiza_y_nunca_baja(db, monkeypatch):
     assert r["estado"] == "completado"
     monkeypatch.setattr(streaming, "resolver", lambda *a, **k: {"media": None, "episodio": 0, "local": None})
     r = c.post("/api/streaming/evento", json={**cuerpo, "serie": "Stranger Things"}, headers=h)
+    # v2.18.10: lo que no es anime de Netflix va a «Series y pelis»; de otros sitios, no se apunta
+    assert r.status_code == 200 and r.json()["seccion"] == "media"
+    r = c.post("/api/streaming/evento", json={**cuerpo, "servicio": "crunchyroll", "serie": "Stranger Things"}, headers=h)
     assert r.status_code == 404 and "no parece un anime" in r.json()["detail"]
 
 
@@ -135,7 +138,7 @@ def test_extension_declara_netflix_y_crunchyroll():
     scripts = [x for c in m["content_scripts"] for x in c["matches"]]
     assert "https://www.netflix.com/*" in scripts and "https://static.crunchyroll.com/*" in scripts
     assert any(c.get("all_frames") for c in m["content_scripts"])      # el reproductor de Crunchyroll va en un marco
-    assert m["version"] == "1.11.1"
+    assert m["version"] == "1.12.0"
 
 
 # ── v1.6 (Miraru 2.17.3): AnimeFLV, la ficha de Netflix y «Deshacer» ──────────
@@ -223,10 +226,10 @@ def test_extension_se_actualiza_desde_miraru(db, tmp_path, monkeypatch):
     monkeypatch.setenv("MIRARU_EXT_DIR", str(tmp_path / "ext"))
     c = TestClient(main.app, client=("127.0.0.1", 1))
     v = c.get("/api/extension/version").json()
-    assert v["version"] == "1.11.1" and v["en_carpeta"] == ""
+    assert v["version"] == "1.12.0" and v["en_carpeta"] == ""
     assert c.post("/api/extension/actualizar").status_code == 403               # sin la cabecera, no
     r = c.post("/api/extension/actualizar", headers={"X-Miraru-Extension": "1"}).json()
-    assert r["ok"] and r["version"] == "1.11.1" and (tmp_path / "ext" / "manifest.json").is_file()
-    assert c.get("/api/extension/version").json()["en_carpeta"] == "1.11.1"
+    assert r["ok"] and r["version"] == "1.12.0" and (tmp_path / "ext" / "manifest.json").is_file()
+    assert c.get("/api/extension/version").json()["en_carpeta"] == "1.12.0"
     lejos = TestClient(main.app, client=("192.168.1.50", 1))
     assert lejos.post("/api/extension/actualizar", headers={"X-Miraru-Extension": "1"}).status_code == 403

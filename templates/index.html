@@ -890,13 +890,13 @@ body.sel-mode .ac .salir{display:none}
 <!-- Sistema visual unificado (theme.css) -->
 <link rel="stylesheet" href="/static/theme.css">
 <script src="/static/customize.js"></script>
-<script src="/static/retomar.js?v=2.18.9"></script>
-<script src="/static/novedades.js?v=2.18.9" defer></script>
-<script src="/static/selects.js?v=2.18.9" defer></script>
-<script src="/static/temporadas.js?v=2.18.9"></script>
-<script src="/static/tour.js?v=2.18.9" defer></script>
-<script src="/static/navegador.js?v=2.18.9" defer></script>
-<script src="/static/avisos.js?v=2.18.9" defer></script>
+<script src="/static/retomar.js?v=2.18.10"></script>
+<script src="/static/novedades.js?v=2.18.10" defer></script>
+<script src="/static/selects.js?v=2.18.10" defer></script>
+<script src="/static/temporadas.js?v=2.18.10"></script>
+<script src="/static/tour.js?v=2.18.10" defer></script>
+<script src="/static/navegador.js?v=2.18.10" defer></script>
+<script src="/static/avisos.js?v=2.18.10" defer></script>
 <script src="/static/i18n-dom.js" defer></script>
 <script src="/static/dialogos.js" defer></script>
 </head>
@@ -5215,7 +5215,7 @@ function _spCargando(q) {
   // Si algún sitio tarda en contestar, que se note que sigue trabajando.
   const seq = _spSeq;
   setTimeout(() => { const cc = seq === _spSeq && sp.querySelector('.sp-cargando small');
-                     if (cc) cc.textContent = _tr('Sigue buscando, a veces tarda un poco…'); }, 7000);
+                     if (cc) cc.textContent = _tr('Sigue buscando, a veces tarda un poco…'); }, 5000);
   _bzBuscando(true);
   _spPie(sp);
   _mostrarPreview(sp);
@@ -5279,7 +5279,7 @@ async function buscarPreview(q) {
   try {
     const r = await fetch(tipo === 'manga' ? '/api/buscar/manga' : '/api/buscar', {
       method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({nombre: q, fuente, tipo})
+      body: JSON.stringify({nombre: q, fuente, tipo, rapido: true})
     });
     if (!vigente()) return;
     _bzBuscando(false);
@@ -6146,6 +6146,15 @@ async function _pintarCopia() {
     const h = document.createElement('h4'); h.className = 'sync-servicio'; h.style.marginTop = '14px';
     h.textContent = _tr('Copias encontradas'); lista.appendChild(h);
     d.copias.forEach(c => lista.appendChild(_itemCopia(c)));
+  }
+  // v2.18.10: copias de las últimas semanas (por si borras algo sin querer)
+  if ((d.semanales || []).length) {
+    const h = document.createElement('h4'); h.className = 'sync-servicio'; h.style.marginTop = '14px';
+    h.textContent = _tr('Copias de las últimas semanas'); lista.appendChild(h);
+    const p = document.createElement('p'); p.className = 'sync-nota';
+    p.textContent = _tr('Miraru guarda una por semana (las 4 últimas). Sirven si un día borras algo sin querer.');
+    lista.appendChild(p);
+    d.semanales.forEach(c => lista.appendChild(_itemCopia({...c, servicio: d.servicio, este_pc: true})));
   }
 }
 

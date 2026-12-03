@@ -106,6 +106,7 @@ function encolar(ev) { return enOrden(() => _encolar(ev)); }
 // Netflix/Crunchyroll no tienen mediaId: cada episodio es un evento distinto.
 function claveEv(e) {
   if (e.ruta === '/api/streaming/evento') return 'st|' + e.servicio + '|' + e.serie + '|' + e.temporada + '|' + e.episodio;
+  if (e.ruta === '/api/extension/manga') return 'mg|' + e.titulo + '|' + e.capitulo;
   return 'av1|' + e.mediaId;
 }
 async function _encolar(ev) {
@@ -334,6 +335,17 @@ chrome.runtime.onMessage.addListener((msg, sender, responder) => {
     return false;
   }
   if (msg && msg.tipo === 'streaming-visto') { apuntarStreaming(msg.datos); return false; }
+  // v1.12: un capítulo de manga leído en cualquier web (lector.js)
+  if (msg && msg.tipo === 'manga-leido' && msg.titulo && Number(msg.capitulo) > 0) {
+    encolar({ruta: '/api/extension/manga', servicio: 'manga', titulo: String(msg.titulo).slice(0, 300),
+             capitulo: Number(msg.capitulo), url: String(msg.url || '').slice(0, 600)}).then(() => enviarCola());
+    return false;
+  }
+  // v1.12: historial de Netflix (netflix-historial.js) → Miraru, de golpe
+  if (msg && msg.tipo === 'netflix-historial' && Array.isArray(msg.entradas)) {
+    importarNetflix(msg.entradas).then(responder);
+    return true;
+  }
   if (msg && msg.tipo === 'streaming-ahora') { guardarAhora(msg, sender); return false; }
   if (msg && msg.tipo === 'streaming-desmarcar') { apuntarStreaming(msg.datos, 'desmarcar'); return false; }
   if (msg && msg.tipo === 'deshacer') { deshacer(msg.nombre, msg.episodio).then(responder); return true; }
@@ -506,7 +518,7 @@ async function sesionAnimeAV1() {
   } catch (_) { return '?'; }
 }
 chrome.runtime.onMessageExternal.addListener((msg, sender, responder) => {
-  if (!/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?\//.test(sender.url || '')) return false;
+  if (!/^http:\/\/(127\.0\.0\.1|localhost|miraru\.localhost)(:\d+)?\//.test(sender.url || '')) return false;
   if (msg && msg.tipo === 'guia-estado') {
     chrome.storage.local.get(['ultimo', 'idioma', 'idiomaMiraru', 'cola']).then(d => responder({
       version: chrome.runtime.getManifest().version, ultimo: d.ultimo || null,
@@ -583,6 +595,70 @@ chrome.runtime.onMessage.addListener((msg) => {
     mandarProgreso({mediaId: Number(msg.mediaId) || 0, slug: String(msg.slug).slice(0, 200),
       episode: Number(msg.episode), titulo: String(msg.titulo || '').slice(0, 200),
       t: Number(msg.t) || 0, d: Number(msg.d) || 0, url: String(msg.url || '').slice(0, 400), ts: Date.now()});
+  }
+  return false;
+});
+
+
+// ── v1.12: manga en cualquier web y tu historial de Netflix ─────────────────
+// El lector de manga necesita leer las páginas que visitas: se pide permiso
+// (opcional) desde la ventana de la extensión y solo entonces se activa.
+const LECTOR_ID = 'miraru-lector-manga';
+const NO_MANGA = ['*://*.netflix.com/*', '*://*.crunchyroll.com/*', '*://animeav1.com/*', '*://*.animeflv.net/*',
+  '*://*.youtube.com/*', '*://*.google.com/*', '*://*.twitch.tv/*', '*://127.0.0.1/*', '*://localhost/*',
+  '*://miraru.localhost/*', '*://*.microsoft.com/*', '*://*.github.com/*'];
+
+async function lectorActivo() {
+  try { return await chrome.permissions.contains({origins: ['https://*/*']}); } catch (_) { return false; }
+}
+async function registrarLector() {
+  if (!chrome.scripting) return false;
+  const activo = await lectorActivo();
+  const ya = await chrome.scripting.getRegisteredContentScripts({ids: [LECTOR_ID]}).catch(() => []);
+  if (!activo) {
+    if (ya.length) await chrome.scripting.unregisterContentScripts({ids: [LECTOR_ID]}).catch(() => {});
+    return false;
+  }
+  if (!ya.length) {
+    await chrome.scripting.registerContentScripts([{id: LECTOR_ID, js: ['lector.js'], matches: ['https://*/*'],
+      excludeMatches: NO_MANGA, runAt: 'document_idle', allFrames: false, persistAcrossSessions: true}]).catch(() => {});
+  }
+  return true;
+}
+chrome.runtime.onInstalled.addListener(() => { registrarLector(); });
+chrome.runtime.onStartup.addListener(() => { registrarLector(); });
+if (chrome.permissions && chrome.permissions.onAdded) chrome.permissions.onAdded.addListener(() => registrarLector());
+if (chrome.permissions && chrome.permissions.onRemoved) chrome.permissions.onRemoved.addListener(() => registrarLector());
+chrome.runtime.onMessage.addListener((msg, _s, responder) => {
+  if (msg && msg.tipo === 'lector-estado') { lectorActivo().then(a => responder({activo: a})); return true; }
+  if (msg && msg.tipo === 'lector-activar') { registrarLector().then(a => responder({activo: a})); return true; }
+  return false;
+});
+
+async function importarNetflix(entradas) {
+  const base = `http://127.0.0.1:${await puerto()}`;
+  try {
+    const r = await fetch(base + '/api/importar/netflix', {
+      method: 'POST', headers: {'Content-Type': 'application/json', 'X-Miraru-Extension': '1'},
+      body: JSON.stringify({entradas: entradas.slice(0, 20000).map(e => ({titulo: String(e.titulo || '').slice(0, 400),
+                                                                          fecha: String(e.fecha || '').slice(0, 40)}))}),
+    });
+    const d = await r.json().catch(() => ({}));
+    return r.ok ? {ok: true, trabajo: d.trabajo, base} : {ok: false, error: d.detail || ('Error ' + r.status)};
+  } catch (_) {
+    return {ok: false, error: 'cerrado'};
+  }
+}
+
+chrome.runtime.onMessage.addListener((msg, _s, responder) => {
+  if (msg && msg.tipo === 'trabajo-estado' && /^[a-f0-9]{6,32}$/.test(String(msg.id || ''))) {
+    puerto().then(p => fetch(`http://127.0.0.1:${p}/api/trabajos/${msg.id}`))
+      .then(r => r.ok ? r.json() : null).then(responder).catch(() => responder(null));
+    return true;
+  }
+  if (msg && msg.tipo === 'abrir-miraru') {
+    puerto().then(p => chrome.tabs.create({url: `http://127.0.0.1:${p}/app`}));
+    return false;
   }
   return false;
 });

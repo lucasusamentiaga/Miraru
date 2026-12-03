@@ -1184,6 +1184,7 @@ class BuscarRequest(BaseModel):
     nombre: str
     fuente: str = "anilist"
     tipo: str = "anime"          # "anime" o "manga"
+    rapido: bool = False         # v2.18.10: la vista previa mientras escribes no espera más de 8 s
     # v2.13: al añadir una saga entera, todas sus entradas van a este grupo.
     grupo: Optional[str] = Field(default=None, max_length=120)
 
@@ -2178,6 +2179,7 @@ async def _rellenar_huecos(resultado, nombre: str, fuente_usada: str):
 # Plazo máximo para que el conjunto de fuentes conteste. Pasado esto, mejor un
 # "no encontrado" honesto que una rueda girando indefinidamente.
 _TIMEOUT_BUSQUEDA_TOTAL = 30
+_TIMEOUT_BUSQUEDA_RAPIDA = 8
 _TIMEOUT_BUSQUEDA_MULTI = 15
 
 
@@ -2194,7 +2196,8 @@ def _es_trozo(consulta: str, r) -> bool:
     return bool(kr) and kr in kq and len(kr) < 0.35 * len(kq)
 
 
-async def _buscar_con_fallback(nombre: str, fuente_pref: str) -> tuple[Optional[AnimeData], str]:
+async def _buscar_con_fallback(nombre: str, fuente_pref: str,
+                               plazo: Optional[float] = None) -> tuple[Optional[AnimeData], str]:
     """v2: prueba la fuente preferida primero; si falla, lanza las demás en paralelo
     y se queda con la primera que devuelva resultado. Antes era serial → hasta 80s."""
     loop = asyncio.get_running_loop()
@@ -2202,7 +2205,7 @@ async def _buscar_con_fallback(nombre: str, fuente_pref: str) -> tuple[Optional[
     # esperaba sin límite y sin try: si la fuente elegida se colgaba, la
     # búsqueda entera se colgaba con ella; y si lanzaba una excepción, subía
     # hasta el endpoint como un 500 en vez de caer al resto de fuentes.
-    limite = loop.time() + _TIMEOUT_BUSQUEDA_TOTAL
+    limite = loop.time() + (plazo or _TIMEOUT_BUSQUEDA_TOTAL)
 
     pref = SCRAPERS.get(fuente_pref)
     if pref:
@@ -2332,9 +2335,11 @@ async def buscar_anime(req: BuscarRequest):
     cached = _cache_get(ck)
     if cached:
         return cached
-    resultado, fuente_usada = await _buscar_con_fallback(req.nombre, req.fuente)
+    resultado, fuente_usada = await _buscar_con_fallback(
+        req.nombre, req.fuente, _TIMEOUT_BUSQUEDA_RAPIDA if req.rapido else None)
     if not resultado:
-        return {"ok": False, "mensaje": "Anime no encontrado"}
+        # Lo no encontrado con prisa no se guarda: Enter / «Ver más opciones» busca a fondo.
+        return {"ok": False, "mensaje": "Anime no encontrado", "rapido": req.rapido}
     resp = {"ok": True, "data": await asyncio.get_running_loop().run_in_executor(executor, _con_imdb, resultado.__dict__),
             "fuente_usada": fuente_usada}
     _cache_set(ck, resp)
@@ -3489,13 +3494,14 @@ class CopiaRecuperarRequest(BaseModel):
 
 
 def _copias_permitidas() -> dict:
-    return {c["archivo"]: c for c in copia_nube.buscar_copias()}
+    return {c["archivo"]: c for c in copia_nube.buscar_copias() + copia_nube.copias_semanales()}
 
 
 @app.get("/api/copia")
 def copia_estado():
     est = copia_nube.estado()
-    est["copias"] = list(_copias_permitidas().values())
+    est["copias"] = copia_nube.buscar_copias()
+    est["semanales"] = copia_nube.copias_semanales()      # v2.18.10
     est["lista_vacia"] = copia_nube.lista_vacia()
     return est
 
@@ -5202,6 +5208,12 @@ async def streaming_evento(req: StreamingEventoRequest, request: Request):
         animeav1_sync.guardar_ultimo_evento(local["nombre"], ep, "deshecho" if cambios else "sin cambios")
         return _respuesta_evento(local["nombre"], local, "deshecho" if cambios else "sin cambios", origen=etiqueta)
     if local is None and media is None:
+        # v2.18.10: lo que no es anime (Netflix) va a «Series y pelis».
+        if req.servicio == "netflix" and db.get_config("extension_no_anime") != "0":
+            import lectura
+            r2 = await loop.run_in_executor(executor, lectura.registrar_no_anime, req.serie, req.temporada, req.episodio)
+            if r2.get("ok"):
+                return {**r2, "origen": etiqueta, "imagen": ""}
         raise HTTPException(404, f"«{req.serie}» no parece un anime (no está en AniList con ese nombre)")
     if local is None:
         ficha = streaming.a_ficha(media)
@@ -5239,6 +5251,66 @@ async def streaming_evento(req: StreamingEventoRequest, request: Request):
     animeav1_sync.guardar_ultimo_evento(nombre, ep, accion)
     await _emitidos_si_faltan(nombre)
     return _respuesta_evento(nombre, local, accion, origen=etiqueta, marcado=ep)
+
+
+class MangaLeidoRequest(BaseModel):
+    titulo: str = Field(..., min_length=1, max_length=300)
+    capitulo: float = Field(..., gt=0, le=100000)
+    url: str = Field("", max_length=600)
+
+
+@app.post("/api/extension/manga")
+async def extension_manga(req: MangaLeidoRequest, request: Request):
+    """v2.18.10: la extensión ha visto que lees un capítulo de manga en
+    cualquier web. Solo cuenta si el título casa ENTERO con un manga de
+    AniList (o de tu lista)."""
+    if request.headers.get("X-Miraru-Extension") != "1":
+        raise HTTPException(403, "Solo la extensión de Miraru puede usar esta ruta")
+    import lectura
+    loop = asyncio.get_running_loop()
+    try:
+        return await asyncio.wait_for(loop.run_in_executor(
+            executor, lectura.registrar_capitulo, req.titulo, req.capitulo), timeout=30)
+    except asyncio.TimeoutError as e:
+        raise HTTPException(502, "AniList no responde. Se reintentará.") from e
+
+
+class NetflixEntrada(BaseModel):
+    titulo: str = Field(..., min_length=1, max_length=400)
+    fecha: str = Field("", max_length=40)
+
+
+class NetflixImportRequest(BaseModel):
+    entradas: list[NetflixEntrada]
+
+
+@app.post("/api/importar/netflix")
+async def importar_netflix(req: NetflixImportRequest, request: Request):
+    """v2.18.10: tu «Actividad de visionado» de Netflix (la lee la extensión).
+    Se procesa en segundo plano: /api/trabajos/{id} dice cómo va."""
+    if request.headers.get("X-Miraru-Extension") != "1":
+        raise HTTPException(403, "Solo la extensión de Miraru puede usar esta ruta")
+    import lectura
+    if len(req.entradas) > 20000:
+        raise HTTPException(413, "Demasiadas filas")
+    entradas = [e.model_dump() for e in req.entradas]
+
+    def trabajo(progreso):
+        grupos = len(lectura.agrupar(entradas))
+        progreso.total(grupos)
+        r = lectura.importar_netflix(entradas, lambda i, n, s: progreso.avanzar(1, s))
+        db.set_config("netflix_importado", json.dumps({"ts": int(_time.time()), **{k: (len(v) if isinstance(v, list) else v) for k, v in r.items()}}))
+        return r
+    return {"trabajo": trabajos.lanzar("netflix-import", trabajo)}
+
+
+@app.get("/api/importar/netflix")
+async def importar_netflix_estado():
+    try:
+        ultimo = json.loads(db.get_config("netflix_importado") or "null")
+    except ValueError:
+        ultimo = None
+    return {"en_curso": trabajos.en_curso("netflix-import"), "ultimo": ultimo}
 
 
 class DeshacerRequest(BaseModel):

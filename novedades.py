@@ -13,6 +13,27 @@ from __future__ import annotations
 # pasos (opcional): frases cortas → «Cómo empezar», numeradas.
 NOVEDADES: list[dict] = [
     {
+        "version": "2.18.10",
+        "titulo": "Manga, Netflix y Plus gratis 7 días",
+        "puntos": [
+            {"icono": "⭐", "titulo": "Prueba Plus gratis 7 días",
+             "texto": "Saltar opening, avisos en el móvil y lo demás de Plus, gratis una semana, sin tarjeta. Al acabar, sigues con lo gratis de siempre si no eliges un plan.",
+             "donde": ["Más", "Miraru Plus"]},
+            {"icono": "📖", "titulo": "Manga en cualquier web",
+             "texto": "Con la extensión, al pasar de capítulo en tu web de manga Miraru lo apunta solo. Actívalo una vez en la ventana de la extensión («Manga en cualquier web»)."},
+            {"icono": "🎬", "titulo": "Tu historial de Netflix",
+             "texto": "La extensión lee tu «Actividad de visionado» de Netflix: el anime va a tu lista y las series y pelis a «Series y pelis». Y lo que veas en Netflix que no es anime también se apunta.",
+             "accion": {"texto": "Cómo importarlo", "url": "/import"}},
+            {"icono": "📲", "titulo": "Avisos en el móvil, en 3 pasos",
+             "texto": "Instala ntfy, suscríbete escaneando un código y prueba que llega. Si no llega, te dice por qué.",
+             "donde": ["Más", "Miraru Plus"]},
+            {"icono": "🗂️", "titulo": "Copias de cada semana",
+             "texto": "Además de la copia de siempre, Miraru guarda una por semana (las 4 últimas) por si un día borras algo sin querer."},
+            {"icono": "⚡", "titulo": "Buscar más rápido",
+             "texto": "La vista previa del buscador ya no espera más de 8 segundos: si una web tarda, enseña lo que tiene."},
+        ],
+    },
+    {
         "version": "2.18.9",
         "titulo": "Recorrido completo y los mejor valorados",
         "puntos": [

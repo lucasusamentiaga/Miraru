@@ -86,7 +86,8 @@ textarea:focus{outline:2px solid var(--accent);border-color:transparent}
      font-weight:600;font-size:13px;cursor:pointer;border:none;transition:background .18s ease,opacity .18s ease}
 .btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .btn:active{opacity:.85}.btn:disabled{opacity:.4;cursor:not-allowed;pointer-events:none}
-.btn-p{background:var(--accent);color:#fff;width:100%;justify-content:center;margin-top:10px}
+.btn-p{background:var(--accent);color:#fff;width:100%;justify-content:center;margin-top:10px;text-decoration:none}
+.panel.fuente.nf{grid-column:1/-1}
 .btn-p:hover{background:var(--accent2)}
 .btn-g{background:transparent;color:var(--muted);border:1px solid var(--border)}
 .btn-g:hover{border-color:var(--accent);color:var(--light)}
@@ -149,7 +150,7 @@ textarea:focus{outline:2px solid var(--accent);border-color:transparent}
 <!-- Sistema visual unificado (theme.css) -->
 <link rel="stylesheet" href="/static/theme.css">
 <script src="/static/customize.js"></script>
-<script src="/static/selects.js?v=2.18.9" defer></script>
+<script src="/static/selects.js?v=2.18.10" defer></script>
 <script src="/static/i18n-dom.js" defer></script>
 <script src="/static/dialogos.js" defer></script>
 </head>
@@ -184,6 +185,17 @@ textarea:focus{outline:2px solid var(--accent);border-color:transparent}
       <input type="file" id="mal-file" accept=".xml,text/xml,application/xml" hidden onchange="traerMal(this)">
       <button class="btn btn-p" id="btn-mal" onclick="document.getElementById('mal-file').click()"><span id="mal-txt">Elegir archivo .xml</span></button>
       <div class="traer-res" id="mal-res" role="status"></div>
+    </div>
+    <!-- v2.18.10: lo que has visto en Netflix (con la extensión) -->
+    <div class="panel fuente nf">
+      <div class="p-cab"><span class="p-ico" aria-hidden="true">🎬</span><h2>Desde tu historial de Netflix</h2></div>
+      <ol>
+        <li>Necesitas la extensión de Miraru en el navegador donde usas Netflix (Más › Extensión del navegador).</li>
+        <li>Pulsa el botón: se abre tu «Actividad de visionado» de Netflix.</li>
+        <li>Pulsa «Importar a Miraru» en el recuadro que sale abajo a la derecha. El anime va a tu lista y lo demás a «Series y pelis».</li>
+      </ol>
+      <a class="btn btn-p" id="btn-nf" href="https://www.netflix.com/viewingactivity" target="_blank" rel="noopener"><span>Abrir mi historial de Netflix</span></a>
+      <div class="traer-res" id="nf-res" role="status"></div>
     </div>
   </section>
 
@@ -313,6 +325,20 @@ async function _traer(btnId, txtId, resId, pedir) {
     btn.disabled = false; txt.textContent = antes;
   }
 }
+// v2.18.10: ¿ya importaste tu historial de Netflix? Se dice aquí.
+fetch('/api/importar/netflix').then(r => r.ok ? r.json() : null).then(d => {
+  const res = document.getElementById('nf-res');
+  if (!d || !res) return;
+  const tr = t => (window.miraruTraducir ? window.miraruTraducir(t) : t);
+  if (d.en_curso) { res.className = 'traer-res ok'; res.textContent = tr('Importando tu historial de Netflix…'); }
+  else if (d.ultimo) {
+    res.className = 'traer-res ok';
+    res.textContent = '✓ ' + tr('Último historial importado') + ': ' + (d.ultimo.anime || 0) + ' anime · ' +
+      (d.ultimo.series || 0) + ' ' + tr('series') + ' · ' + (d.ultimo.peliculas || 0) + ' ' + tr('películas');
+    res.setAttribute('data-no-i18n', '');
+  }
+}).catch(() => {});
+
 function traerAniList() {
   const u = document.getElementById('al-user').value.trim();
   if (!u) { document.getElementById('al-user').focus(); return; }

@@ -1,0 +1,64 @@
+"""v2.18.10: manga en cualquier web, lo que no es anime y el historial de Netflix."""
+from __future__ import annotations
+
+
+def _media_manga(id_, titulo, **k):
+    return {"id": id_, "isAdult": False, "popularity": 100, "format": "MANGA", "status": "RELEASING",
+            "chapters": None, "volumes": None, "title": {"romaji": titulo, "english": titulo, "native": ""},
+            "synonyms": [], "coverImage": {"large": ""}, "genres": ["Action"], "description": "", **k}
+
+
+def test_capitulo_de_manga_nuevo_y_que_solo_sube(db):
+    import lectura
+    post = lambda q, v, timeout=15: {"Page": {"media": [_media_manga(1, "One Piece")]}}  # noqa: E731
+    r = lectura.registrar_capitulo("Leer One Piece Manga Online", 1100, post=post)
+    assert r["accion"] == "añadido" and r["nombre"] == "One Piece"
+    a = db.obtener_anime("One Piece")
+    assert a["tipo"] == "manga" and a["episodios_vistos"] == 1100
+    assert lectura.registrar_capitulo("One Piece", 1050, post=post)["accion"] == "ya estaba"
+    assert lectura.registrar_capitulo("One Piece", 1101, post=post)["accion"] == "actualizado"
+    assert db.obtener_anime("One Piece")["episodios_vistos"] == 1101
+
+
+def test_lo_que_no_casa_entero_no_se_apunta(db):
+    import lectura
+    post = lambda q, v, timeout=15: {"Page": {"media": [_media_manga(2, "Noticias del Mundo Ninja")]}}  # noqa: E731
+    r = lectura.registrar_capitulo("Noticias del día", 2024, post=post)
+    assert r["ok"] is False and r["accion"] == "nada"
+
+
+def test_no_anime_va_a_series_y_pelis(db):
+    import lectura
+    r = lectura.registrar_no_anime("Stranger Things", 4, 3)
+    assert r["ok"] and r["accion"] == "serie"
+    assert lectura.registrar_no_anime("Stranger Things", 4, 3)["accion"] == "ya estaba"
+    lectura.registrar_no_anime("Stranger Things", 4, 4)
+    m = [x for x in db.listar_media() if x["titulo"] == "Stranger Things"][0]
+    assert m["tipo"] == "serie" and m["episodios_vistos"] == 2 and m["estado_usuario"] == "viendo"
+    assert lectura.registrar_no_anime("El Irlandés", None, None)["accion"] == "pelicula"
+
+
+def test_partir_y_agrupar_historial():
+    import lectura
+    assert lectura.partir_titulo("Arcane: Temporada 2: Lobos") == {"serie": "Arcane", "temporada": 2, "episodio": "Lobos"}
+    assert lectura.partir_titulo("El Irlandés")["temporada"] is None
+    g = lectura.agrupar([{"titulo": "Arcane: Temporada 1: A"}, {"titulo": "Arcane: Temporada 1: B"},
+                         {"titulo": "Arcane: Temporada 1: A"}, {"titulo": "El Irlandés", "fecha": "1/2/24"}])
+    assert len(g["Arcane"]["temporadas"][1]) == 2 and g["El Irlandés"]["pelicula"] is True
+
+
+def test_importar_netflix_reparte(db, monkeypatch):
+    import lectura
+    import streaming
+
+    def resolver(serie, temporada, episodio, temporada_nombre="", post=None):
+        if serie == "Frieren":
+            return {"media": {"id": 9, "format": "TV", "episodes": 28, "title": {"romaji": "Frieren"},
+                              "coverImage": {"large": ""}, "genres": [], "description": "", "isAdult": False},
+                    "episodio": episodio, "local": None}
+        return {"media": None, "episodio": 0, "local": None}
+    monkeypatch.setattr(streaming, "resolver", resolver)
+    r = lectura.importar_netflix([{"titulo": "Frieren: Temporada 1: Ep A"}, {"titulo": "Frieren: Temporada 1: Ep B"},
+                                  {"titulo": "Arcane: Temporada 1: Uno"}, {"titulo": "El Irlandés"}], pausa=0)
+    assert r["anime"] == ["Frieren"] and r["series"] == ["Arcane"] and r["peliculas"] == ["El Irlandés"]
+    assert db.obtener_anime("Frieren")["episodios_vistos"] == 2

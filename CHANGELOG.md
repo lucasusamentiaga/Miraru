@@ -1,5 +1,21 @@
 # Changelog
 
+## v2.18.10 — Prueba gratis de Plus, manga en cualquier web, Netflix y avisos al móvil fáciles
+
+- **Plus**: venta abierta (`VENTA_ABIERTA`) y prueba gratis de 7 días dentro de la app (`plus.prueba`, clave
+  `plus_prueba`; la Store no deja poner prueba en add-ons ya publicados). Insignia «Prueba gratis · N días»,
+  planes visibles durante la prueba y tarjeta «Tu prueba de Plus termina pronto» a 2 días.
+- **Avisos en el móvil**: asistente en 3 pasos (Instala ntfy / Suscríbete / Prueba) con QR, botón copiar,
+  aviso «Deja «Use another server» apagado» y ayuda si no llega. Temas nuevos en grupos `miraru-xxxx-xxxx-…`.
+- **Extensión 1.12.0**: `lector.js` (manga en cualquier web, permiso opcional `https://*/*` registrado con
+  `chrome.scripting`) → `POST /api/extension/manga` (`lectura.registrar_capitulo`, solo título exacto de
+  AniList o de tu lista, nunca baja el progreso). `netflix-historial.js` en /viewingactivity →
+  `POST /api/importar/netflix` (trabajo en segundo plano; anime a la lista, resto a la tabla media).
+  Lo que veas en Netflix que no es anime se apunta en «Series y pelis» (`extension_no_anime`).
+- **Importar**: tarjeta «Desde tu historial de Netflix» con el resultado del último import.
+- **Copias**: una copia por semana en `semanales/` (se guardan 4), visibles en la ventana de copias.
+- **Buscar**: la vista previa usa `rapido: true` (8 s como mucho; lo no encontrado en rápido no se cachea).
+
 ## v2.18.9 — Recorrido completo, top 50, ritmo para terminar y miraru.localhost
 
 - **Recorrido**: el «?» (ahora en /app, /manga, /stats, /novedades, /calendario, /recomendaciones y

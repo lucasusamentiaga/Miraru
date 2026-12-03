@@ -3,7 +3,7 @@
   "name": "__MSG_extName__",
   "default_locale": "es",
   "short_name": "Miraru",
-  "version": "1.11.1",
+  "version": "1.12.0",
   "description": "__MSG_extDesc__",
   "icons": {
     "16": "iconos/16.png",
@@ -25,7 +25,8 @@
   "permissions": [
     "webRequest",
     "storage",
-    "alarms"
+    "alarms",
+    "scripting"
   ],
   "host_permissions": [
     "https://*.animeav1.com/*",
@@ -42,6 +43,17 @@
       ],
       "js": [
         "streaming.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://www.netflix.com/viewingactivity*",
+        "https://www.netflix.com/*/viewingactivity*"
+      ],
+      "js": [
+        "i18n.js",
+        "netflix-historial.js"
       ],
       "run_at": "document_idle"
     },
@@ -114,7 +126,8 @@
   "externally_connectable": {
     "matches": [
       "http://127.0.0.1/*",
-      "http://localhost/*"
+      "http://localhost/*",
+      "http://miraru.localhost/*"
     ]
   },
   "web_accessible_resources": [
@@ -130,5 +143,8 @@
         "https://animeflv.or.at/*"
       ]
     }
+  ],
+  "optional_host_permissions": [
+    "https://*/*"
   ]
 }

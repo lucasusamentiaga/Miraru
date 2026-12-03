@@ -41,7 +41,7 @@ CLAVE = "plus_estado"
 # (falta el perfil de cobros de la cuenta), Plus está abierto para todos: así se
 # puede publicar sin dejar a nadie sin «Saltar opening» y sin poder comprarlo.
 # Al abrir la venta: True, y la ventana de Plus pasa a enseñar los planes.
-VENTA_ABIERTA = False
+VENTA_ABIERTA = True        # v2.18.10: los dos complementos ya están en la Store
 CADA = 6 * 3600          # se vuelve a preguntar a la Store cada 6 h
 GRACIA = 7 * 86400       # sin poder preguntar (sin internet): 7 días más
 
@@ -53,6 +53,13 @@ GESTIONAR = "https://account.microsoft.com/services"
 AVISAR_DIAS = {"mensual": 3, "anual": 7}
 CLAVE_RECORDADO = "plus_recordado"          # caducidad ya avisada en Miraru
 CLAVE_RECORDADO_MOVIL = "plus_recordado_movil"
+
+# v2.18.10: prueba gratis de 7 días. Los complementos de la Store no pueden
+# cambiar a «con prueba» una vez publicados, así que la da Miraru: empieza la
+# primera vez que Miraru ve la venta abierta (también para quien venía del
+# Plus gratis de lanzamiento, que así no lo pierde de golpe). Una vez por PC.
+CLAVE_PRUEBA = "plus_prueba"
+PRUEBA_DIAS = 7
 
 # Lo que trae Plus (la ventana de Plus y la ficha lo enseñan así).
 VENTAJAS = [
@@ -132,6 +139,7 @@ def estado(refrescar_si_toca: bool = True) -> dict:
     plus = bool(d.get("plus"))
     if plus:
         caduca = float(d.get("caduca", 0) or 0)
+        # (se comprueba abajo)
         # Sin noticias de la Store durante más de la gracia: se apaga hasta poder comprobarlo.
         if caduca and ahora > caduca + GRACIA:
             plus = False
@@ -139,6 +147,13 @@ def estado(refrescar_si_toca: bool = True) -> dict:
             plus = False
     caduca = float(d.get("caduca", 0) or 0)
     plan = d.get("plan", "")
+    if not plus:
+        pr = prueba(d, ahora)
+        if pr and pr["activa"]:
+            return {**base, "plus": True, "fuente": "prueba", "plan": "", "caduca": pr["fin"],
+                    "prueba": pr, "comprobado": float(d.get("comprobado", 0) or 0)}
+        if pr:
+            base["prueba"] = pr
     # Si ya no tienes Plus pero lo tuviste: cuándo terminó y qué plan era (para ofrecer volver).
     termino = d.get("termino") if not plus else None
     if not plus and not termino and d.get("plus") and caduca:
@@ -146,6 +161,27 @@ def estado(refrescar_si_toca: bool = True) -> dict:
     return {**base, "plus": plus, "fuente": d.get("fuente", ""), "plan": plan, "caduca": caduca,
             "comprobado": float(d.get("comprobado", 0) or 0), "termino": termino,
             "recordatorio": recordatorio(plus, plan, caduca, ahora)}
+
+
+# ── Prueba gratis ────────────────────────────────────────────────────────────
+def prueba(d: dict | None = None, ahora: float | None = None) -> dict | None:
+    """{activa, fin, dias} o None si no le toca (ya tuvo Plus de pago, o se
+    está probando cómo lo ve alguien sin Plus)."""
+    if os.environ.get("MIRARU_PLUS") == "0" and os.environ.get("MIRARU_PRUEBA") != "1":
+        return None
+    d = d if d is not None else _leer()
+    if d.get("termino"):
+        return None
+    ahora = ahora or time.time()
+    try:
+        inicio = float(db.get_config(CLAVE_PRUEBA) or 0)
+    except ValueError:
+        inicio = 0.0
+    if not inicio:
+        inicio = ahora
+        db.set_config(CLAVE_PRUEBA, str(int(inicio)))
+    fin = inicio + PRUEBA_DIAS * 86400
+    return {"activa": ahora < fin, "fin": fin, "dias": max(0, int(-(-(fin - ahora) // 86400)))}
 
 
 # ── Recordatorio antes de renovarse o terminar ───────────────────────────────

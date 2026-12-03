@@ -91,6 +91,31 @@
 .mplus-qr ol{margin:0;padding-left:18px;font-size:12.5px;color:var(--muted,#a49dc0)}
 .mplus-qr code{font-size:11.5px;word-break:break-all;color:var(--fg,#fff)}
 .mplus-candado{margin-left:6px;font-size:.85em;opacity:.85}
+.mmv{display:grid;gap:10px;justify-items:start}
+.mmv>.mplus-btn{margin:0}
+.mmv-pasos{list-style:none;margin:0;padding:0;display:flex;gap:6px;flex-wrap:wrap;counter-reset:p}
+.mmv-pasos li{counter-increment:p;font-size:12px;font-weight:600;color:var(--muted,#a49dc0);padding:4px 10px 4px 6px;border-radius:99px;
+  background:var(--card,#181426);border:1px solid var(--border,#2b2542);display:flex;align-items:center;gap:6px}
+.mmv-pasos li::before{content:counter(p);display:grid;place-items:center;width:18px;height:18px;border-radius:50%;font-size:11px;background:var(--border,#2b2542);color:var(--fg,#fff)}
+.mmv-pasos li.on{color:var(--fg,#fff);border-color:var(--accent,#7c3aed)}
+.mmv-pasos li.on::before{background:var(--accent,#7c3aed)}
+.mmv-pasos li.ok::before{content:'✓';background:#059669}
+.mmv-t{margin:0;font-size:13px;line-height:1.5;color:var(--fg,#edecf4);max-width:52ch}
+.mmv-so{display:flex;gap:8px}
+.mmv-sob{padding:8px 14px;border-radius:10px;border:1px solid var(--border,#2b2542);background:var(--card,#181426);color:var(--fg,#fff);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.mmv-sob.on{border-color:var(--accent,#7c3aed);background:rgba(124,58,237,.16)}
+.mmv-lista{margin:0;padding-left:20px;display:grid;gap:8px;font-size:13px;line-height:1.5;color:var(--fg,#edecf4)}
+.mmv-tema{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px}
+.mmv-tema code{font-size:14px;font-weight:700;letter-spacing:.02em;padding:7px 10px;border-radius:8px;background:var(--card,#181426);border:1px solid var(--border,#2b2542);color:var(--fg,#fff);user-select:all}
+.mmv-tema .mplus-btn{margin:0}
+.mmv-ojo{color:#fbbf24}
+.mmv-nota{margin:0;font-size:12px;color:var(--muted,#a49dc0)}
+.mmv-res{display:grid;gap:8px;justify-items:start}
+.mmv-res .mplus-btn{margin:0}
+.mmv-mal{margin:0;font-size:13px;color:#fbbf24}
+.mmv-fila{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.mmv-fila .mplus-btn{margin:0}
+.mmv-okp{margin:0;font-size:14px;font-weight:700;color:#34d399}
 .mplus-sub{margin:0 0 16px;padding:14px 16px;border-radius:14px;background:var(--card2,#110e1c);border:1px solid var(--border,#2b2542)}
 .mplus-sub h3{margin:0 0 10px;font-size:13px;font-weight:700;color:var(--muted,#a49dc0)}
 .mplus-sub dl{margin:0 0 12px;display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:13.5px}
@@ -165,35 +190,114 @@
   }
 
   // ── Ajustes de cada ventaja (solo con Plus) ───────────────────────────────
+  // v2.18.10: avisos en el móvil, paso a paso. Antes era una lista con un QR
+  // a la web de ntfy y el tema para escribir; en el iPhone se acababa poniendo
+  // el tema como «servidor» («Use another server») y daba error.
+  const NTFY_IOS = 'https://apps.apple.com/app/ntfy/id1625396347';
+  const NTFY_ANDROID = 'https://play.google.com/store/apps/details?id=io.heckel.ntfy';
+  const _ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} return null; };
+  function _copiar(txt, btn) {
+    const ok = () => { const t = btn.textContent; btn.textContent = '✓ ' + tr('Copiado'); setTimeout(() => { btn.textContent = t; }, 1600); };
+    if (navigator.clipboard) navigator.clipboard.writeText(txt).then(ok, () => {}); else ok();
+  }
   async function ajusteMovil(caja) {
     caja.innerHTML = '';
     const d = await fetch('/api/plus/movil').then(r => r.json()).catch(() => null);
     if (!d) return;
     if (!d.activo) {
       caja.append(boton('📲 Activar avisos en el móvil', 'p', async () => {
-        await post('/api/plus/movil/activar'); ajusteMovil(caja);
+        await post('/api/plus/movil/activar'); _ls('mplus_movil_paso', '1'); _ls('mplus_movil_ok', null); ajusteMovil(caja);
       }));
       return;
     }
-    const fila = el('div', 'mplus-qr');
-    const qr = el('div', 'qr');
-    qr.setAttribute('role', 'img');
-    qr.setAttribute('aria-label', tr('Código QR para recibir los avisos en el móvil'));
-    const pasos = el('ol');
-    pasos.append(el('li', '', 'Instala la app gratuita «ntfy» en tu móvil.'),
-                 el('li', '', 'Escanea este código con la cámara, o en ntfy pulsa «+» y escribe:'));
-    const tema = el('code'); tema.textContent = d.tema; tema.setAttribute('data-no-i18n', '');
-    pasos.lastChild.append(document.createElement('br'), tema);
-    pasos.append(el('li', '', 'Pulsa «Probar»: te llegará un aviso.'));
-    fila.append(qr, pasos);
-    _qr(qr, d.url_qr);
-    caja.append(fila,
-      boton('Probar', 'p', async () => {
+    const so = _ls('mplus_movil_so') || 'ios';
+    let paso = Number(_ls('mplus_movil_paso') || (_ls('mplus_movil_ok') === '1' ? 4 : 1));
+    const ir = n => { _ls('mplus_movil_paso', String(n)); ajusteMovil(caja); };
+    const w = el('div', 'mmv');
+    // Cabecera de pasos (1 Instala · 2 Suscríbete · 3 Prueba)
+    if (paso < 4) {
+      const pasos = el('ol', 'mmv-pasos');
+      ['Instala ntfy', 'Suscríbete', 'Prueba'].forEach((t, k) => {
+        const li = el('li', k + 1 === paso ? 'on' : k + 1 < paso ? 'ok' : '', t);
+        pasos.append(li);
+      });
+      w.append(pasos);
+    }
+    const elegirSO = () => {
+      const g = el('div', 'mmv-so');
+      [['ios', '📱 iPhone'], ['android', '🤖 Android']].forEach(([id, txt]) => {
+        const b = el('button', 'mmv-sob' + (so === id ? ' on' : ''), txt); b.type = 'button';
+        b.setAttribute('aria-pressed', String(so === id)); b.setAttribute('data-no-i18n', '');
+        b.onclick = () => { _ls('mplus_movil_so', id); ajusteMovil(caja); };
+        g.append(b);
+      });
+      return g;
+    };
+    if (paso === 1) {
+      w.append(el('p', 'mmv-t', 'Los avisos llegan con «ntfy», una app gratuita. ¿Qué móvil tienes?'), elegirSO());
+      const fila = el('div', 'mplus-qr');
+      const qr = el('div', 'qr'); qr.setAttribute('role', 'img'); qr.setAttribute('aria-label', tr('Código QR para instalar ntfy'));
+      fila.append(qr, el('p', 'mmv-t', so === 'ios' ? 'Escanéalo con la cámara del iPhone para abrir ntfy en la App Store e instálala.'
+                                                     : 'Escanéalo con la cámara del móvil para abrir ntfy en Google Play e instálala.'));
+      _qr(qr, so === 'ios' ? NTFY_IOS : NTFY_ANDROID);
+      w.append(fila, boton('Ya la tengo →', 'p', () => ir(2)));
+    } else if (paso === 2) {
+      w.append(elegirSO());
+      if (so === 'android') {
+        const fila = el('div', 'mplus-qr');
+        const qr = el('div', 'qr'); qr.setAttribute('role', 'img'); qr.setAttribute('aria-label', tr('Código QR para suscribirte en ntfy'));
+        fila.append(qr, el('p', 'mmv-t', 'Escanéalo con la cámara: se abre ntfy con tu tema ya puesto. Pulsa «Subscribe».'));
+        _qr(qr, d.url_app);
+        w.append(fila);
+      }
+      const ol = el('ol', 'mmv-lista');
+      ol.append(el('li', '', so === 'android' ? 'Si no se abre solo: en ntfy pulsa «+».' : 'Abre ntfy y pulsa «+» (arriba a la derecha).'));
+      const li2 = el('li', '', 'En el primer campo («Topic name») pega esto:');
+      const cp = el('div', 'mmv-tema');
+      const code = el('code'); code.textContent = d.tema; code.setAttribute('data-no-i18n', '');
+      const bc = el('button', 'mplus-btn', 'Copiar'); bc.type = 'button'; bc.onclick = () => _copiar(d.tema, bc);
+      cp.append(code, bc); li2.append(cp);
+      ol.append(li2);
+      const li3 = el('li');
+      li3.append(el('b', 'mmv-ojo', 'Deja «Use another server» apagado.'), document.createTextNode(' ' + tr('Si lo activas, ntfy busca un servidor con ese nombre y da error.')));
+      ol.append(li3, el('li', '', 'Pulsa «Subscribe».'));
+      const fila = el('div', 'mmv-fila'); fila.append(boton('← Atrás', '', () => ir(1)), boton('Ya estoy suscrito →', 'p', () => ir(3)));
+      w.append(ol, fila);
+      w.append(el('p', 'mmv-nota', 'El tema hace de contraseña: solo lo sabes tú. Si se lo has pasado a alguien, pulsa «Código nuevo».'));
+    } else if (paso === 3) {
+      w.append(el('p', 'mmv-t', 'Envía un aviso de prueba y mira el móvil.'));
+      const res = el('div', 'mmv-res');
+      const env = boton('📲 Enviar aviso de prueba', 'p', async () => {
+        env.disabled = true;
+        const r = await post('/api/plus/movil/probar');
+        env.disabled = false;
+        res.innerHTML = '';
+        if (!r.ok) { res.append(el('p', 'mmv-mal', (r.d && r.d.detail) || 'No se pudo enviar. Revisa la conexión a internet del PC.')); return; }
+        res.append(el('p', 'mmv-t', '¿Te ha llegado?'),
+          boton('Sí, me ha llegado', 'p', () => { _ls('mplus_movil_ok', '1'); ir(4); aviso('📲 Avisos en el móvil conectados'); }),
+          boton('No', '', () => {
+            res.innerHTML = '';
+            const ul = el('ul', 'mmv-lista');
+            ul.append(el('li', '', 'Abre la suscripción en ntfy y comprueba que el nombre es exactamente el de arriba.'),
+                      el('li', '', 'Si pusiste el nombre en «Use another server», borra la suscripción y créala de nuevo con ese interruptor apagado.'),
+                      el('li', '', 'Permite las notificaciones de ntfy en los ajustes del móvil (y quita «No molestar» si lo tienes).'));
+            res.append(el('p', 'mmv-mal', 'Casi siempre es una de estas tres cosas:'), ul, boton('← Volver a suscribirme', '', () => ir(2)));
+          }));
+      });
+      w.append(env, res, boton('← Atrás', '', () => ir(2)));
+    } else {
+      const ok = el('p', 'mmv-okp'); ok.textContent = '✓ ' + tr('Avisos en el móvil conectados');
+      w.append(ok, el('p', 'mmv-t', 'Cuando salga un episodio de lo que sigues, te llega a ntfy aunque no estés en casa.'));
+      w.append(boton('Probar', '', async () => {
         const r = await post('/api/plus/movil/probar');
         aviso(r.ok ? '📲 Aviso enviado' : ((r.d && r.d.detail) || 'No se pudo enviar el aviso'), r.ok ? 'ok' : 'err');
-      }),
-      boton('Código nuevo', '', async () => { await post('/api/plus/movil/nuevo'); ajusteMovil(caja); }),
-      boton('Apagar', '', async () => { await post('/api/plus/movil/desactivar'); ajusteMovil(caja); }));
+      }), boton('Volver a configurarlo', '', () => ir(1)));
+    }
+    const fila2 = el('div', 'mmv-fila');
+    fila2.append(boton('Código nuevo', '', async () => { await post('/api/plus/movil/nuevo'); _ls('mplus_movil_ok', null); ir(2); }),
+             boton('Apagar', '', async () => { await post('/api/plus/movil/desactivar'); _ls('mplus_movil_ok', null); ajusteMovil(caja); }));
+    w.append(fila2);
+    caja.append(w);
   }
 
   function _hace(ts) {
@@ -273,16 +377,25 @@
     h.setAttribute('data-no-i18n', '');
     const x = el('button', 'mplus-x', '×'); x.type = 'button'; x.setAttribute('aria-label', tr('Cerrar')); x.onclick = cerrar;
     const lanzamiento = d.fuente === 'lanzamiento';
-    cab.append(h, el('p', '', lanzamiento
+    const enPrueba = d.fuente === 'prueba';
+    const pruebaAcabada = !d.plus && d.prueba && !d.prueba.activa;
+    const sub = el('p');
+    if (enPrueba) {
+      sub.textContent = tr('Estás probando Plus gratis.') + ' ' + tr('Te quedan') + ' ' + d.prueba.dias + ' ' +
+        tr(d.prueba.dias === 1 ? 'día' : 'días') + '. ' + tr('Si te gusta, elige un plan abajo; si no, no pasa nada: lo de siempre sigue gratis.');
+      sub.setAttribute('data-no-i18n', '');
+    }
+    cab.append(h, enPrueba ? sub : el('p', '', lanzamiento
       ? 'De estreno: mientras se abre la venta en la Microsoft Store, todo esto es gratis para ti.'
+      : pruebaAcabada ? 'Tu prueba gratis de Plus terminó. Tu lista y todo lo gratis siguen igual; si lo echas de menos, elige un plan.'
       : d.plus ? 'Gracias por apoyar Miraru. Esto es lo que tienes:'
       : d.termino ? 'Tu Plus terminó. Tu lista y todo lo gratis siguen igual; si quieres, puedes volver cuando quieras.'
                : 'Lo de siempre sigue gratis. Plus añade esto y ayuda a que Miraru siga creciendo.'), x);
     if (d.plus) {
       const ins = el('span', 'mplus-insignia');
-      ins.textContent = '✓ ' + tr(lanzamiento ? 'Plus de estreno, gratis por ahora'
+      ins.textContent = '✓ ' + (enPrueba ? tr('Prueba gratis') + ' · ' + d.prueba.dias + ' ' + tr(d.prueba.dias === 1 ? 'día' : 'días') : '') + (enPrueba ? '' : tr(lanzamiento ? 'Plus de estreno, gratis por ahora'
         : d.fuente === 'desarrollo' ? 'Plus activo (versión de desarrollo)'
-        : d.plan === 'anual' ? 'Plus activo · plan anual' : d.plan === 'mensual' ? 'Plus activo · plan mensual' : 'Plus activo');
+        : d.plan === 'anual' ? 'Plus activo · plan anual' : d.plan === 'mensual' ? 'Plus activo · plan mensual' : 'Plus activo'));
       ins.setAttribute('data-no-i18n', '');
       cab.append(ins);
     }
@@ -295,7 +408,7 @@
       const t = el('div');
       t.append(el('b', '', v.titulo), el('small', '', v.texto));
       li.append(el('span', 'i', v.icono), t);
-      if (d.plus) {
+      if (d.plus) {          // también en la prueba: se pueden usar y configurar
         const aj = el('div', 'ajuste');
         if (v.id === 'movil') ajusteMovil(aj);
         else if (v.id === 'sync') ajusteSync(aj);
@@ -319,7 +432,7 @@
       n.setAttribute('data-no-i18n', '');
       cuerpo.append(n);
     }
-    if (!d.plus) {
+    if (!d.plus || enPrueba) {
       let plan = (d.termino && d.termino.plan) || 'anual';
       const planes = el('div', 'mplus-planes');
       const tarjeta = (id, nombre, precio, extra) => {
@@ -342,7 +455,7 @@
         cuerpo.append(el('div', 'mplus-aviso',
           'Plus se compra en la Microsoft Store. Este Miraru no está instalado desde la Store: instálalo desde allí (tu lista se queda) y podrás activarlo.'));
       }
-      const comprar = el('button', 'mplus-comprar', d.se_puede_comprar ? 'Hazte Plus' : 'Abrir Miraru en la Microsoft Store');
+      const comprar = el('button', 'mplus-comprar', d.se_puede_comprar ? (enPrueba ? 'Seguir con Plus' : 'Hazte Plus') : 'Abrir Miraru en la Microsoft Store');
       comprar.type = 'button';
       comprar.onclick = async () => {
         comprar.disabled = true;
@@ -405,6 +518,10 @@
   // v2.18.8: «Tu Plus se renueva pronto»: unos días antes (7 el anual, 3 el mensual),
   // una sola vez por fecha, y sin taparse con otra ventana de Miraru.
   function recordar(d) {
+    // v2.18.10: la prueba gratis avisa los 2 últimos días (como el de renovar).
+    if (d && d.fuente === 'prueba' && d.prueba && d.prueba.dias <= 2 && !d.recordatorio) {
+      d = Object.assign({}, d, {recordatorio: {dias: d.prueba.dias, fecha: d.prueba.fin, plan: 'prueba'}});
+    }
     if (!d || !d.recordatorio || document.querySelector('.mplus-recuerda')) return;
     let visto = false;
     try { visto = sessionStorage.getItem('mplus_recuerda') === '1'; } catch (e) {}
@@ -416,14 +533,18 @@
     const r = d.recordatorio;
     const caja = el('div', 'mplus-recuerda');
     caja.setAttribute('role', 'status');
-    const t = el('b'); t.textContent = '✨ ' + tr('Tu Miraru Plus se renueva pronto');
+    const esPrueba = r.plan === 'prueba';
+    const t = el('b'); t.textContent = '✨ ' + tr(esPrueba ? 'Tu prueba de Plus termina pronto' : 'Tu Miraru Plus se renueva pronto');
     const p = el('p');
-    p.textContent = tr('Tu plan') + ' ' + nombrePlan(r.plan).toLowerCase() + ' ' + tr('se renueva el') + ' ' + fecha(r.fecha) +
-      ' (' + tr('en') + ' ' + r.dias + ' ' + tr(r.dias === 1 ? 'día' : 'días') + '). ' +
-      tr('Si no quieres renovarlo, cancélalo antes desde tu cuenta de Microsoft.');
+    p.textContent = esPrueba
+      ? tr('Te quedan') + ' ' + r.dias + ' ' + tr(r.dias === 1 ? 'día' : 'días') + ' ' + tr('de prueba gratis. Si quieres seguir con Saltar opening, los avisos en el móvil y lo demás, elige un plan.')
+      : tr('Tu plan') + ' ' + nombrePlan(r.plan).toLowerCase() + ' ' + tr('se renueva el') + ' ' + fecha(r.fecha) +
+        ' (' + tr('en') + ' ' + r.dias + ' ' + tr(r.dias === 1 ? 'día' : 'días') + '). ' +
+        tr('Si no quieres renovarlo, cancélalo antes desde tu cuenta de Microsoft.');
     p.setAttribute('data-no-i18n', '');
-    const listo = () => { caja.remove(); try { sessionStorage.setItem('mplus_recuerda', '1'); } catch (e) {} post('/api/plus/recordatorio/visto'); };
-    caja.append(t, p, boton('Gestionar suscripción', 'p', () => { abrirGestion(d); listo(); }), boton('Entendido', '', listo));
+    const listo = () => { caja.remove(); try { sessionStorage.setItem('mplus_recuerda', '1'); } catch (e) {} if (!esPrueba) post('/api/plus/recordatorio/visto'); };
+    caja.append(t, p, esPrueba ? boton('Ver planes', 'p', () => { listo(); abrir(); })
+                                : boton('Gestionar suscripción', 'p', () => { abrirGestion(d); listo(); }), boton('Entendido', '', listo));
     document.body.append(caja);
     // Si luego se abre otra ventana (el recorrido, Novedades…), se aparta hasta que se cierre.
     const vigila = setInterval(() => {

@@ -67,3 +67,21 @@ def test_top_marca_lo_que_ya_tienes(cliente, db, monkeypatch):
     top = c.get("/api/recomendaciones/top").json()["top"]
     assert [t["puesto"] for t in top] == [1, 2]
     assert top[0]["en_lista"] is True and top[1]["en_lista"] is False
+
+
+def test_copia_semanal_guarda_cuatro(tmp_path, monkeypatch):
+    import copia_nube
+    monkeypatch.setattr(copia_nube, "nombre_equipo", lambda: "pc")
+    z = tmp_path / "x.zip"
+    import zipfile
+    with zipfile.ZipFile(z, "w") as f:
+        f.writestr("anime_tracker.db", b"")
+        f.writestr("miraru.json", "{}")
+    sem = tmp_path / copia_nube.SEMANALES
+    sem.mkdir()
+    for k in range(1, 7):
+        (sem / f"{copia_nube.PREFIJO}pc-2026-S{k:02d}.zip").write_bytes(z.read_bytes())
+    assert copia_nube._guardar_semanal(tmp_path, z) is not None
+    assert len(list(sem.glob("*.zip"))) == 4
+    assert copia_nube._guardar_semanal(tmp_path, z) is None          # una por semana
+    assert len(copia_nube.copias_semanales(tmp_path)) == 4

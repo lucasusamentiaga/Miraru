@@ -42,13 +42,17 @@ def estado() -> dict:
     return {"activo": bool(d.get("activo") and tema), "tema": tema,
             "url": f"{SERVIDOR}/{tema}" if tema else "",
             # Con la app de ntfy instalada, este enlace abre el tema en ella; si no, su web.
-            "url_qr": f"{SERVIDOR}/{tema}" if tema else ""}
+            "url_qr": f"{SERVIDOR}/{tema}" if tema else "",
+            # v2.18.10: en Android, este enlace abre la app de ntfy ya suscrita al tema.
+            "url_app": f"ntfy://ntfy.sh/{tema}" if tema else ""}
 
 
 def activar() -> dict:
     d = _leer()
     if not d.get("tema"):
-        d["tema"] = "miraru-" + secrets.token_urlsafe(18).replace("_", "").replace("-", "")[:24].lower()
+        # v2.18.10: en grupos de 4 (se lee y se copia mejor): miraru-k3fa-9xqe-m2pd-7cwz
+        abc = "abcdefghjkmnpqrstuvwxyz23456789"
+        d["tema"] = "miraru-" + "-".join("".join(secrets.choice(abc) for _ in range(4)) for _ in range(4))
     d["activo"] = True
     _guardar(d)
     return estado()

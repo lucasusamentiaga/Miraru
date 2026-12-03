@@ -278,6 +278,28 @@ async function iniciar() {
     });
   });
 
+  // v1.12: manga en cualquier web (permiso opcional) y el historial de Netflix
+  const pintarLector = (activo) => {
+    const b = $('btn-lector');
+    b.textContent = I.tr(activo ? 'Apagar' : 'Activar');
+    b.classList.toggle('sec', !activo);
+    b.dataset.activo = activo ? '1' : '';
+  };
+  chrome.runtime.sendMessage({tipo: 'lector-estado'}).then(r => pintarLector(r && r.activo)).catch(() => {});
+  $('btn-lector').addEventListener('click', async () => {
+    const b = $('btn-lector');
+    if (b.dataset.activo) {
+      await chrome.permissions.remove({origins: ['https://*/*']}).catch(() => {});
+    } else {
+      // El permiso se pide desde la ventana (tiene que ser tras un clic).
+      const ok = await chrome.permissions.request({origins: ['https://*/*']}).catch(() => false);
+      if (!ok) return;
+    }
+    const r = await chrome.runtime.sendMessage({tipo: 'lector-activar'}).catch(() => null);
+    pintarLector(r && r.activo);
+  });
+  $('btn-nf').addEventListener('click', () => chrome.tabs.create({url: 'https://www.netflix.com/viewingactivity'}));
+
   $('btn-listas').addEventListener('click', async () => {
     const b = $('btn-listas');
     b.disabled = true; b.textContent = tr('Leyendo…');
