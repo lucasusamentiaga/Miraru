@@ -778,6 +778,11 @@ def log_episode(nombre: str, episodio: int):
             )
     except Exception:
         pass  # no crashear por logs
+    try:   # v2.18.10: «Continuar viendo» de Windows al día
+        import jumplist
+        jumplist.avisar_cambio()
+    except Exception:  # noqa: BLE001
+        pass
 
 
 def episodios_vistos_log(nombre: str) -> list[dict]:

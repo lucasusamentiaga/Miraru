@@ -1,5 +1,14 @@
 # Changelog
 
+## v2.18.11 — «Continuar viendo» en Windows
+
+- **Lista de accesos** (jumplist.py, ctypes + ICustomDestinationList): clic derecho en Miraru → los 5 animes
+  «viendo» con actividad más reciente (ep_log) y el episodio siguiente. Cada uno lanza `AnimeTracker.exe
+  --abrir /app#anime=<nombre>` (launcher `_ruta_pedida`, solo rutas que empiezan por «/»). Se rehace al
+  arrancar y 4 s después de marcar un episodio (`db.log_episode`). Si quitas un elemento a mano, van como
+  «Tareas».
+- Incluye todo lo de la 2.18.10 (la versión 2.18.10 no llegó a la Store).
+
 ## v2.18.10 — Prueba gratis de Plus, manga en cualquier web, Netflix y avisos al móvil fáciles
 
 - **Plus**: venta abierta (`VENTA_ABIERTA`) y prueba gratis de 7 días dentro de la app (`plus.prueba`, clave

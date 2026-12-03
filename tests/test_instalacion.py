@@ -144,3 +144,13 @@ def test_microsoft_store_trae_la_lista_de_otra_instalacion(tmp_path):
 
 def test_fuera_de_un_paquete_msix_no_se_considera_store():
     assert launcher.EMPAQUETADO is False
+
+
+def test_launcher_solo_acepta_rutas_de_miraru(monkeypatch):
+    monkeypatch.setattr(__import__("sys"), "argv", ["x", "--abrir", "/app#anime=A"])
+    assert launcher._ruta_pedida() == "/app#anime=A"
+    for malo in ["https://malo.com", "//malo.com/x", "javascript:alert(1)"]:
+        monkeypatch.setattr(__import__("sys"), "argv", ["x", "--abrir", malo])
+        assert launcher._ruta_pedida() == ""
+    monkeypatch.setattr(__import__("sys"), "argv", ["x"])
+    assert launcher._ruta_pedida() == ""

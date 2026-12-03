@@ -300,13 +300,24 @@ def _info(msg: str):
         log(msg)
 
 
+def _ruta_pedida() -> str:
+    """v2.18.10: `--abrir /app#anime=…` (la lista «Continuar viendo» de Windows).
+    Solo rutas de Miraru (empiezan por «/»), nunca otra web."""
+    args = sys.argv[1:]
+    if "--abrir" in args:
+        i = args.index("--abrir")
+        if i + 1 < len(args) and args[i + 1].startswith("/") and not args[i + 1].startswith("//"):
+            return args[i + 1]
+    return ""
+
+
 def _abrir_navegador():
     """Abre Miraru en el navegador, salvo con MIRARU_NO_BROWSER=1 (pruebas del
     .exe, o arrancarlo en segundo plano solo para los avisos Web Push)."""
     if os.environ.get("MIRARU_NO_BROWSER") == "1":
         log("MIRARU_NO_BROWSER=1 — no se abre el navegador")
         return
-    url = f"http://{CONNECT_HOST}:{PORT}"
+    url = f"http://{CONNECT_HOST}:{PORT}" + _ruta_pedida()
     # v2.17.7: en el navegador que elegiste (Más → Navegador); si no, el predeterminado.
     try:
         import navegadores
@@ -501,7 +512,7 @@ def main():
         )
         sys.exit(1)
 
-    if _pestana_ya_abierta():
+    if not _ruta_pedida() and _pestana_ya_abierta():
         log("Servidor listo — ya había una pestaña de Miraru abierta y se ha reconectado")
     else:
         log("Servidor listo — abriendo navegador")

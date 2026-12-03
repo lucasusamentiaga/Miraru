@@ -154,6 +154,12 @@ async def _lifespan(app: FastAPI):
     if os.environ.get("MIRARU_PUERTO") and _mobile_mode_active():
         threading.Thread(target=acceso_movil.arrancar, args=(app, int(os.environ["MIRARU_PUERTO"])),
                          daemon=True, name="miraru-red-arranque").start()
+    if os.environ.get("MIRARU_PUERTO"):   # v2.18.10: «Continuar viendo» en Windows (solo con el lanzador)
+        try:
+            import jumplist
+            jumplist.refrescar(jumplist._idioma(), str(STATIC_DIR / "icon.ico"))
+        except Exception:  # noqa: BLE001
+            pass
     try:   # v2.17: la extensión instalada con «Preparar» se pone al día sola
         import extension_local
         extension_local.actualizar_si_existe(STATIC_DIR / "extension-animeav1")

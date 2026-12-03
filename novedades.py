@@ -13,9 +13,11 @@ from __future__ import annotations
 # pasos (opcional): frases cortas → «Cómo empezar», numeradas.
 NOVEDADES: list[dict] = [
     {
-        "version": "2.18.10",
+        "version": "2.18.11",
         "titulo": "Manga, Netflix y Plus gratis 7 días",
         "puntos": [
+            {"icono": "▶️", "titulo": "Continuar viendo desde Windows",
+             "texto": "Clic derecho en el icono de Miraru (barra de tareas o Inicio): salen los animes que estás viendo con el episodio que toca. Pulsa uno y se abre su ficha."},
             {"icono": "⭐", "titulo": "Prueba Plus gratis 7 días",
              "texto": "Saltar opening, avisos en el móvil y lo demás de Plus, gratis una semana, sin tarjeta. Al acabar, sigues con lo gratis de siempre si no eliges un plan.",
              "donde": ["Más", "Miraru Plus"]},
