@@ -1,5 +1,22 @@
 # Changelog
 
+## v2.18.13 — Tu semana, lo que tienes a medias, webs bloqueadas y más ligero
+
+- **Tu semana** (resumen.py `semana`): tarjeta en /app de lunes a miércoles (o /app#semana) hasta que la
+  cierras (`/api/resumen/semana`, `/cerrar`), y aviso de Windows una vez por semana (`_avisos_del_dia`).
+- **A medias** (`resumen.a_medias`, 14 días sin tocar algo «viendo» que no está al día): sección en Avisos con
+  «Pausar», y un aviso de Windows al día como mucho, cada anime una vez al mes (`a_medias_recordados`).
+- **Seguridad** (seguridad.py): middleware `_guardian_de_origen`: POST/PUT/PATCH/DELETE a /api/ solo desde la
+  propia Miraru (mismo host, 127.0.0.1, miraru.localhost, LAN), extensiones o la app del móvil; si no, 403,
+  se apunta y avisa la primera vez (`/api/seguridad/bloqueados`, bloque en Avisos).
+- **Copias**: `_limpiar_copias_viejas` borra las de más de un año (también las «antes de recuperar», que no
+  se borraban nunca), guardando siempre las 3 más nuevas de cada tipo.
+- **Búsqueda**: caché en disco 7 días (cache_busqueda.py, tabla `busqueda_cache`, clave sin tildes ni
+  signos, máx. 400; lo no encontrado no se guarda).
+- **Tabla**: portadas /cover/small/ (la vista se vuelve a pintar al cambiar).
+- **Extensión 1.13.1**: si Miraru trae una versión más nueva y no hay ninguna pestaña viendo algo, se
+  actualiza sola (antes había que pulsar «Actualizar»).
+
 ## v2.18.12 — Avisos con Miraru cerrado, Netflix que funciona y barra de filtros nueva
 
 - **Bandeja de Windows** (bandeja.py): icono junto al reloj (abrir, avisos, seguir viendo, «Abrir al encender el

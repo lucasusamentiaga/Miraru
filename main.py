@@ -200,6 +200,7 @@ if STATIC_DIR.exists():
 # ── Routers por dominio ───────────────────────────────────────────────────────
 # main.py era un monolito de ~2.900 líneas: se va troceando por dominios para
 # que cada archivo sea manejable (y quepa en contexto al iterar con la IA).
+import seguridad  # noqa: E402
 from routers import gamificacion as gamificacion_router  # noqa: E402
 from routers import media as media_router  # noqa: E402  (tras crear `app`)
 from routers import noticias as noticias_router  # noqa: E402
@@ -213,6 +214,25 @@ app.include_router(noticias_router.router)
 app.include_router(themes_router.router)
 app.include_router(push_router.router)
 app.include_router(plus_router.router)
+
+
+# ── v2.18.13: otras webs no pueden cambiar nada de Miraru (ver seguridad.py) ──
+@app.middleware("http")
+async def _guardian_de_origen(request: Request, call_next):
+    if request.method in seguridad.METODOS_QUE_CAMBIAN and request.url.path.startswith("/api/"):
+        origen = request.headers.get("origin")
+        if not seguridad.permitido(origen, request.headers.get("host", "")):
+            r = seguridad.registrar(origen or "", request.url.path, request.method)
+            _sync_log.warning("Bloqueado: %s quiso %s %s", r["sitio"], request.method, request.url.path)
+            if r["nuevo"]:
+                try:
+                    import bandeja
+                    bandeja.avisar("🛡️ Miraru ha bloqueado una web",
+                                   f"{r['sitio']} intentó cambiar cosas de tu lista. No ha podido.", url="/app#avisos")
+                except Exception:  # noqa: BLE001
+                    pass
+            return JSONResponse({"detail": "Esta web no puede cambiar nada en Miraru."}, status_code=403)
+    return await call_next(request)
 
 
 # ── Middleware: cuando modo móvil está activo, exigir token en LAN ───────────
@@ -519,6 +539,26 @@ def _auto_backup_loop():
         _time.sleep(30 * 60)
 
 
+def _limpiar_copias_viejas(carpeta: Path, dias: int = 365, guardar: int = 3) -> list[str]:
+    """v2.18.13: copias de más de un año fuera (las «antes de recuperar» no se
+    borraban nunca). De cada tipo se guardan siempre las `guardar` más nuevas."""
+    borradas: list[str] = []
+    limite = _time.time() - dias * 86400
+    for patron in ("anime_tracker_*.zip", "antes_de_recuperar_*.db"):
+        try:
+            archivos = sorted(carpeta.glob(patron), key=lambda f: f.stat().st_mtime)
+        except OSError:
+            continue
+        for f in archivos[:-guardar] if guardar else archivos:
+            try:
+                if f.stat().st_mtime < limite:
+                    f.unlink()
+                    borradas.append(f.name)
+            except OSError:
+                pass
+    return borradas
+
+
 def _crear_backup_disco(retencion: int = 10) -> Optional[str]:
     """Crea backup en disco y poda los antiguos. Devuelve el nombre o None si falla.
 
@@ -553,6 +593,7 @@ def _crear_backup_disco(retencion: int = 10) -> Optional[str]:
         backups = sorted(backup_dir.glob("anime_tracker_*.zip"), key=lambda f: f.stat().st_mtime)
         for old in backups[:-retencion]:
             old.unlink(missing_ok=True)
+        _limpiar_copias_viejas(backup_dir)
         return backup_path.name
     except Exception as e:
         _sync_log.warning("crear backup disco: %s", e)
@@ -968,6 +1009,36 @@ def _avisos_windows() -> bool:
         return False
 
 
+def _avisos_del_dia(hoy: Optional[datetime.date] = None) -> list[str]:
+    """v2.18.13: una vez al día, con los avisos de Windows: el resumen de la semana
+    (el lunes o el primer día que toque) y un anime a medias que llevas tiempo sin tocar."""
+    import resumen
+    hoy = hoy or datetime.date.today()
+    hechos: list[str] = []
+    if db.get_config("avisos_dia") == hoy.isoformat():
+        return hechos
+    db.set_config("avisos_dia", hoy.isoformat())
+    import bandeja
+    semana_iso = f"{hoy.isocalendar()[0]}-{hoy.isocalendar()[1]}"
+    if db.get_config("resumen_semana_avisado") != semana_iso and db.get_config("resumen_semanal") != "0":
+        r = resumen.semana(hoy)
+        if r["episodios"]:
+            db.set_config("resumen_semana_avisado", semana_iso)
+            top = ", ".join(t["nombre"] for t in r["top"][:2])
+            bandeja.avisar("📊 Tu semana en Miraru",
+                           f"{r['episodios']} episodios (~{r['horas']:g} h). Lo que más: {top}.", url="/app#semana")
+            hechos.append("semana")
+    if db.get_config("recordar_a_medias") != "0":
+        x = resumen.para_recordar(hoy)
+        if x:
+            ud = "cap." if x["tipo"] == "manga" else "ep"
+            bandeja.avisar(f"⏸ ¿Sigues con {x['nombre']}?"[:63],
+                           f"Lo dejaste hace {x['dias']} días. Te toca el {ud} {x['siguiente']}.",
+                           url="/app#anime=" + urllib.parse.quote(x["nombre"], safe=""))
+            hechos.append("a_medias")
+    return hechos
+
+
 def _notif_daemon_loop():
     """Hilo daemon: comprueba nuevos episodios cada hora (antes cada 2 h: con
     los avisos de Windows, 2 h de retraso se notan)."""
@@ -976,6 +1047,11 @@ def _notif_daemon_loop():
             _comprobar_nuevos_episodios()
         except Exception as e:
             _sync_log.warning("notif daemon: %s", e)
+        try:
+            if _avisos_windows() and 10 <= datetime.datetime.now().hour < 23:
+                _avisos_del_dia()
+        except Exception as e:  # noqa: BLE001
+            _sync_log.warning("avisos del día: %s", e)
         _time.sleep(3600)
 
 
@@ -2374,6 +2450,12 @@ async def buscar_anime(req: BuscarRequest):
     cached = _cache_get(ck)
     if cached:
         return cached
+    # v2.18.13: lo ya buscado otro día sale al momento (caché en disco, 7 días)
+    import cache_busqueda
+    guardado = cache_busqueda.leer(req.fuente, req.nombre)
+    if guardado:
+        _cache_set(ck, guardado)
+        return guardado
     resultado, fuente_usada = await _buscar_con_fallback(
         req.nombre, req.fuente, _TIMEOUT_BUSQUEDA_RAPIDA if req.rapido else None)
     if not resultado:
@@ -2382,6 +2464,7 @@ async def buscar_anime(req: BuscarRequest):
     resp = {"ok": True, "data": await asyncio.get_running_loop().run_in_executor(executor, _con_imdb, resultado.__dict__),
             "fuente_usada": fuente_usada}
     _cache_set(ck, resp)
+    cache_busqueda.guardar(req.fuente, req.nombre, resp)
     return resp
 
 @app.post("/api/animes")
@@ -3989,6 +4072,36 @@ async def segundo_plano_cambiar(req: SegundoPlanoRequest):
 async def segundo_plano_prueba():
     import bandeja
     return {"ok": bandeja.avisar("🔔 Miraru", "Así te avisaré cuando salga un episodio, aunque Miraru esté cerrado.")}
+
+
+@app.get("/api/resumen/semana")
+async def resumen_semana():
+    """v2.18.13: tu semana (tarjeta en /app y aviso del lunes)."""
+    import resumen
+    r = resumen.semana()
+    semana_iso = f"{datetime.date.today().isocalendar()[0]}-{datetime.date.today().isocalendar()[1]}"
+    r["visto"] = db.get_config("resumen_semana_cerrado") == semana_iso
+    return r
+
+
+@app.post("/api/resumen/semana/cerrar")
+async def resumen_semana_cerrar():
+    hoy = datetime.date.today()
+    db.set_config("resumen_semana_cerrado", f"{hoy.isocalendar()[0]}-{hoy.isocalendar()[1]}")
+    return {"ok": True}
+
+
+@app.get("/api/a-medias")
+async def a_medias():
+    """v2.18.13: lo que estás viendo y llevas 14 días o más sin tocar."""
+    import resumen
+    return {"a_medias": resumen.a_medias()[:8]}
+
+
+@app.get("/api/seguridad/bloqueados")
+async def seguridad_bloqueados():
+    """v2.18.13: webs que intentaron cambiar cosas en Miraru y se bloquearon."""
+    return seguridad.resumen()
 
 
 @app.get("/api/notif/check")

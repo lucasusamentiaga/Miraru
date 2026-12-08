@@ -439,6 +439,13 @@ function versionMayor(a, b) {
 // update_url al manifest) → se actualiza sola desde la tienda, no desde Miraru.
 const DE_TIENDA = !!chrome.runtime.getManifest().update_url;
 
+async function sinNadaAbierto() {
+  try {
+    const pestañas = await chrome.tabs.query({url: ['*://*.netflix.com/watch/*', '*://*.crunchyroll.com/*watch*', '*://animeav1.com/media/*']});
+    return !pestañas.length;
+  } catch (_) { return false; }
+}
+
 async function buscarActualizacion() {
   const mia = chrome.runtime.getManifest().version;
   try {
@@ -453,6 +460,12 @@ async function buscarActualizacion() {
       await chrome.action.setBadgeText({text: '↑'});
       await I18N.cargar();
       await chrome.action.setTitle({title: 'Miraru — ' + I18N.tr('Versión {v} de la extensión lista para instalar', {v: d.version})});
+    }
+    // v1.13.1: se actualiza sola si no estás viendo nada (recargar corta el
+    // seguimiento de la pestaña que tengas abierta en una web de anime).
+    if (hay && await sinNadaAbierto()) {
+      const r = await actualizarExtension();
+      if (r && r.ok) return d.version;
     }
     return hay ? d.version : null;
   } catch (_) {

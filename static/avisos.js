@@ -44,6 +44,11 @@
 .mav-win small{display:block;color:var(--muted,#a49dc0);font-size:12px;line-height:1.4}
 .mav-win .ir{flex:none;height:28px;padding:0 10px;border-radius:8px;border:1px solid var(--border,#2b2542);background:transparent;color:inherit;font:600 12px inherit;cursor:pointer}
 .mav-win .ir:hover{border-color:var(--accent,#7c3aed)}
+.mav-seg{margin:0 8px 10px;padding:10px 12px;border-radius:12px;background:rgba(220,38,38,.08);border:1px solid rgba(248,113,113,.35)}
+.mav-seg b{display:block;font-size:13px}
+.mav-seg small{display:block;color:var(--muted,#a49dc0);font-size:12px;line-height:1.4}
+.mav-pausa{flex:none;border:1px solid var(--border,#2b2542);background:transparent;color:var(--muted,#a49dc0);border-radius:8px;height:28px;padding:0 9px;font:600 12px inherit;cursor:pointer}
+.mav-pausa:hover{color:inherit;border-color:var(--accent,#7c3aed)}
 .mav-esc.mal{border-color:rgba(245,158,11,.45);background:rgba(245,158,11,.08)}
 .mav-sw{position:relative;width:40px;height:22px;flex:none;border-radius:99px;border:0;cursor:pointer;background:var(--border,#2b2542);transition:background .2s}
 .mav-sw::after{content:'';position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .2s cubic-bezier(.25,1,.5,1)}
@@ -204,9 +209,19 @@
     return caja;
   }
 
+  // v2.18.13: lo que tienes a medias y las webs bloqueadas
+  let _extra = {medias: [], bloqueados: []};
+  async function cargarExtra() {
+    try {
+      const [a, b] = await Promise.all([fetch('/api/a-medias').then(r => r.ok ? r.json() : {}),
+                                        fetch('/api/seguridad/bloqueados').then(r => r.ok ? r.json() : {})]);
+      _extra = {medias: a.a_medias || [], bloqueados: b.bloqueados || []};
+    } catch (e) {}
+  }
+
   async function abrir() {
     if (document.getElementById('mav')) { cerrar(); return; }
-    if (!_sis) await cargarSistema();
+    await Promise.all([_sis ? null : cargarSistema(), cargarExtra()]);
     css();
     const p = el('div', 'mav');
     p.id = 'mav';
@@ -238,6 +253,16 @@
     d = d || _datos || {pendientes: [], proximos: [], vigilados: []};
     cuerpo.innerHTML = '';
     cuerpo.append(deWindows() ? bloqueWindows(cuerpo, p) : bloqueEscritorio(cuerpo, p));
+    const blq = _extra.bloqueados || [];
+    if (blq.length) {
+      const sg = el('div', 'mav-seg');
+      const nombres = blq.slice(0, 3).map(b => b.sitio).join(', ');
+      sg.append(el('b', '', '🛡️ Miraru ha bloqueado ' + (blq.length === 1 ? 'una web' : blq.length + ' webs')));
+      const sm = el('small'); sm.setAttribute('data-no-i18n', '');
+      sm.textContent = nombres + ' ' + tr('intentó cambiar cosas de tu lista y no pudo. No tienes que hacer nada.');
+      sg.append(sm);
+      cuerpo.append(sg);
+    }
 
     // Ya puedes ver
     const pend = d.pendientes || [];
@@ -275,6 +300,41 @@
       f.append(portada(x.imagen), i, b);
       cuerpo.append(f);
     });
+
+    // A medias (v2.18.13)
+    // Lo que ya sale en «Ya puedes ver» no se repite aquí.
+    const enPend = new Set((d.pendientes || []).map(x => x.nombre));
+    const med = (_extra.medias || []).filter(x => !enPend.has(x.nombre));
+    if (med.length) {
+      const hm = el('h3', 'mav-h', 'Lo tienes a medias');
+      const c = el('span'); c.textContent = '· ' + med.length; hm.append(c);
+      cuerpo.append(hm);
+      med.slice(0, 5).forEach(x => {
+        const f = el('div', 'mav-fila');
+        const i = el('div', 'i');
+        const n = el('div', 'n'); n.textContent = x.nombre; n.setAttribute('data-no-i18n', '');
+        const s2 = el('div', 's'); s2.setAttribute('data-no-i18n', '');
+        s2.textContent = tr('Sin tocar desde hace') + ' ' + x.dias + ' ' + tr('días') + ' · ' + tr(x.tipo === 'manga' ? 'cap.' : 'ep') + ' ' + x.siguiente;
+        i.append(n, s2);
+        const pz = el('button', 'mav-pausa', 'Pausar'); pz.type = 'button';
+        pz.title = tr('Pasarlo a «En pausa»: deja de salir aquí');
+        pz.onclick = async e => {
+          e.stopPropagation(); pz.disabled = true;
+          try {
+            const r = await fetch('/api/animes/' + encodeURIComponent(x.nombre), {method: 'PATCH', headers: {'Content-Type': 'application/json'},
+                                                                                    body: JSON.stringify({estado_usuario: 'pausa'})});
+            if (!r.ok) throw 0;
+            _extra.medias = _extra.medias.filter(y => y.nombre !== x.nombre);
+            if (typeof window.cargar === 'function') window.cargar();
+            pintar(cuerpo, p);
+            if (window.toast) window.toast('⏸ ' + x.nombre + ' · ' + tr('en pausa'), 'ok');
+          } catch (_) { pz.disabled = false; }
+        };
+        f.onclick = () => { cerrar(); if (window.abrirModal) window.abrirModal(encodeURIComponent(x.nombre)); };
+        f.append(portada(x.imagen), i, pz);
+        cuerpo.append(f);
+      });
+    }
 
     // Próximos
     const prox = d.proximos || [];

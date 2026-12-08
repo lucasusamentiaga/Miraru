@@ -915,17 +915,38 @@ body.sel-mode .ac .salir{display:none}
 @media (max-width:1366px){.tbg-et{display:none}}
 @media (max-width:980px){.tbg-acc{margin-left:0}.tbb-dado span:last-child{display:none}}
 @media (prefers-reduced-motion:reduce){.tbb,.tbv{transition:none}}
+
+/* ── v2.18.13: tu semana ───────────────────────────────────────────── */
+#semana-wrap{margin-bottom:18px;padding:14px 16px;border-radius:14px;border:1px solid var(--border);
+  background:linear-gradient(135deg,rgba(var(--accent-rgb,124,58,237),.14),rgba(var(--accent-rgb,124,58,237),.03) 60%),var(--card);
+  display:grid;grid-template-columns:1fr auto;gap:12px 16px;align-items:center;animation:smEntra .45s cubic-bezier(.16,1,.3,1)}
+#semana-wrap[hidden]{display:none}
+@keyframes smEntra{from{opacity:0;transform:translateY(6px)}}
+@media (prefers-reduced-motion:reduce){#semana-wrap{animation:none}}
+.sm-t h2{margin:0;font-size:15px;font-weight:700}
+.sm-t p{margin:3px 0 0;font-size:13px;color:var(--muted);max-width:60ch}
+.sm-t p b{color:var(--fg);font-weight:700}
+.sm-x{align-self:start;width:28px;height:28px;border-radius:8px;border:0;background:transparent;color:var(--muted);font-size:17px;cursor:pointer}
+.sm-x:hover{background:rgba(255,255,255,.06);color:var(--fg)}
+.sm-top{grid-column:1/-1;display:flex;gap:10px;flex-wrap:wrap}
+.sm-a{display:flex;align-items:center;gap:8px;min-width:0;max-width:260px;padding:5px 10px 5px 5px;border-radius:10px;
+  background:rgba(0,0,0,.18);border:1px solid var(--border);cursor:pointer;color:var(--fg);font:inherit;text-align:left}
+.sm-a:hover{border-color:var(--accent)}
+.sm-a img{width:28px;height:40px;border-radius:5px;object-fit:cover;background:var(--card2);flex:none}
+.sm-a span{min-width:0}
+.sm-a b{display:block;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sm-a small{font-size:11.5px;color:var(--muted)}
 </style>
 <!-- Sistema visual unificado (theme.css) -->
 <link rel="stylesheet" href="/static/theme.css">
 <script src="/static/customize.js"></script>
-<script src="/static/retomar.js?v=2.18.12"></script>
-<script src="/static/novedades.js?v=2.18.12" defer></script>
-<script src="/static/selects.js?v=2.18.12" defer></script>
-<script src="/static/temporadas.js?v=2.18.12"></script>
-<script src="/static/tour.js?v=2.18.12" defer></script>
-<script src="/static/navegador.js?v=2.18.12" defer></script>
-<script src="/static/avisos.js?v=2.18.12" defer></script>
+<script src="/static/retomar.js?v=2.18.13"></script>
+<script src="/static/novedades.js?v=2.18.13" defer></script>
+<script src="/static/selects.js?v=2.18.13" defer></script>
+<script src="/static/temporadas.js?v=2.18.13"></script>
+<script src="/static/tour.js?v=2.18.13" defer></script>
+<script src="/static/navegador.js?v=2.18.13" defer></script>
+<script src="/static/avisos.js?v=2.18.13" defer></script>
 <script src="/static/i18n-dom.js" defer></script>
 <script src="/static/dialogos.js" defer></script>
 </head>
@@ -1544,6 +1565,8 @@ fetch('/api/version').then(r => r.json()).then(d => {
 </div>
 
 <main>
+  <!-- v2.18.13: tu semana (sale al empezar la semana; se cierra hasta la siguiente) -->
+  <section id="semana-wrap" data-solo="anime" hidden aria-labelledby="semana-tit"></section>
   <!-- v2.2: bloque "Continuar viendo" — los que tienes en curso, ordenados por
        última actividad. Se oculta si no hay ninguno. -->
   <section id="continuar-wrap" style="display:none;margin-bottom:18px">
@@ -2348,7 +2371,8 @@ function render() {
     const showProg = capNum > 0;
     const gens     = (a.genero||'').split(',').slice(0,2).map(g=>_gen(g.trim())).filter(Boolean);
     const enc      = encodeURIComponent(a.nombre);
-    const thumbSrc = _esc(_thumbUrl(a.imagen) || BLANK_IMG);
+    // v2.18.13: en la tabla la portada es diminuta: se pide la pequeña (pesa ~4 veces menos)
+    const thumbSrc = _esc((_tableView ? (a.imagen || '').replace('/cover/large/', '/cover/small/').replace('/cover/medium/', '/cover/small/') : _thumbUrl(a.imagen)) || BLANK_IMG);
     const curStars = Math.round((a.puntuacion || 0) / 2);
     const delTitle = _esc(T('delete'));
     const favLeft  = conMas1 ? '34px' : '5px';
@@ -5656,6 +5680,7 @@ function toggleView() {
   const lista = document.getElementById('lista');
   const btn = document.getElementById('btn-view-toggle');
   lista.classList.toggle('table-view', _tableView);
+  render();
   document.querySelectorAll('.tbv').forEach(b => {
     const on = (b.dataset.v === 'tabla') === _tableView;
     b.classList.toggle('on', on);
@@ -6297,7 +6322,7 @@ function _abrirPorHash() {
     abrir();
     return;
   }
-  const acciones = {avisos: () => window.MiraruAvisos && MiraruAvisos.abrir(), copia: () => abrirCopia(), animeav1: () => abrirExtension(), extension: () => abrirExtension(),
+  const acciones = {semana: () => pintarSemana(true), avisos: () => window.MiraruAvisos && MiraruAvisos.abrir(), copia: () => abrirCopia(), animeav1: () => abrirExtension(), extension: () => abrirExtension(),
                     anilist: () => abrirAniList(), recorrido: () => window.miraruTour && window.miraruTour.empezar(true)};
   if (!acciones[h]) return;
   history.replaceState(null, '', location.pathname + location.search);
@@ -6305,6 +6330,45 @@ function _abrirPorHash() {
 }
 window.addEventListener('hashchange', _abrirPorHash);
 setTimeout(_abrirPorHash, 700);
+// v2.18.13: «Tu semana»: lunes a miércoles (o con /app#semana), hasta que la cierras.
+async function pintarSemana(forzar) {
+  const w = document.getElementById('semana-wrap');
+  if (!w || MODO_MANGA) return;
+  let d;
+  try { const r = await fetch('/api/resumen/semana'); if (!r.ok) return; d = await r.json(); } catch (_) { return; }
+  const dia = new Date().getDay();               // 1 = lunes
+  if (!d.episodios || (!forzar && (d.visto || dia === 0 || dia > 3))) { w.hidden = true; return; }
+  const tr = t => (window.miraruTraducir ? miraruTraducir(t) : t);
+  const escH = v => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  w.innerHTML = '';
+  const t = document.createElement('div'); t.className = 'sm-t';
+  const h = document.createElement('h2'); h.id = 'semana-tit'; h.textContent = '📊 ' + tr('Tu semana');
+  const p = document.createElement('p'); p.setAttribute('data-no-i18n', '');
+  const fin = d.terminados.length ? ' · ' + tr('terminaste') + ' ' + d.terminados.length : '';
+  p.innerHTML = `<b>${d.episodios}</b> ${escH(tr(d.episodios === 1 ? 'episodio' : 'episodios'))} · <b>~${d.horas}</b> h · ` +
+                `<b>${d.animes}</b> ${escH(tr(d.animes === 1 ? 'título' : 'títulos'))}${escH(fin)}`;
+  t.append(h, p);
+  const x = document.createElement('button'); x.className = 'sm-x'; x.type = 'button'; x.textContent = '×';
+  x.setAttribute('aria-label', tr('Cerrar hasta la semana que viene'));
+  x.title = tr('Cerrar hasta la semana que viene');
+  x.onclick = () => { w.hidden = true; fetch('/api/resumen/semana/cerrar', {method: 'POST'}).catch(() => {}); };
+  const top = document.createElement('div'); top.className = 'sm-top';
+  d.top.forEach(a => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'sm-a'; b.title = a.nombre;
+    const im = document.createElement('img'); im.alt = ''; miraruPortada(im, _thumbUrl(a.imagen));
+    const sp = document.createElement('span');
+    const nb = document.createElement('b'); nb.textContent = a.nombre; nb.setAttribute('data-no-i18n', '');
+    const sm = document.createElement('small'); sm.textContent = a.eps + ' ' + tr(a.tipo === 'manga' ? 'cap.' : 'ep.'); sm.setAttribute('data-no-i18n', '');
+    sp.append(nb, sm); b.append(im, sp);
+    b.onclick = () => abrirModal(encodeURIComponent(a.nombre));
+    top.append(b);
+  });
+  w.append(t, x, top);
+  w.hidden = false;
+  if (forzar) w.scrollIntoView({behavior: 'smooth', block: 'start'});
+}
+setTimeout(() => pintarSemana(location.hash === '#semana'), 500);
+
 // v2.18.1: «Retomar por donde lo dejaste» (lo que viste a medias en AnimeAV1)
 setTimeout(() => { if (window.MiraruRetomar) MiraruRetomar.pintar(document.getElementById('app-retomar')); }, 400);
 

@@ -13,6 +13,21 @@ from __future__ import annotations
 # pasos (opcional): frases cortas → «Cómo empezar», numeradas.
 NOVEDADES: list[dict] = [
     {
+        "version": "2.18.13",
+        "titulo": "Tu semana y lo que tienes a medias",
+        "puntos": [
+            {"icono": "📊", "titulo": "Tu semana",
+             "texto": "Al empezar la semana, Miraru te enseña lo que viste en los últimos 7 días: episodios, horas y lo que más. También te llega como aviso de Windows."},
+            {"icono": "⏸", "titulo": "Lo que tienes a medias",
+             "texto": "Si llevas 2 semanas sin tocar algo que estás viendo, te lo recuerda (una vez al mes como mucho). En Avisos puedes seguir o pasarlo a «En pausa».",
+             "donde": ["Avisos"]},
+            {"icono": "🛡️", "titulo": "Otras webs no pueden tocar tu lista",
+             "texto": "Si una web intenta cambiar algo en Miraru, se bloquea y te lo dice. No tienes que hacer nada."},
+            {"icono": "⚡", "titulo": "Más rápido y más ligero",
+             "texto": "Lo que ya buscaste otro día sale al momento, la tabla carga portadas más ligeras y las copias de más de un año se borran solas."},
+        ],
+    },
+    {
         "version": "2.18.12",
         "titulo": "Manga, Netflix y Plus gratis 7 días",
         "puntos": [

@@ -3,7 +3,7 @@
   "name": "__MSG_extName__",
   "default_locale": "es",
   "short_name": "Miraru",
-  "version": "1.13.0",
+  "version": "1.13.1",
   "description": "__MSG_extDesc__",
   "icons": {
     "16": "iconos/16.png",
