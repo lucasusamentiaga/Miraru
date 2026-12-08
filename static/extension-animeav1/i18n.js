@@ -92,6 +92,7 @@
     // fondo (icono)
     'Miraru está cerrado: {n} guardado(s), se subirán al abrirlo': ['Miraru is closed: {n} saved, they upload when you open it', "Miraru est fermé : {n} gardé(s), envoi à l'ouverture", 'Miraru ist geschlossen: {n} gespeichert, Upload beim Öffnen'],
     // ── v1.12: Netflix (historial) y manga ──
+    'Leyendo tu historial…': ['Reading your history…', 'Lecture de ton historique…', 'Verlauf wird gelesen…'],
     'Cargando tu historial… ({n} filas)': ['Loading your history… ({n} rows)', 'Chargement de ton historique… ({n} lignes)', 'Verlauf wird geladen… ({n} Zeilen)'],
     'No encuentro filas en esta página. Entra en tu perfil de Netflix y abre «Actividad de visionado».': ["I can't find any rows on this page. Open your Netflix profile and go to “Viewing activity”.", 'Je ne trouve aucune ligne sur cette page. Ouvre ton profil Netflix puis « Activité de visionnage ».', 'Ich finde keine Zeilen auf dieser Seite. Öffne dein Netflix-Profil und dann „Wiedergabeaktivität“.'],
     'Enviando {n} títulos a Miraru…': ['Sending {n} titles to Miraru…', 'Envoi de {n} titres à Miraru…', '{n} Titel werden an Miraru gesendet…'],

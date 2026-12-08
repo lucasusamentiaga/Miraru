@@ -40,7 +40,7 @@ def test_no_anime_va_a_series_y_pelis(db):
 
 def test_partir_y_agrupar_historial():
     import lectura
-    assert lectura.partir_titulo("Arcane: Temporada 2: Lobos") == {"serie": "Arcane", "temporada": 2, "episodio": "Lobos"}
+    assert lectura.partir_titulo("Arcane: Temporada 2: Lobos") == {"serie": "Arcane", "temporada": 2, "episodio": "Lobos", "seguro": True}
     assert lectura.partir_titulo("El Irlandés")["temporada"] is None
     g = lectura.agrupar([{"titulo": "Arcane: Temporada 1: A"}, {"titulo": "Arcane: Temporada 1: B"},
                          {"titulo": "Arcane: Temporada 1: A"}, {"titulo": "El Irlandés", "fecha": "1/2/24"}])
@@ -67,8 +67,17 @@ def test_importar_netflix_reparte(db, monkeypatch):
 def test_pagina_nueva_de_netflix_y_fechas():
     """v2.18.12: «Serie: "Episodio"» (página /settings/viewed) y fechas d/m/aa."""
     import lectura
-    assert lectura.partir_titulo('Fool Night: "Loto"') == {"serie": "Fool Night", "temporada": 1, "episodio": "Loto"}
-    assert lectura.partir_titulo("Black Mirror: Bandersnatch")["episodio"] is None      # peli
+    assert lectura.partir_titulo('Fool Night: "Loto"') == {"serie": "Fool Night", "temporada": 1, "episodio": "Loto", "seguro": True}
+    g = lectura.agrupar([{"titulo": "Black Mirror: Bandersnatch"}, {"titulo": "Fool Night: Loto"}, {"titulo": "Fool Night: Liriope"},
+                         {"titulo": "Cyberpunk: Edgerunners: Let You Down"}, {"titulo": "Cyberpunk: Edgerunners: Smooth Criminal"}])
+    assert g["Black Mirror: Bandersnatch"]["pelicula"] and not g["Fool Night"]["pelicula"]
+    assert len(g["Cyberpunk: Edgerunners"]["temporadas"][1]) == 2
+    g2 = lectura.agrupar([{"titulo": "Code Geass: Lelouch: Temporada 2: A"}, {"titulo": "Stranger Things: Stranger Things 5: Capítulo uno: X"},
+                          {"titulo": "Stranger Things: Stranger Things 5: Capítulo dos: Y"}, {"titulo": " : Episodio 3"}])
+    assert g2["Code Geass: Lelouch"]["temporadas"][2] and len(g2["Stranger Things: Stranger Things 5"]["temporadas"][1]) == 2
+    assert len(g2) == 2
+    us = lectura.agrupar([{"titulo": 'X: "a"', "fecha": "12/3/26"}, {"titulo": 'X: "b"', "fecha": "11/22/26"}])
+    assert us["X"]["fecha"] == "2026-12-03"                                         # mes primero (EE. UU.)
     assert lectura.fecha_iso("3/12/26") == "2026-12-03"
     assert lectura.fecha_iso("12/31/26") == "2026-12-31"
     g = lectura.agrupar([{"titulo": 'X: "a"', "fecha": "3/12/26"}, {"titulo": 'X: "b"', "fecha": "22/11/26"}])

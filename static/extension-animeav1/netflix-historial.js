@@ -27,7 +27,18 @@
     return out;
   }
 
-  if (EN_PRUEBAS) { module.exports = {filas, RUTA}; return; }
+  // v1.13.1: el archivo de «Descargar todo» trae TODO el historial de golpe
+  // (pulsar «Mostrar más» cientos de veces tardaba minutos y a veces la página se recargaba).
+  function leerCsv(texto) {
+    const out = [];
+    for (const l of String(texto || '').split(/\r?\n/).slice(1)) {
+      const m = l.match(/^"((?:[^"]|"")*)","([^"]*)"$/);
+      if (m && m[1].trim()) out.push({titulo: m[1].replace(/""/g, '"').trim().slice(0, 400), fecha: m[2].trim().slice(0, 40)});
+    }
+    return out;
+  }
+
+  if (EN_PRUEBAS) { module.exports = {filas, RUTA, leerCsv}; return; }
   if (window.__miraruNetflixHist) return;
   window.__miraruNetflixHist = true;
 
@@ -84,7 +95,13 @@
   }
 
   async function importar() {
-    const lista = await cargarTodo();
+    pintar('Miraru', tr('Leyendo tu historial…'), [], null);
+    let lista = [];
+    try {
+      const r = await chrome.runtime.sendMessage({tipo: 'netflix-csv'});
+      if (r && r.csv) lista = leerCsv(r.csv);
+    } catch (_) {}
+    if (!lista.length) lista = await cargarTodo();
     if (!lista.length) {
       pintar('Miraru', tr('No encuentro filas en esta página. Entra en tu perfil de Netflix y abre «Actividad de visionado».'), [], null);
       return;
@@ -126,6 +143,8 @@
     pintar(tr('Miraru: importa tu historial'),
       tr('Leo los títulos y fechas de esta página (cargo todas las filas por ti) y los paso a Miraru: el anime a tu lista y el resto a «Series y pelis».'),
       [[tr('Importar a Miraru'), importar], [tr('Ahora no'), () => document.getElementById('miraru-nf').remove(), true]], null);
+    // Abierta desde Miraru («Importar desde Netflix»): empieza sola, sin otro clic.
+    if (/miraru-importar/.test(location.hash)) { history.replaceState(null, '', location.pathname + location.search); importar(); }
   }
   (I18N ? I18N.cargar() : Promise.resolve()).catch(() => {}).then(() => setTimeout(ofrecer, 1200));
   // Netflix cambia de página sin recargar

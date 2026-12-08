@@ -223,50 +223,98 @@ _TEMP = re.compile(r"^(?:temporada|season|saison|staffel|parte|part|teil|libro|b
 _LIMITADA = re.compile(r"^(?:miniserie|serie limitada|limited series|mini-série|miniserie|colección|collection)$", re.I)
 
 
+_COMILLAS = "\"“«'"
+_CIERRE = "\"”»'"
+
+
 def partir_titulo(t: str) -> dict:
-    """«Arcane: Temporada 2: Lobos» → {serie: Arcane, temporada: 2, episodio: «Lobos»}."""
-    partes = [p.strip() for p in (t or "").split(": ")]
-    if len(partes) >= 3:
-        m = _TEMP.match(partes[1])
-        if m or _LIMITADA.match(partes[1]):
-            return {"serie": partes[0], "temporada": int(m.group(1)) if m else 1, "episodio": ": ".join(partes[2:])}
-        return {"serie": partes[0], "temporada": 1, "episodio": ": ".join(partes[1:])}
-    if len(partes) == 2 and partes[1]:
-        # Página nueva de Netflix (2026): «Serie: "Episodio"», con comillas. Sin
-        # comillas, «Black Mirror: Bandersnatch» es una peli, no un episodio.
-        ep = partes[1]
-        if len(ep) >= 2 and ep[0] in "\"“«'" and ep[-1] in "\"”»'":
-            return {"serie": partes[0], "temporada": 1, "episodio": ep.strip("\"“”«»' ")}
-        return {"serie": (t or "").strip(), "temporada": None, "episodio": None}
-    return {"serie": (t or "").strip(), "temporada": None, "episodio": None}
+    """«Arcane: Temporada 2: Lobos» → {serie: Arcane, temporada: 2, episodio: «Lobos»}.
+
+    `seguro`: True si el título dice que es un episodio (temporada o comillas,
+    como en la página de Netflix). Si no (el archivo de «Descargar todo»:
+    «Fool Night: Loto»), la serie es todo menos lo último y lo decide
+    `agrupar` según se repita o no (si sale una vez, es una peli:
+    «Black Mirror: Bandersnatch»)."""
+    t = (t or "").strip()
+    partes = [p.strip() for p in t.split(": ")]
+    # «Code Geass: Lelouch…: Temporada 2: Ep»: la temporada puede ir en cualquier trozo.
+    for i in range(1, len(partes) - 1):
+        m = _TEMP.match(partes[i])
+        if m or _LIMITADA.match(partes[i]):
+            return {"serie": ": ".join(partes[:i]), "temporada": int(m.group(1)) if m else 1,
+                    "episodio": ": ".join(partes[i + 1:]).strip(_COMILLAS + _CIERRE + " "), "seguro": True}
+    if len(partes) >= 2 and partes[-1]:
+        ep = partes[-1]
+        citado = len(ep) >= 2 and ep[0] in _COMILLAS and ep[-1] in _CIERRE
+        return {"serie": ": ".join(partes[:-1]), "temporada": 1,
+                "episodio": ep.strip(_COMILLAS + _CIERRE + " "), "seguro": citado}
+    return {"serie": t, "temporada": None, "episodio": None, "seguro": True}
 
 
-def fecha_iso(f: str) -> str:
-    """«3/12/26» → «2026-12-03» (día primero salvo que no pueda ser: «12/31/26»)."""
+def fecha_iso(f: str, dia_primero: bool = True) -> str:
+    """«3/12/26» → «2026-12-03». Con `dia_primero=False` (Netflix en EE. UU. y su
+    archivo de «Descargar todo»), «12/3/26» → «2026-12-03»."""
     m = re.match(r"\s*(\d{1,4})[/.-](\d{1,2})[/.-](\d{1,4})", str(f or ""))
     if not m:
         return str(f or "")
     a, b, c = (int(x) for x in m.groups())
     if a > 31:                       # ya viene como 2026-12-03
         return f"{a:04d}-{b:02d}-{c:02d}"
-    d, mes = (b, a) if b > 12 else (a, b)
+    if b > 12:
+        d, mes = b, a
+    elif a > 12:
+        d, mes = a, b
+    else:
+        d, mes = (a, b) if dia_primero else (b, a)
     if c < 100:
         c += 2000
     return f"{c:04d}-{mes:02d}-{d:02d}"
 
 
+def _orden_fechas(fechas: list[str]) -> bool:
+    """¿Día primero? Lo dice cualquier fecha imposible al revés («22/11», «11/22»)."""
+    for f in fechas:
+        m = re.match(r"\s*(\d{1,2})[/.-](\d{1,2})[/.-]", f or "")
+        if m:
+            a, b = int(m.group(1)), int(m.group(2))
+            if a > 12:
+                return True
+            if b > 12:
+                return False
+    return True
+
+
 def agrupar(entradas: list[dict]) -> OrderedDict[str, dict]:
     """Por serie: temporadas con sus episodios distintos y la última fecha."""
+    partidas = [(partir_titulo(str(e.get("titulo") or "")), str(e.get("titulo") or "").strip(), str(e.get("fecha") or ""))
+                for e in entradas or []]
+    # Sin temporada ni comillas («Stranger Things: Stranger Things 5: Capítulo uno: Al rescate»):
+    # la serie es el principio MÁS LARGO que comparten al menos dos títulos.
+    veces: dict[str, int] = {}
+    for p, entero, _ in partidas:
+        if p["episodio"] and not p["seguro"]:
+            trozos = entero.split(": ")
+            for k in range(1, len(trozos)):
+                pre = ": ".join(x.strip() for x in trozos[:k])
+                veces[pre] = veces.get(pre, 0) + 1
+    dia_primero = _orden_fechas([f for _, _, f in partidas])
     g: OrderedDict[str, dict] = OrderedDict()
-    for e in entradas or []:
-        p = partir_titulo(str(e.get("titulo") or ""))
-        if not p["serie"]:
-            continue
+    for p, entero, fecha in partidas:
+        if not p["serie"].strip(" :"):
+            continue                                                       # sin nombre: no se sabe qué es
+        if p["episodio"] and not p["seguro"]:
+            trozos = [x.strip() for x in entero.split(": ")]
+            p = {"serie": entero, "temporada": None, "episodio": None}      # si no se repite: peli
+            for k in range(len(trozos) - 1, 0, -1):
+                pre = ": ".join(trozos[:k])
+                if veces.get(pre, 0) >= 2:
+                    p = {"serie": pre, "temporada": 1, "episodio": ": ".join(trozos[k:])}
+                    break
         s = g.setdefault(p["serie"], {"serie": p["serie"], "temporadas": {}, "pelicula": True, "fecha": ""})
         if p["episodio"]:
             s["pelicula"] = False
             s["temporadas"].setdefault(p["temporada"] or 1, set()).add(p["episodio"].casefold())
-        f = fecha_iso(str(e.get("fecha") or ""))
+        f = fecha_iso(fecha, dia_primero)
         if f > s["fecha"]:
             s["fecha"] = f
     return g

@@ -13,9 +13,12 @@ from __future__ import annotations
 # pasos (opcional): frases cortas → «Cómo empezar», numeradas.
 NOVEDADES: list[dict] = [
     {
-        "version": "2.18.13",
+        "version": "2.18.14",
         "titulo": "Tu semana y lo que tienes a medias",
         "puntos": [
+            {"icono": "🎬", "titulo": "Netflix, con un solo botón",
+             "texto": "En Importar, «Abrir mi historial de Netflix» lo trae entero y solo: ya no hay que esperar a que cargue página a página.",
+             "accion": {"texto": "Ir a Importar", "url": "/import"}},
             {"icono": "📊", "titulo": "Tu semana",
              "texto": "Al empezar la semana, Miraru te enseña lo que viste en los últimos 7 días: episodios, horas y lo que más. También te llega como aviso de Windows."},
             {"icono": "⏸", "titulo": "Lo que tienes a medias",

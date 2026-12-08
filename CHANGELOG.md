@@ -1,5 +1,16 @@
 # Changelog
 
+## v2.18.14 — Netflix entero con un botón
+
+- **Extensión 1.14.0**: el historial se lee del archivo de «Descargar todo» (`capturarCsvNetflix` con
+  `chrome.scripting` world MAIN: pulsa el botón y se queda el blob, sin descargar nada); si falla, como antes.
+  Con `#miraru-importar` (botón de Importar y de la extensión) empieza solo.
+- **Agrupar el historial**: la temporada puede ir en cualquier trozo («Code Geass: Lelouch…: Temporada 2: …»);
+  sin temporada ni comillas, la serie es el principio más largo que comparten 2 títulos («Stranger Things:
+  Stranger Things 5»); lo que no se repite es una peli; fechas m/d/aa del archivo (se detecta el orden);
+  sin nombre («: Episodio 3») se ignora.
+- Importado el historial de Netflix de Lucas (1581 filas → 150 títulos).
+
 ## v2.18.13 — Tu semana, lo que tienes a medias, webs bloqueadas y más ligero
 
 - **Tu semana** (resumen.py `semana`): tarjeta en /app de lunes a miércoles (o /app#semana) hasta que la

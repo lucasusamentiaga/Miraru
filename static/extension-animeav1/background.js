@@ -348,6 +348,13 @@ chrome.runtime.onMessage.addListener((msg, sender, responder) => {
     return true;
   }
   // v1.12: historial de Netflix (netflix-historial.js) → Miraru, de golpe
+  if (msg && msg.tipo === 'netflix-csv' && sender.tab && chrome.scripting) {
+    // En la página de verdad (world MAIN): pulsa «Descargar todo» y se queda con el
+    // archivo en vez de descargarlo.
+    chrome.scripting.executeScript({target: {tabId: sender.tab.id}, world: 'MAIN', func: capturarCsvNetflix})
+      .then(r => responder({csv: (r && r[0] && r[0].result) || ''})).catch(() => responder({csv: ''}));
+    return true;
+  }
   if (msg && msg.tipo === 'netflix-historial' && Array.isArray(msg.entradas)) {
     importarNetflix(msg.entradas).then(responder);
     return true;
@@ -676,6 +683,24 @@ async function deshacerManga(m) {
                             anterior: Number(m.anterior) || 0, accion: String(m.accion || '').slice(0, 20)})});
     return r.ok ? await r.json() : {ok: false};
   } catch (_) { return {ok: false}; }
+}
+
+// Se ejecuta DENTRO de la página de Netflix (no puede usar nada de fuera).
+async function capturarCsvNetflix() {
+  const boton = [...document.querySelectorAll('button,a')].find(x => /descargar todo|download all|tout télécharger|alle herunterladen/i.test(x.textContent || ''));
+  if (!boton) return '';
+  let csv = '';
+  const crear = URL.createObjectURL, clic = HTMLAnchorElement.prototype.click;
+  URL.createObjectURL = function (b) { try { b.text().then(t => { csv = t; }); } catch (e) {} return crear.call(URL, b); };
+  HTMLAnchorElement.prototype.click = function () { if (this.download || /^blob:/.test(this.href)) return; return clic.call(this); };
+  try {
+    boton.click();
+    for (let i = 0; i < 60 && !csv; i++) await new Promise(r => setTimeout(r, 250));
+  } finally {
+    URL.createObjectURL = crear;
+    HTMLAnchorElement.prototype.click = clic;
+  }
+  return /^Title,Date/i.test(csv) || /^\ufeff?"?[^\n]*,[^\n]*\n/.test(csv) ? csv : '';
 }
 
 async function importarNetflix(entradas) {
