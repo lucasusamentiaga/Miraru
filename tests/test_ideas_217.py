@@ -48,8 +48,10 @@ def test_cabecera_con_menu_mas_y_series_y_pelis(db):
                   "animeAleatorio("):
         assert falta not in html, falta
     menu = html.split('id="menu-mas"')[1].split("</header>")[0]
-    for id_ in ("btn-sync", "btn-anilist", "btn-copia", "btn-extension", "lang-sel", "btn-navegador", "btn-reporte"):
+    for id_ in ("btn-sync", "btn-anilist", "btn-copia", "btn-extension", "btn-navegador", "btn-reporte"):
         assert f'id="{id_}"' in menu, id_
+    # v2.18.16: el idioma, en la cabecera (fuera de «Más»)
+    assert 'id="lang-sel"' not in menu and 'class="h-idioma"' in html
     assert "Series y pelis" in html and "¿Ya llevas tu lista en AniList o MyAnimeList?" in html
 
 

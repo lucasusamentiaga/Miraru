@@ -1,29 +1,19 @@
 <svg width="620" height="180" viewBox="0 0 620 180" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Miraru">
   <title>Miraru</title>
   <defs>
-    <linearGradient id="mGrad" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#7c3aed"/>
-      <stop offset="0.5" stop-color="#a855f7"/>
-      <stop offset="1" stop-color="#d946ef"/>
+    <linearGradient id="miraruGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#6d28d9"/><stop offset="0.55" stop-color="#9333ea"/><stop offset="1" stop-color="#c026d3"/>
     </linearGradient>
-    <radialGradient id="mHi" cx="0.32" cy="0.24" r="0.85">
-      <stop offset="0" stop-color="#ffffff" stop-opacity="0.22"/>
-      <stop offset="0.55" stop-color="#ffffff" stop-opacity="0"/>
-    </radialGradient>
   </defs>
-
-  <!-- Marca -->
   <g transform="translate(16,18) scale(0.281)">
-    <circle cx="256" cy="256" r="252" fill="url(#mGrad)"/>
-    <circle cx="256" cy="256" r="252" fill="url(#mHi)"/>
-    <circle cx="256" cy="256" r="196" fill="none" stroke="#ffffff" stroke-opacity="0.9"
-            stroke-width="16" stroke-linecap="round"
-            stroke-dasharray="710 1232" transform="rotate(-108 256 256)"/>
-    <path d="M214 182 L214 330 L348 256 Z" fill="#ffffff"
-          stroke="#ffffff" stroke-width="22" stroke-linejoin="round" stroke-linecap="round"/>
-  </g>
+  <rect x="8" y="8" width="496" height="496" rx="120" fill="url(#miraruGrad)"/>
+  <!-- El ojo: «mirar» (Miraru) -->
+  <path d="M60 256 C120 150 188 112 256 112 C324 112 392 150 452 256 C392 362 324 400 256 400 C188 400 120 362 60 256 Z" fill="#ffffff"/>
+  <!-- El iris es el play: lo que ves -->
+  <circle cx="256" cy="256" r="96" fill="#2e1065"/>
+  <path d="M232 206 L232 306 L314 256 Z" fill="#ffffff" stroke="#ffffff" stroke-width="18" stroke-linejoin="round"/>
 
-  <!-- Wordmark -->
+  </g>
   <text x="186" y="118" font-family="'Space Grotesk','Inter',system-ui,sans-serif"
-        font-size="92" font-weight="700" letter-spacing="-3" fill="url(#mGrad)">Miraru</text>
+        font-size="92" font-weight="700" letter-spacing="-2" fill="#9333ea">Miraru</text>
 </svg>

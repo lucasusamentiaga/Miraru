@@ -1,5 +1,16 @@
 # Changelog
 
+## v2.18.16 — Logo nuevo, menú de la bandeja e idioma a la vista
+
+- **Logo**: un ojo con el play como iris («Miraru» = mirar) sobre placa morada redondeada (static/logo.svg,
+  logo.png, icon.ico, logo-mono/lockup/animated e iconos de la extensión). A 16 y 24 px, sin el triángulo.
+  Las cabeceras ya no lo recortan en círculo (border-radius 23 %).
+- **Menú de la bandeja**: «Abrir Miraru» en negrita (lo mismo que el clic), «Ver avisos» con cuántos hay
+  (config `avisos_pendientes`), cada anime de «Seguir viendo» con submenú «Marcar ep N como visto» (POST
+  /plus1 sin abrir el navegador, y aviso de confirmación) / «Abrir su ficha», «Ir a» (Estadísticas,
+  Calendario, Novedades, Noticias, Recomendados), casillas «Avisos de Windows» y «Abrir al encender el PC».
+- **Idioma**: el selector sale de «Más» y va en la cabecera, antes de los números.
+
 ## v2.18.15 — Arreglo del import de Netflix
 
 - **Importar Netflix daba error 500** con filas: `model_dump()` no existe en Pydantic 1 (el que lleva el .exe

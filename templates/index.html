@@ -299,9 +299,8 @@ header{
   flex-wrap:wrap;backdrop-filter:blur(12px);
   box-shadow:0 2px 20px rgba(0,0,0,.3);
 }
-.logo{width:52px;height:52px;border-radius:50%;object-fit:cover;border:2px solid transparent;flex-shrink:0;
-      background:linear-gradient(var(--card),var(--card)) padding-box,var(--grad-accent) border-box;
-      box-shadow:0 0 22px var(--glow),0 0 0 4px rgba(124,58,237,.08)}
+.logo{width:46px;height:46px;border-radius:23%;object-fit:contain;flex-shrink:0;
+      box-shadow:0 6px 18px -6px var(--glow)}
 .app-title{font-size:17px;font-weight:800;letter-spacing:-.4px;
       background:var(--grad-accent);-webkit-background-clip:text;background-clip:text;
       -webkit-text-fill-color:transparent;color:var(--light);
@@ -312,7 +311,11 @@ header{
   to  {filter:drop-shadow(0 0 6px rgba(183,148,255,.75)) drop-shadow(0 0 14px rgba(139,92,246,.5)) drop-shadow(0 0 24px rgba(217,70,239,.3))}
 }
 @media (prefers-reduced-motion:reduce){.app-title{animation:none}}
-.header-stats{display:flex;gap:5px;flex-wrap:wrap;margin-left:auto}
+.header-stats{display:flex;gap:5px;flex-wrap:wrap}
+.h-idioma{margin-left:auto;margin-right:6px;display:inline-flex;align-items:center;gap:6px;align-self:center;color:var(--muted)}
+.h-idioma svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
+.h-idioma:hover{color:var(--fg)}
+.h-idioma .msel.mini .msel-btn{height:26px;padding:0 8px 0 10px;font-size:12px;border-radius:99px}
 .stat-pill{
   background:linear-gradient(135deg,rgba(124,58,237,.15),rgba(124,58,237,.05));
   border:1px solid rgba(124,58,237,.25);border-radius:99px;padding:3px 11px;
@@ -940,13 +943,13 @@ body.sel-mode .ac .salir{display:none}
 <!-- Sistema visual unificado (theme.css) -->
 <link rel="stylesheet" href="/static/theme.css">
 <script src="/static/customize.js"></script>
-<script src="/static/retomar.js?v=2.18.15"></script>
-<script src="/static/novedades.js?v=2.18.15" defer></script>
-<script src="/static/selects.js?v=2.18.15" defer></script>
-<script src="/static/temporadas.js?v=2.18.15"></script>
-<script src="/static/tour.js?v=2.18.15" defer></script>
-<script src="/static/navegador.js?v=2.18.15" defer></script>
-<script src="/static/avisos.js?v=2.18.15" defer></script>
+<script src="/static/retomar.js?v=2.18.16"></script>
+<script src="/static/novedades.js?v=2.18.16" defer></script>
+<script src="/static/selects.js?v=2.18.16" defer></script>
+<script src="/static/temporadas.js?v=2.18.16"></script>
+<script src="/static/tour.js?v=2.18.16" defer></script>
+<script src="/static/navegador.js?v=2.18.16" defer></script>
+<script src="/static/avisos.js?v=2.18.16" defer></script>
 <script src="/static/i18n-dom.js" defer></script>
 <script src="/static/dialogos.js" defer></script>
 </head>
@@ -1408,6 +1411,16 @@ fetch('/api/version').then(r => r.json()).then(d => {
   <a id="update-badge" href="#" target="_blank" rel="noopener" style="display:none;text-decoration:none;background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#1a1a24;border-radius:99px;padding:3px 10px;font-size:11px;font-weight:700;margin-left:6px" title="Nueva versión disponible en GitHub">⬆ <span id="update-badge-txt">v?</span></a>
   <span id="sync-indicator" style="display:none;align-self:center;font-size:11px;padding:3px 9px;border-radius:99px;border:1px solid var(--border);background:var(--card2);color:var(--muted);margin-left:6px" title="Estado del último sync"></span>
   <span id="anilist-indicator" style="display:none;align-self:center;font-size:11px;padding:3px 9px;border-radius:99px;border:1px solid #02a9ff;background:var(--card2);color:#02a9ff;margin-left:4px;cursor:pointer" title="AniList conectado" onclick="abrirAniList()"></span>
+  <!-- v2.18.16: el idioma, a la vista (antes dentro de «Más») -->
+  <label class="h-idioma" title="Idioma de Miraru">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.6 2.6 2.6 14.4 0 17M12 3.5c-2.6 2.6-2.6 14.4 0 17"/></svg>
+    <select class="lang-select" id="lang-sel" onchange="cambiarIdioma(this.value)" aria-label="Idioma">
+      <option value="es">ES</option>
+      <option value="en">EN</option>
+      <option value="fr">FR</option>
+      <option value="de">DE</option>
+    </select>
+  </label>
   <div class="header-stats">
     <span class="stat-pill" id="stat-total">0 animes</span>
     <span class="stat-pill" id="stat-watching">0 viendo</span>
@@ -1446,14 +1459,6 @@ fetch('/api/version').then(r => r.json()).then(d => {
         <div class="grupo">Aplicación</div>
         <button class="btn btn-ghost btn-sm" role="menuitem" onclick="window.MiraruPlus&&MiraruPlus.abrir();toggleMenuMas(false)" title="Miraru Plus: funciones extra" id="btn-plus">✨<span class="lbl">Miraru Plus</span></button>
         <button class="btn btn-ghost btn-sm" role="menuitem" onclick="abrirNavegador();toggleMenuMas(false)" title="En qué navegador se abre Miraru" id="btn-navegador">🧭<span class="lbl">Navegador</span></button>
-        <div class="fila-idioma">🌐
-          <select class="lang-select" id="lang-sel" onchange="cambiarIdioma(this.value)" aria-label="Idioma">
-            <option value="es">ES</option>
-            <option value="en">EN</option>
-            <option value="fr">FR</option>
-            <option value="de">DE</option>
-          </select>
-        </div>
         <button class="btn btn-ghost btn-sm" role="menuitem" onclick="abrirReporte();toggleMenuMas(false)" title="Cuéntame un fallo o una idea" id="btn-reporte">🐞<span class="lbl">Reportar un bug</span></button>
         <a href="https://ko-fi.com/miraru" target="_blank" rel="noopener" class="btn btn-ghost btn-sm" role="menuitem" title="Miraru es gratis y sin anuncios: si te gusta, puedes invitarme a un café">☕<span class="lbl">Apoyar Miraru</span></a>
         <a href="/setup" class="btn btn-ghost btn-sm" role="menuitem" title="Configuración">⚙<span class="lbl">Ajustes</span></a>

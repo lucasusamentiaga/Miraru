@@ -13,6 +13,18 @@ from __future__ import annotations
 # pasos (opcional): frases cortas → «Cómo empezar», numeradas.
 NOVEDADES: list[dict] = [
     {
+        "version": "2.18.16",
+        "titulo": "Logo nuevo y un menú junto al reloj más útil",
+        "puntos": [
+            {"icono": "👁️", "titulo": "Logo nuevo",
+             "texto": "Miraru viene de «mirar»: ahora su logo es un ojo con el play en el centro. Se reconoce mejor en la barra de tareas."},
+            {"icono": "🖱️", "titulo": "Clic derecho en el icono del reloj",
+             "texto": "Marca el siguiente episodio de lo que estás viendo sin abrir Miraru, ve directo a Estadísticas, Calendario o Noticias y enciende o apaga los avisos de Windows."},
+            {"icono": "🌐", "titulo": "El idioma, a la vista",
+             "texto": "El selector de idioma ya no está escondido en «Más»: está arriba, junto a tus números."},
+        ],
+    },
+    {
         "version": "2.18.15",
         "titulo": "Tu semana y lo que tienes a medias",
         "puntos": [

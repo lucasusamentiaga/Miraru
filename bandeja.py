@@ -240,34 +240,90 @@ def avisar(titulo: str, texto: str, url: str = "/app#avisos") -> bool:
         return bool(_shell.Shell_NotifyIconW(1, ctypes.byref(d)))
 
 
+def _pendientes() -> int:
+    """Episodios por ver de lo que vigilas (lo último que calculó Miraru; sin red)."""
+    try:
+        import database as db
+        return int(db.get_config("avisos_pendientes") or 0)
+    except Exception:  # noqa: BLE001
+        return 0
+
+
+def _mas1(nombre: str, ep: int) -> None:
+    """«Marcar ep N como visto» desde el menú: por la misma ruta que el botón +1 de la app."""
+    def _hacer():
+        import urllib.parse
+        import urllib.request
+        puerto = os.environ.get("MIRARU_PUERTO") or "8765"
+        try:
+            req = urllib.request.Request(f"http://127.0.0.1:{puerto}/api/animes/{urllib.parse.quote(nombre, safe='')}/plus1",
+                                         method="POST", data=b"")
+            with urllib.request.urlopen(req, timeout=10) as r:   # noqa: S310 (solo 127.0.0.1)
+                ok = r.status == 200
+        except Exception:  # noqa: BLE001
+            ok = False
+        avisar(("✓ " if ok else "") + nombre[:60], (TEXTOS_MAS1["ok"] if ok else TEXTOS_MAS1["mal"]).format(n=ep),
+               url="/app#anime=" + urllib.parse.quote(nombre, safe=""))
+    threading.Thread(target=_hacer, daemon=True).start()
+
+
+TEXTOS_MAS1 = {"ok": "Episodio {n} marcado como visto.", "mal": "No se pudo marcar el episodio {n}. Ábrelo en Miraru."}
+IR_A = [("Estadísticas", "/stats"), ("Calendario", "/calendario"), ("Novedades", "/novedades"),
+        ("Noticias", "/noticias"), ("Recomendados", "/recomendaciones")]
+
+
 def _menu(x: int, y: int) -> None:
+    """v2.18.16: el menú de la bandeja, rehecho. Arriba lo de siempre (Abrir, en
+    negrita, que es lo que hace el clic normal), luego lo que estás viendo con
+    un submenú «Abrir ficha / Marcar ep N como visto» (sin abrir el navegador),
+    accesos a las pantallas, y abajo los ajustes con su casilla y Salir."""
     hwnd = _estado["hwnd"]
     m = _user.CreatePopupMenu()
+    subs = []
     _user.AppendMenuW(m, 0, 1, _t("abrir"))
-    _user.AppendMenuW(m, 0, 2, _t("avisos"))
+    _user.SetMenuDefaultItem(m, 1, False)                        # en negrita: el clic normal
+    n = _pendientes()
+    _user.AppendMenuW(m, 0, 2, _t("avisos") + (f"\t{n} nuevo{'s' if n != 1 else ''}" if n else ""))
     seguir = []
     try:
         import database as db
         import jumplist
         with db.get_conn() as c:
             ult = {r[0]: r[1] for r in c.execute("SELECT nombre, MAX(fecha) FROM ep_log GROUP BY nombre")}
-        seguir = jumplist.entradas(db.listar_animes_slim(), ult, maximo=3)
+        seguir = jumplist.entradas(db.listar_animes_slim(), ult, maximo=4)
     except Exception:  # noqa: BLE001
         pass
     if seguir:
-        _user.AppendMenuW(m, 0x800, 0, None)                      # separador
-        _user.AppendMenuW(m, 0x1, 0, _t("seguir"))                 # MF_GRAYED: título
+        _user.AppendMenuW(m, 0x800, 0, None)
+        _user.AppendMenuW(m, 0x1, 0, _t("seguir"))               # título (gris)
         for i, e in enumerate(seguir):
-            nombre = e["nombre"] if len(e["nombre"]) <= 42 else e["nombre"][:41] + "…"
-            _user.AppendMenuW(m, 0, 100 + i, f"   {nombre} · ep {e['siguiente']}")
+            nombre = e["nombre"] if len(e["nombre"]) <= 38 else e["nombre"][:37] + "…"
+            sub = _user.CreatePopupMenu()
+            subs.append(sub)
+            _user.AppendMenuW(sub, 0, 100 + i, f"Marcar ep {e['siguiente']} como visto")
+            _user.AppendMenuW(sub, 0, 200 + i, "Abrir su ficha")
+            _user.AppendMenuW(m, 0x10, sub, f"{nombre}\tep {e['siguiente']}")   # MF_POPUP
     _user.AppendMenuW(m, 0x800, 0, None)
+    ir = _user.CreatePopupMenu()
+    subs.append(ir)
+    for k, (texto, _) in enumerate(IR_A):
+        _user.AppendMenuW(ir, 0, 300 + k, texto)
+    _user.AppendMenuW(m, 0x10, ir, "Ir a")
+    _user.AppendMenuW(m, 0x800, 0, None)
+    try:
+        import database as db
+        avisos_on = db.get_config("avisos_windows") != "0"
+    except Exception:  # noqa: BLE001
+        avisos_on = True
+    _user.AppendMenuW(m, 0x8 if avisos_on else 0, 5, "Avisos de Windows")
     act = arranque_activo()
-    _user.AppendMenuW(m, 0x8 if act else 0, 3, _t("arranque"))    # MF_CHECKED
+    _user.AppendMenuW(m, 0x8 if act else 0, 3, _t("arranque") + ("…" if act is None else ""))
+    _user.AppendMenuW(m, 0x800, 0, None)
     _user.AppendMenuW(m, 0, 4, _t("salir"))
     _user.SetForegroundWindow(hwnd)
     elegido = _user.TrackPopupMenu(m, 0x100 | 0x2 | 0x20, x, y, 0, hwnd, None)  # RETURNCMD|RIGHTBUTTON|BOTTOMALIGN
     _user.PostMessageW(hwnd, 0, 0, 0)
-    _user.DestroyMenu(m)
+    _user.DestroyMenu(m)                                          # destruye también los submenús
     abrir = _estado["abrir"] or (lambda r: None)
     if elegido == 1:
         abrir("")
@@ -278,12 +334,23 @@ def _menu(x: int, y: int) -> None:
             abrir_ajustes_arranque()
         else:
             poner_arranque(not act)
+    elif elegido == 5:
+        try:
+            import database as db
+            db.set_config("avisos_windows", "0" if avisos_on else "1")
+        except Exception:  # noqa: BLE001
+            pass
     elif elegido == 4:
         quitar()
         (_estado["salir"] or (lambda: None))()
-    elif elegido >= 100 and seguir:
+    elif 100 <= elegido < 100 + len(seguir):
+        e = seguir[elegido - 100]
+        _mas1(e["nombre"], e["siguiente"])
+    elif 200 <= elegido < 200 + len(seguir):
         import jumplist
-        abrir(jumplist.ruta(seguir[elegido - 100]["nombre"]))
+        abrir(jumplist.ruta(seguir[elegido - 200]["nombre"]))
+    elif 300 <= elegido < 300 + len(IR_A):
+        abrir(IR_A[elegido - 300][1])
 
 
 def manejar(msg: int, wparam: int, lparam: int) -> bool:

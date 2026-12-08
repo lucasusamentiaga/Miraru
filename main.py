@@ -4147,6 +4147,10 @@ async def notif_check(refrescar: bool = False):
                 "nuevos":          ultimo_emitido - vistos,
             })
     proximos.sort(key=lambda x: x["at"])
+    try:   # v2.18.16: para el menú de la bandeja («Ver avisos · 3 nuevos»), sin red
+        db.set_config("avisos_pendientes", str(len(pendientes)))
+    except Exception:  # noqa: BLE001
+        pass
     return {"pendientes": pendientes, "proximos": proximos[:8], "vigilados": vigilados, "nativos": nativos}
 
 
