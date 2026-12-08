@@ -88,6 +88,16 @@ textarea:focus{outline:2px solid var(--accent);border-color:transparent}
 .btn:active{opacity:.85}.btn:disabled{opacity:.4;cursor:not-allowed;pointer-events:none}
 .btn-p{background:var(--accent);color:#fff;width:100%;justify-content:center;margin-top:10px;text-decoration:none}
 .panel.fuente.nf{grid-column:1/-1}
+.nf-intro{margin:0 0 12px;color:var(--muted);font-size:13.5px}
+.nf-modos{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:720px){.nf-modos{grid-template-columns:1fr}}
+.nf-modo{display:flex;flex-direction:column;gap:6px;padding:14px;border:1px solid var(--border);border-radius:12px;background:rgba(255,255,255,.02)}
+.nf-modo h3{margin:0;font-size:14px;font-weight:700;display:flex;align-items:center;gap:8px}
+.nf-tag{font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;background:rgba(124,58,237,.18);color:#c4b5fd}
+.nf-modo ol{margin:0 0 4px}
+.nf-modo .btn{margin-top:auto}
+.btn-s{background:transparent;border:1px solid var(--border);color:var(--fg,#edecf4);width:100%;justify-content:center;cursor:pointer;text-decoration:none}
+.btn-s:hover{border-color:var(--accent)}
 .btn-p:hover{background:var(--accent2)}
 .btn-g{background:transparent;color:var(--muted);border:1px solid var(--border)}
 .btn-g:hover{border-color:var(--accent);color:var(--light)}
@@ -150,7 +160,7 @@ textarea:focus{outline:2px solid var(--accent);border-color:transparent}
 <!-- Sistema visual unificado (theme.css) -->
 <link rel="stylesheet" href="/static/theme.css">
 <script src="/static/customize.js"></script>
-<script src="/static/selects.js?v=2.18.11" defer></script>
+<script src="/static/selects.js?v=2.18.12" defer></script>
 <script src="/static/i18n-dom.js" defer></script>
 <script src="/static/dialogos.js" defer></script>
 </head>
@@ -186,15 +196,28 @@ textarea:focus{outline:2px solid var(--accent);border-color:transparent}
       <button class="btn btn-p" id="btn-mal" onclick="document.getElementById('mal-file').click()"><span id="mal-txt">Elegir archivo .xml</span></button>
       <div class="traer-res" id="mal-res" role="status"></div>
     </div>
-    <!-- v2.18.10: lo que has visto en Netflix (con la extensión) -->
+    <!-- v2.18.12: lo que has visto en Netflix: con la extensión o con su archivo -->
     <div class="panel fuente nf">
       <div class="p-cab"><span class="p-ico" aria-hidden="true">🎬</span><h2>Desde tu historial de Netflix</h2></div>
-      <ol>
-        <li>Necesitas la extensión de Miraru en el navegador donde usas Netflix (Más › Extensión del navegador).</li>
-        <li>Pulsa el botón: se abre tu «Actividad de visionado» de Netflix.</li>
-        <li>Pulsa «Importar a Miraru» en el recuadro que sale abajo a la derecha. El anime va a tu lista y lo demás a «Series y pelis».</li>
-      </ol>
-      <a class="btn btn-p" id="btn-nf" href="https://www.netflix.com/viewingactivity" target="_blank" rel="noopener"><span>Abrir mi historial de Netflix</span></a>
+      <p class="nf-intro">El anime va a tu lista y las series y pelis a «Series y pelis». Elige cómo:</p>
+      <div class="nf-modos">
+        <div class="nf-modo">
+          <h3>Con la extensión <span class="nf-tag">más fácil</span></h3>
+          <ol>
+            <li>Pulsa el botón: se abre «Ver el historial» de Netflix.</li>
+            <li>Abajo a la derecha sale el recuadro de Miraru: pulsa «Importar a Miraru».</li>
+          </ol>
+          <a class="btn btn-p" id="btn-nf" href="https://www.netflix.com/settings/viewed" target="_blank" rel="noopener"><span>Abrir mi historial de Netflix</span></a>
+        </div>
+        <div class="nf-modo">
+          <h3>Con el archivo de Netflix</h3>
+          <ol>
+            <li>En «Ver el historial» de Netflix, pulsa «Descargar todo» (abajo del todo).</li>
+            <li>Elige aquí el archivo que se descarga (NetflixViewingHistory.csv).</li>
+          </ol>
+          <label class="btn btn-s nf-archivo"><input type="file" id="nf-csv" accept=".csv,text/csv" hidden><span>Elegir archivo .csv</span></label>
+        </div>
+      </div>
       <div class="traer-res" id="nf-res" role="status"></div>
     </div>
   </section>
@@ -325,6 +348,67 @@ async function _traer(btnId, txtId, resId, pedir) {
     btn.disabled = false; txt.textContent = antes;
   }
 }
+// v2.18.12: el CSV de «Descargar todo» de Netflix, sin extensión.
+function _csvNetflix(texto) {
+  const filas = [];
+  let fila = [], campo = '', q = false;
+  for (let i = 0; i < texto.length; i++) {
+    const ch = texto[i];
+    if (q) {
+      if (ch === '"' && texto[i + 1] === '"') { campo += '"'; i++; }
+      else if (ch === '"') q = false;
+      else campo += ch;
+    } else if (ch === '"') q = true;
+    else if (ch === ',') { fila.push(campo); campo = ''; }
+    else if (ch === '\n' || ch === '\r') {
+      if (ch === '\r' && texto[i + 1] === '\n') i++;
+      fila.push(campo); campo = '';
+      if (fila.some(x => x.trim())) filas.push(fila);
+      fila = [];
+    } else campo += ch;
+  }
+  fila.push(campo);
+  if (fila.some(x => x.trim())) filas.push(fila);
+  if (filas.length && /^(title|t[íi]tulo|titre|titel)$/i.test((filas[0][0] || '').replace(/^\ufeff/, '').trim())) filas.shift();
+  return filas.filter(f => (f[0] || '').trim()).map(f => ({titulo: f[0].trim().slice(0, 400), fecha: (f[1] || '').trim().slice(0, 40)}));
+}
+function _nfTr(t) { return window.miraruTraducir ? window.miraruTraducir(t) : t; }
+async function _vigilarNetflix(id, res) {
+  for (;;) {
+    let t = null;
+    try { t = await fetch('/api/trabajos/' + encodeURIComponent(id)).then(r => r.ok ? r.json() : null); } catch (_) {}
+    if (t && t.estado === 'en_curso') {
+      res.className = 'traer-res ok';
+      res.textContent = _nfTr('Repartiendo tu historial…') + ' ' + (t.hechos || 0) + ' / ' + (t.total || '?');
+      await new Promise(r => setTimeout(r, 1500));
+      continue;
+    }
+    const r = (t && t.resultado) || {};
+    const n = x => (Array.isArray(x) ? x.length : x || 0);
+    res.className = 'traer-res ok';
+    res.textContent = '✓ ' + n(r.anime) + ' anime · ' + n(r.series) + ' ' + _nfTr('series') + ' · ' + n(r.peliculas) + ' ' + _nfTr('películas');
+    return;
+  }
+}
+document.getElementById('nf-csv')?.addEventListener('change', async ev => {
+  const f = ev.target.files && ev.target.files[0];
+  const res = document.getElementById('nf-res');
+  if (!f) return;
+  res.setAttribute('data-no-i18n', '');
+  const entradas = _csvNetflix(await f.text());
+  ev.target.value = '';
+  if (!entradas.length) { res.className = 'traer-res err'; res.textContent = _nfTr('Ese archivo no parece el historial de Netflix (NetflixViewingHistory.csv).'); return; }
+  res.className = 'traer-res ok';
+  res.textContent = _nfTr('Enviando {n} títulos…').replace('{n}', entradas.length);
+  try {
+    const r = await fetch('/api/importar/netflix', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Miraru-App': '1'},
+                                                   body: JSON.stringify({entradas: entradas.slice(0, 20000)})});
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.detail || r.status);
+    _vigilarNetflix(d.trabajo, res);
+  } catch (e) { res.className = 'traer-res err'; res.textContent = _nfTr('No se pudo importar') + ': ' + e.message; }
+});
+
 // v2.18.10: ¿ya importaste tu historial de Netflix? Se dice aquí.
 fetch('/api/importar/netflix').then(r => r.ok ? r.json() : null).then(d => {
   const res = document.getElementById('nf-res');

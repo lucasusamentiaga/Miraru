@@ -337,9 +337,15 @@ chrome.runtime.onMessage.addListener((msg, sender, responder) => {
   if (msg && msg.tipo === 'streaming-visto') { apuntarStreaming(msg.datos); return false; }
   // v1.12: un capítulo de manga leído en cualquier web (lector.js)
   if (msg && msg.tipo === 'manga-leido' && msg.titulo && Number(msg.capitulo) > 0) {
-    encolar({ruta: '/api/extension/manga', servicio: 'manga', titulo: String(msg.titulo).slice(0, 300),
-             capitulo: Number(msg.capitulo), url: String(msg.url || '').slice(0, 600)}).then(() => enviarCola());
-    return false;
+    // v1.13: primero directo (así la página puede decir «apuntado» con Deshacer); si Miraru
+    // está cerrado, a la cola de siempre.
+    mandarManga({titulo: String(msg.titulo).slice(0, 300), capitulo: Number(msg.capitulo),
+                 url: String(msg.url || '').slice(0, 600)}).then(responder);
+    return true;
+  }
+  if (msg && msg.tipo === 'manga-deshacer' && msg.nombre) {
+    deshacerManga(msg).then(responder);
+    return true;
   }
   // v1.12: historial de Netflix (netflix-historial.js) → Miraru, de golpe
   if (msg && msg.tipo === 'netflix-historial' && Array.isArray(msg.entradas)) {
@@ -634,6 +640,30 @@ chrome.runtime.onMessage.addListener((msg, _s, responder) => {
   if (msg && msg.tipo === 'lector-activar') { registrarLector().then(a => responder({activo: a})); return true; }
   return false;
 });
+
+async function mandarManga(ev) {
+  const base = `http://127.0.0.1:${await puerto()}`;
+  try {
+    const r = await fetch(base + '/api/extension/manga', {
+      method: 'POST', headers: {'Content-Type': 'application/json', 'X-Miraru-Extension': '1'}, body: JSON.stringify(ev)});
+    if (r.ok) return await r.json();
+    if (r.status < 500) return {ok: false};
+  } catch (_) {}
+  await encolar({ruta: '/api/extension/manga', servicio: 'manga', ...ev});
+  enviarCola();
+  return {ok: false, guardado: true};
+}
+
+async function deshacerManga(m) {
+  const base = `http://127.0.0.1:${await puerto()}`;
+  try {
+    const r = await fetch(base + '/api/extension/manga/deshacer', {
+      method: 'POST', headers: {'Content-Type': 'application/json', 'X-Miraru-Extension': '1'},
+      body: JSON.stringify({nombre: String(m.nombre).slice(0, 300), capitulo: Number(m.capitulo) || 0,
+                            anterior: Number(m.anterior) || 0, accion: String(m.accion || '').slice(0, 20)})});
+    return r.ok ? await r.json() : {ok: false};
+  } catch (_) { return {ok: false}; }
+}
 
 async function importarNetflix(entradas) {
   const base = `http://127.0.0.1:${await puerto()}`;

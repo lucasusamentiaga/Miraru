@@ -298,7 +298,7 @@ async function iniciar() {
     const r = await chrome.runtime.sendMessage({tipo: 'lector-activar'}).catch(() => null);
     pintarLector(r && r.activo);
   });
-  $('btn-nf').addEventListener('click', () => chrome.tabs.create({url: 'https://www.netflix.com/viewingactivity'}));
+  $('btn-nf').addEventListener('click', () => chrome.tabs.create({url: 'https://www.netflix.com/settings/viewed'}));
 
   $('btn-listas').addEventListener('click', async () => {
     const b = $('btn-listas');

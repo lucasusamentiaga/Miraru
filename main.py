@@ -898,12 +898,15 @@ def _comprobar_nuevos_episodios() -> list[tuple[str, int]]:
     # Avisos en el móvil (Plus): también cuentan como «alguien escucha».
     movil = avisos_movil.estado()["activo"] and plus.activo()
     hay_push = push_web.num_suscripciones() > 0
-    if not activos or not (hay_push or movil):
+    # v2.18.12: avisos de Windows desde el icono de la bandeja (sin pestaña abierta)
+    windows = _avisos_windows()
+    if not activos or not (hay_push or movil or windows):
         return []
     info = _fetch_ultimos_episodios(activos)
     visto = _notif_cargar_visto()
     now_ts = _time.time()
     avisados: list[tuple[str, int]] = []
+    para_windows: list[tuple[str, str, str]] = []
     for a in activos:
         meta = info.get(a["nombre"])
         if not meta:
@@ -920,7 +923,9 @@ def _comprobar_nuevos_episodios() -> list[tuple[str, int]]:
             titulo = f"📺 {a['nombre']}"
             texto = (f"Episodio {vistos + 1} disponible" if pendientes == 1
                      else f"{pendientes} episodios sin ver (hasta el {ultimo_emitido})")
-            if hay_push:
+            if windows:
+                para_windows.append((titulo, texto, a["nombre"]))
+            if hay_push and not windows:   # si avisa Windows, el Web Push repetiría el aviso
                 try:
                     push_web.enviar(titulo, texto, url="/app",
                                     tag=f"anime-{a['nombre']}-{ultimo_emitido}",
@@ -931,19 +936,47 @@ def _comprobar_nuevos_episodios() -> list[tuple[str, int]]:
                 # Al tocar el aviso: buscar el anime en AnimeAV1 para verlo ya.
                 clic = "https://animeav1.com/catalogo?search=" + urllib.parse.quote(a["nombre"])
                 avisos_movil.enviar(a["nombre"], texto, clic=clic, icono=a.get("imagen") or "")
+    if para_windows:
+        _avisar_windows(para_windows)
     if avisados:
         db.set_config(_CFG_NOTIF_VISTO, json.dumps(visto))
     return avisados
 
 
+def _avisar_windows(lista: list[tuple[str, str, str]]) -> None:
+    """Avisos de Windows: uno por anime, como mucho 3; el resto, en uno solo
+    (la primera vez podrían ser muchos y no se trata de llenar la pantalla)."""
+    import bandeja
+    try:
+        for titulo, texto, nombre in lista[:3] if len(lista) <= 4 else lista[:2]:
+            bandeja.avisar(titulo, texto, url="/app#anime=" + urllib.parse.quote(nombre, safe=""))
+            _time.sleep(6)          # Windows enseña uno detrás de otro
+        if len(lista) > 4:
+            resto = [n for _, _, n in lista[2:]]
+            bandeja.avisar(f"📺 {len(resto)} animes con episodios nuevos",
+                           ", ".join(resto[:4]) + ("…" if len(resto) > 4 else ""), url="/app#avisos")
+    except Exception as e:  # noqa: BLE001
+        _sync_log.warning("bandeja: %s", e)
+
+
+def _avisos_windows() -> bool:
+    """¿Avisa Windows (icono en la bandeja y el interruptor encendido)?"""
+    try:
+        import bandeja
+        return bandeja.activa() and db.get_config("avisos_windows") != "0"
+    except Exception:  # noqa: BLE001
+        return False
+
+
 def _notif_daemon_loop():
-    """Hilo daemon: comprueba nuevos episodios cada 2 h."""
+    """Hilo daemon: comprueba nuevos episodios cada hora (antes cada 2 h: con
+    los avisos de Windows, 2 h de retraso se notan)."""
     while True:
         try:
             _comprobar_nuevos_episodios()
         except Exception as e:
             _sync_log.warning("notif daemon: %s", e)
-        _time.sleep(2 * 3600)
+        _time.sleep(3600)
 
 
 
@@ -3380,6 +3413,13 @@ async def recomendaciones_page():
 async def novedades_page():
     return FileResponse(str(TEMPLATES_DIR / "novedades.html"))
 
+
+@app.get("/noticias", response_class=HTMLResponse)
+async def noticias_page():
+    """v2.18.12: Noticias con su propia pestaña (antes, un botón dentro de Novedades).
+    Es la misma página: al abrirse en /noticias enseña solo las noticias."""
+    return FileResponse(str(TEMPLATES_DIR / "novedades.html"))
+
 # ── Backup automático ─────────────────────────────────────────────────────────
 
 @app.post("/api/backup")
@@ -3916,6 +3956,41 @@ async def continuar_viendo():
 _notif_cache: dict = {}
 
 
+class SegundoPlanoRequest(BaseModel):
+    arranque: Optional[bool] = None
+    avisos_windows: Optional[bool] = None
+
+
+def _estado_segundo_plano() -> dict:
+    import bandeja
+    return {"windows": bandeja.ES_WINDOWS, "bandeja": bandeja.activa(), "store": bandeja.en_paquete(),
+            "arranque": bandeja.arranque_activo(), "avisos_windows": db.get_config("avisos_windows") != "0"}
+
+
+@app.get("/api/sistema/segundo-plano")
+async def segundo_plano_estado():
+    """v2.18.12: icono en la bandeja, «Abrir al encender el PC» y avisos de Windows."""
+    return _estado_segundo_plano()
+
+
+@app.post("/api/sistema/segundo-plano")
+async def segundo_plano_cambiar(req: SegundoPlanoRequest):
+    import bandeja
+    if req.avisos_windows is not None:
+        db.set_config("avisos_windows", "1" if req.avisos_windows else "0")
+    abre_ajustes = False
+    if req.arranque is not None and bandeja.poner_arranque(req.arranque) is None:   # Store: lo lleva Windows
+        bandeja.abrir_ajustes_arranque()
+        abre_ajustes = True
+    return {**_estado_segundo_plano(), "abre_ajustes": abre_ajustes}
+
+
+@app.post("/api/sistema/aviso-prueba")
+async def segundo_plano_prueba():
+    import bandeja
+    return {"ok": bandeja.avisar("🔔 Miraru", "Así te avisaré cuando salga un episodio, aunque Miraru esté cerrado.")}
+
+
 @app.get("/api/notif/check")
 async def notif_check(refrescar: bool = False):
     """Lo que enseña el panel de Avisos (v2.18.8):
@@ -3926,8 +4001,9 @@ async def notif_check(refrescar: bool = False):
     activos = db.listar_con_notif()
     vigilados = [{"nombre": a["nombre"], "imagen": a.get("imagen") or "", "motivo": a["motivo"]}
                  for a in activos]
+    nativos = _avisos_windows()
     if not activos:
-        return {"pendientes": [], "proximos": [], "vigilados": []}
+        return {"pendientes": [], "proximos": [], "vigilados": [], "nativos": nativos}
     loop = asyncio.get_running_loop()
     ck = "notif_eps:" + "|".join(sorted(a["nombre"] for a in activos))
     fresco = _notif_cache.get(ck + ":t", 0) > _time.time() - 600
@@ -3958,7 +4034,7 @@ async def notif_check(refrescar: bool = False):
                 "nuevos":          ultimo_emitido - vistos,
             })
     proximos.sort(key=lambda x: x["at"])
-    return {"pendientes": pendientes, "proximos": proximos[:8], "vigilados": vigilados}
+    return {"pendientes": pendientes, "proximos": proximos[:8], "vigilados": vigilados, "nativos": nativos}
 
 
 class _Vigilar(BaseModel):
@@ -5281,6 +5357,22 @@ async def extension_manga(req: MangaLeidoRequest, request: Request):
         raise HTTPException(502, "AniList no responde. Se reintentará.") from e
 
 
+class MangaDeshacerRequest(BaseModel):
+    nombre: str = Field(..., min_length=1, max_length=300)
+    capitulo: int = Field(..., ge=0, le=100000)
+    anterior: int = Field(0, ge=0, le=100000)
+    accion: str = Field("", max_length=20)
+
+
+@app.post("/api/extension/manga/deshacer")
+async def extension_manga_deshacer(req: MangaDeshacerRequest, request: Request):
+    """v2.18.12: «Deshacer» / «No apuntar en esta web» del aviso en la página."""
+    if request.headers.get("X-Miraru-Extension") != "1":
+        raise HTTPException(403, "Solo la extensión de Miraru puede usar esta ruta")
+    import lectura
+    return lectura.deshacer_capitulo(req.nombre, req.capitulo, req.anterior, req.accion)
+
+
 class NetflixEntrada(BaseModel):
     titulo: str = Field(..., min_length=1, max_length=400)
     fecha: str = Field("", max_length=40)
@@ -5294,7 +5386,9 @@ class NetflixImportRequest(BaseModel):
 async def importar_netflix(req: NetflixImportRequest, request: Request):
     """v2.18.10: tu «Actividad de visionado» de Netflix (la lee la extensión).
     Se procesa en segundo plano: /api/trabajos/{id} dice cómo va."""
-    if request.headers.get("X-Miraru-Extension") != "1":
+    # La extensión, o la propia app al subir el CSV de «Descargar todo» (v2.18.12).
+    # Las dos cabeceras son propias: otra web no puede mandarlas sin permiso (CORS).
+    if request.headers.get("X-Miraru-Extension") != "1" and request.headers.get("X-Miraru-App") != "1":
         raise HTTPException(403, "Solo la extensión de Miraru puede usar esta ruta")
     import lectura
     if len(req.entradas) > 20000:

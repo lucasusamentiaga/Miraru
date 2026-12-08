@@ -8,12 +8,16 @@
 (function () {
   'use strict';
   const EN_PRUEBAS = typeof module !== 'undefined';
-  const RE_FECHA = /\b(\d{1,2})[/.-](\d{1,2})[/.-](\d{2,4})\b/;
+  const RE_FECHA = /(?<!\d)(\d{1,2})[/.-](\d{1,2})[/.-](\d{2,4})(?!\d)/;   // sin \b: «3/12/26Fool…»
 
+  // v1.13: Netflix movió la página a /settings/viewed (antes /viewingactivity).
+  const RUTA = /\/viewingactivity|\/settings\/viewed/i;
   function filas(doc) {
     const out = [], vistos = new Set();
-    for (const a of doc.querySelectorAll('a[href*="/title/"]')) {
-      const li = a.closest('li') || a.parentElement;
+    let enlaces = doc.querySelectorAll('a[data-uia$="title-link"]');
+    if (!enlaces.length) enlaces = doc.querySelectorAll('a[href*="/title/"]');
+    for (const a of enlaces) {
+      const li = a.closest('li,[data-uia$="list-item"],[data-uia$="list-item+description"]') || a.parentElement;
       if (!li || vistos.has(li)) continue;
       vistos.add(li);
       const titulo = (a.textContent || '').replace(/\s+/g, ' ').trim();
@@ -23,7 +27,7 @@
     return out;
   }
 
-  if (EN_PRUEBAS) { module.exports = {filas}; return; }
+  if (EN_PRUEBAS) { module.exports = {filas, RUTA}; return; }
   if (window.__miraruNetflixHist) return;
   window.__miraruNetflixHist = true;
 
@@ -70,7 +74,7 @@
   const espera = ms => new Promise(r => setTimeout(r, ms));
   async function cargarTodo() {
     for (let k = 0; k < 400; k++) {
-      const mas = [...document.querySelectorAll('button')].find(b => /mostrar m[áa]s|show more|afficher plus|mehr anzeigen/i.test(b.textContent || ''));
+      const mas = [...document.querySelectorAll('button')].find(b => /mostrar m[áa]s|show more|afficher plus|mehr anzeigen|ver m[áa]s|mostra altro/i.test(b.textContent || ''));
       if (!mas || mas.disabled) break;
       mas.click();
       pintar('Miraru', tr('Cargando tu historial… ({n} filas)', {n: filas(document).length}), [], null);
@@ -118,7 +122,7 @@
   }
 
   function ofrecer() {
-    if (!/\/viewingactivity/i.test(location.pathname)) return;
+    if (!RUTA.test(location.pathname)) { const c = document.getElementById('miraru-nf'); if (c) c.remove(); return; }
     pintar(tr('Miraru: importa tu historial'),
       tr('Leo los títulos y fechas de esta página (cargo todas las filas por ti) y los paso a Miraru: el anime a tu lista y el resto a «Series y pelis».'),
       [[tr('Importar a Miraru'), importar], [tr('Ahora no'), () => document.getElementById('miraru-nf').remove(), true]], null);

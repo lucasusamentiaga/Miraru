@@ -1,5 +1,27 @@
 # Changelog
 
+## v2.18.12 — Avisos con Miraru cerrado, Netflix que funciona y barra de filtros nueva
+
+- **Bandeja de Windows** (bandeja.py): icono junto al reloj (abrir, avisos, seguir viendo, «Abrir al encender el
+  PC», salir). Avisos de Windows (globo → centro de notificaciones) desde el servidor aunque no haya pestaña:
+  canal nuevo en `_comprobar_nuevos_episodios` (máx. 3 + uno resumen; si avisa Windows no se manda Web Push ni
+  avisa la página: `nativos`). La comprobación pasa de cada 2 h a cada hora.
+- **Arranque con Windows**: HKCU Run con `--segundo-plano` (versión de siempre) o `desktop:StartupTask`
+  apagada en el MSIX (se enciende en «Aplicaciones de arranque»; `GetTickCount64 < 4 min` = abierto al
+  encender). En segundo plano ni navegador ni pantalla de arranque. `/api/sistema/segundo-plano` y
+  `/api/sistema/aviso-prueba`; bloque «Avisos de Windows» en el panel de Avisos.
+- **Netflix**: la página es ahora /settings/viewed (la extensión solo miraba /viewingactivity) y la fecha va
+  pegada al título («3/12/26Fool…»: `\b` no casaba). Títulos «Serie: "Episodio"», fechas d/m/aa a ISO.
+  Importar admite el CSV de «Descargar todo» sin extensión (cabecera `X-Miraru-App`).
+- **Manga en cualquier web** (extensión 1.13.0): título también de og:title, h1 y el desplegable de capítulos;
+  lectores con carga perezosa se reintentan al bajar; aviso en la página con «Deshacer» y «No apuntar en esta
+  web» (`/api/extension/manga/deshacer`); no hace nada con la pestaña oculta.
+- **Interfaz**: barra de filtros en grupos (estado, lista, favoritos · orden · portadas/tabla y sagas ·
+  seleccionar y ¿qué veo?); Noticias con pestaña propia (/noticias); pantalla de arranque rediseñada.
+- **Arreglos**: «Continuar viendo» se estiraba a todo el ancho con nombres largos (min-width:auto con
+  nowrap); «Continuar viendo» de Windows fallaba con capítulos «9+»; Miraru.vbs decía «no pudo arrancar»
+  cuando lo cerraba otro (ya había dicho «Servidor listo»).
+
 ## v2.18.11 — «Continuar viendo» en Windows
 
 - **Lista de accesos** (jumplist.py, ctypes + ICustomDestinationList): clic derecho en Miraru → los 5 animes

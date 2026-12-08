@@ -29,3 +29,10 @@ def test_fuera_de_windows_no_hace_nada():
     if sys.platform != "win32":
         assert jumplist.actualizar([{"nombre": "A", "siguiente": 1}]) is False
 
+
+
+def test_capitulos_raros_no_rompen():
+    animes = [{"nombre": "A", "estado_usuario": "viendo", "episodios_vistos": "4", "capitulos": "9+"},
+              {"nombre": "B", "estado_usuario": "viendo", "episodios_vistos": None, "capitulos": "?"}]
+    ult = {"A": "2026-12-02", "B": "2026-12-01"}
+    assert jumplist.entradas(animes, ult) == [{"nombre": "A", "siguiente": 5}, {"nombre": "B", "siguiente": 1}]

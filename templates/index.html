@@ -886,17 +886,46 @@ body.sel-mode .ac .salir{display:none}
   .toolbar .bz input,.bz-ico{transition:none}
 }
 /* Twitter/X floating button */
+
+/* ── v2.18.12: barra de filtros en grupos ─────────────────────────────── */
+#tb2{gap:10px}
+.tbg{display:flex;align-items:center;gap:6px;padding-left:10px;border-left:1px solid var(--border)}
+.tbg:first-of-type{padding-left:0;border-left:0}
+#tb2 > .tb2-fija + .tbg,#tb2 > #btn-filtros-movil + .tbg{padding-left:0;border-left:0}
+.tbg-acc{margin-left:auto;border-left:0;padding-left:0}
+#tb2 .tb2-fija:first-child{flex:1 1 220px;max-width:340px}
+.tbg-et{font-size:12px;color:var(--muted);font-weight:600}
+.tbb{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;border-radius:10px;border:1px solid var(--border);
+  background:var(--card2);color:var(--fg);font:600 13px/1 Inter,system-ui,sans-serif;cursor:pointer;white-space:nowrap;
+  transition:background .18s cubic-bezier(.22,1,.36,1),border-color .18s,color .18s}
+.tbb svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.tbb:hover{border-color:rgba(var(--accent-rgb),.55);color:var(--fg)}
+.tbb.on{background:rgba(var(--accent-rgb),.16);border-color:var(--accent);color:var(--fg)}
+#btn-favs-filter.on{background:rgba(251,191,36,.14);border-color:rgba(251,191,36,.7);color:#fde68a}
+#btn-favs-filter.on svg{fill:#fbbf24;stroke:#fbbf24}
+.tbb[hidden]{display:none}
+.tb-vista{display:inline-flex;height:34px;padding:3px;border:1px solid var(--border);border-radius:10px;gap:2px}
+.tbv{width:30px;border:0;border-radius:7px;background:transparent;color:var(--muted);display:grid;place-items:center;cursor:pointer;
+  transition:background .18s cubic-bezier(.22,1,.36,1),color .18s}
+.tbv svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+.tbv:hover{color:var(--fg)}
+.tbv.on{background:rgba(var(--accent-rgb),.2);color:var(--fg)}
+.tbb:focus-visible,.tbv:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+[data-theme=light] .tbb{color:#3b3557}
+@media (max-width:1366px){.tbg-et{display:none}}
+@media (max-width:980px){.tbg-acc{margin-left:0}.tbb-dado span:last-child{display:none}}
+@media (prefers-reduced-motion:reduce){.tbb,.tbv{transition:none}}
 </style>
 <!-- Sistema visual unificado (theme.css) -->
 <link rel="stylesheet" href="/static/theme.css">
 <script src="/static/customize.js"></script>
-<script src="/static/retomar.js?v=2.18.11"></script>
-<script src="/static/novedades.js?v=2.18.11" defer></script>
-<script src="/static/selects.js?v=2.18.11" defer></script>
-<script src="/static/temporadas.js?v=2.18.11"></script>
-<script src="/static/tour.js?v=2.18.11" defer></script>
-<script src="/static/navegador.js?v=2.18.11" defer></script>
-<script src="/static/avisos.js?v=2.18.11" defer></script>
+<script src="/static/retomar.js?v=2.18.12"></script>
+<script src="/static/novedades.js?v=2.18.12" defer></script>
+<script src="/static/selects.js?v=2.18.12" defer></script>
+<script src="/static/temporadas.js?v=2.18.12"></script>
+<script src="/static/tour.js?v=2.18.12" defer></script>
+<script src="/static/navegador.js?v=2.18.12" defer></script>
+<script src="/static/avisos.js?v=2.18.12" defer></script>
 <script src="/static/i18n-dom.js" defer></script>
 <script src="/static/dialogos.js" defer></script>
 </head>
@@ -1368,11 +1397,12 @@ fetch('/api/version').then(r => r.json()).then(d => {
     <nav class="header-nav" aria-label="Navegación principal">
       <a href="/stats" class="nav-link" title="Estadísticas"><span class="nav-icon">📊</span><span id="nav-stats">Stats</span></a>
       <a href="/novedades" class="nav-link" data-solo="anime" title="Novedades"><span class="nav-icon">🎬</span><span id="nav-novedades">Novedades</span></a>
+      <a href="/noticias" class="nav-link" data-solo="anime" title="Noticias de anime"><span class="nav-icon">📰</span><span id="nav-noticias">Noticias</span></a>
       <a href="/calendario" class="nav-link" data-solo="anime" title="Calendario semanal"><span class="nav-icon">📅</span><span id="nav-calendario">Calendario</span></a>
       <a href="/recomendaciones" class="nav-link" data-solo="anime" title="Recomendaciones"><span class="nav-icon">💡</span><span id="nav-recos">Recomendados</span></a>
       <a href="/manga" class="nav-link nav-link--accent" data-solo="anime" id="nav-manga" title="Tu manga, aparte del anime"><span class="nav-icon">📖</span><span>Manga</span><span class="nav-n" id="nav-n-manga"></span></a>
       <a href="/app" class="nav-link nav-link--accent" data-solo="manga" id="nav-anime" title="Volver a tu anime"><span class="nav-icon">🎌</span><span>Anime</span></a>
-      <a href="/peliculas" class="nav-link nav-link--accent" title="Tus películas y series que no son anime"><span class="nav-icon">🎬</span><span>Series y pelis</span></a>
+      <a href="/peliculas" class="nav-link nav-link--accent" title="Tus películas y series que no son anime"><span class="nav-icon">🍿</span><span>Series y pelis</span></a>
     </nav>
     <!-- Separador visual -->
     <span class="header-sep" aria-hidden="true"></span>
@@ -1459,37 +1489,57 @@ fetch('/api/version').then(r => r.json()).then(d => {
   </div>
   </div>
   <button class="btn btn-ghost btn-sm tb2-fija solo-movil" id="btn-filtros-movil" type="button" onclick="toggleFiltrosMovil()" aria-expanded="false">⚙ Filtros</button>
-  <button class="btn btn-ghost btn-sm" id="btn-compact" onclick="toggleCompactAll()" title="Compactar / expandir franquicias" style="white-space:nowrap">📦 <span id="txt-compact">Expandir</span></button>
-  <select id="f-estado" onchange="render()">
-    <option value="" id="opt-all-states">📋 Estado</option>
-    <option value="pendiente">⏳ Pendiente</option>
-    <option value="viendo">▶️ Viendo</option>
-    <option value="completado">✅ Completado</option>
-    <option value="abandonado">❌ Abandonado</option>
-    <option value="pausa">⏸ En pausa</option>
-  </select>
+  <!-- v2.18.12: barra en tres grupos (qué ves · en qué orden · cómo lo ves) en vez de 9 botones sueltos -->
+  <div class="tbg" role="group" aria-label="Filtrar">
+    <select id="f-estado" onchange="render()" aria-label="Estado">
+      <option value="" id="opt-all-states">Todos los estados</option>
+      <option value="pendiente">⏳ Pendiente</option>
+      <option value="viendo">▶️ Viendo</option>
+      <option value="completado">✅ Completado</option>
+      <option value="abandonado">❌ Abandonado</option>
+      <option value="pausa">⏸ En pausa</option>
+    </select>
+    <select id="f-lista" onchange="render()" title="Filtrar por lista" aria-label="Lista">
+      <option value="">Todas las listas</option>
+      <option value="principal">📁 Principal</option>
+      <option value="quiero_ver">👀 Quiero ver</option>
+      <option value="completados">✅ Completados</option>
+    </select>
+    <button class="tbb" id="btn-favs-filter" type="button" onclick="toggleFavsFilter()" aria-pressed="false" title="Solo favoritos">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg><span>Favoritos</span></button>
+  </div>
   <select id="f-fuente" onchange="render()" data-nativo hidden>
     <option value="" id="opt-all-src">Todas las fuentes</option>
   </select>
-  <button class="btn btn-ghost btn-sm" id="btn-view-toggle" onclick="toggleView()" title="Grid / Tabla" style="font-size:15px">≡</button>
-  <button class="btn btn-ghost btn-sm" id="btn-sel-mode" onclick="toggleSelMode()" title="Seleccionar varios para acciones masivas" style="font-size:12px;white-space:nowrap">☑ <span id="sel-mode-label">Seleccionar</span></button>
-  <select id="f-sort" onchange="render()">
-    <option value="date" id="opt-sort-date">🕐 Recientes</option>
-    <option value="name" id="opt-sort-name">🔤 Nombre</option>
-    <option value="score" id="opt-sort-score">⭐ Puntuación</option>
-    <option value="progress" id="opt-sort-prog">📊 Progreso</option>
-    <option value="inicio">📅 Fecha inicio</option>
-    <option value="fin">📅 Fecha fin</option>
-    <option value="favs">💛 Favoritos</option>
-  </select>
-  <select id="f-lista" onchange="render()" title="Filtrar por lista" style="max-width:130px">
-    <option value="">📂 Listas</option>
-    <option value="principal">📁 Principal</option>
-    <option value="quiero_ver">👀 Quiero ver</option>
-    <option value="completados">✅ Completados</option>
-  </select>
-  <button class="btn btn-ghost btn-sm" id="btn-favs-filter" onclick="toggleFavsFilter()" title="Solo favoritos">⭐</button>
-  <button class="btn btn-ghost btn-sm" id="btn-que-veo" data-solo="anime" onclick="abrirQueVeo()" title="¿Qué veo esta noche?" style="white-space:nowrap">🎲 <span id="txt-que-veo">¿Qué veo?</span></button>
+  <div class="tbg" role="group" aria-label="Ordenar">
+    <span class="tbg-et" aria-hidden="true">Orden</span>
+    <select id="f-sort" onchange="render()" aria-label="Ordenar por">
+      <option value="date" id="opt-sort-date">Recientes</option>
+      <option value="name" id="opt-sort-name">Nombre</option>
+      <option value="score" id="opt-sort-score">Puntuación</option>
+      <option value="progress" id="opt-sort-prog">Progreso</option>
+      <option value="inicio">Fecha de inicio</option>
+      <option value="fin">Fecha de fin</option>
+      <option value="favs">Favoritos primero</option>
+    </select>
+  </div>
+  <div class="tbg" role="group" aria-label="Cómo se ve">
+    <div class="tb-vista" role="radiogroup" aria-label="Vista">
+      <button type="button" class="tbv on" data-v="grid" role="radio" aria-checked="true" title="Portadas" onclick="_tableView&&toggleView()">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg></button>
+      <button type="button" class="tbv" data-v="tabla" role="radio" aria-checked="false" title="Tabla" onclick="_tableView||toggleView()">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+    </div>
+    <button class="tbb" id="btn-compact" type="button" onclick="toggleCompactAll()" title="Abre o cierra todas las carpetas de sagas (temporadas y películas de un mismo anime)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h6l2 2h8v9H4z"/></svg><span id="txt-compact">Abrir sagas</span></button>
+    <button class="tbb" id="btn-view-toggle" type="button" hidden aria-hidden="true" tabindex="-1"></button>
+  </div>
+  <div class="tbg tbg-acc" role="group" aria-label="Acciones">
+    <button class="tbb" id="btn-sel-mode" type="button" onclick="toggleSelMode()" title="Elige varios para cambiarlos a la vez">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg><span id="sel-mode-label">Seleccionar</span></button>
+    <button class="tbb tbb-dado" id="btn-que-veo" type="button" data-solo="anime" onclick="abrirQueVeo()" title="¿Qué veo esta noche?">
+      <span aria-hidden="true">🎲</span><span id="txt-que-veo">¿Qué veo?</span></button>
+  </div>
   <span class="count-label tb2-fija" id="count-label"></span>
 </div>
 
@@ -1635,6 +1685,7 @@ function aplicarTraducciones() {
     ['nav-import',    'Importar'],
     ['nav-stats',     'Estadísticas'],
     ['nav-novedades', 'Novedades'],
+    ['nav-noticias',  'Noticias'],
     ['nav-mobile',    'Móvil'],
     ['nav-config',    'Config'],
     ['nav-home',      'Inicio'],
@@ -3517,7 +3568,7 @@ window._soloFavs = false;
 function toggleFavsFilter() {
   window._soloFavs = !window._soloFavs;
   const btn = document.getElementById('btn-favs-filter');
-  if (btn) btn.style.background = window._soloFavs ? 'rgba(251,191,36,.2)' : '';
+  if (btn) { btn.classList.toggle('on', !!window._soloFavs); btn.setAttribute('aria-pressed', window._soloFavs ? 'true' : 'false'); }
   render();
   if (window._soloFavs) toast('⭐ ' + T('only_favs'));
 }
@@ -3763,9 +3814,9 @@ function _updateCompactBtn() {
   const groups = document.querySelectorAll('.fq-group');
   const hayAbiertas = Array.from(groups).some(g => !g.querySelector('.fq-grid.collapsed'));
   const label = document.getElementById('txt-compact');
-  if (label) label.textContent = hayAbiertas ? 'Compactar' : 'Expandir';
+  if (label) label.textContent = hayAbiertas ? 'Cerrar sagas' : 'Abrir sagas';
   const btn = document.getElementById('btn-compact');
-  if (btn) btn.style.background = !hayAbiertas ? 'rgba(124,58,237,.15)' : '';
+  if (btn) btn.hidden = !groups.length;
 }
 
 // ── Web Notifications ────────────────────────────────────────────────────────
@@ -3925,6 +3976,7 @@ async function checkNotificaciones() {
     const r = await fetch('/api/notif/check');
     if (!r.ok) return;
     const d = await r.json();
+    if (d.nativos) return;      // v2.18.12: ya avisa Windows (icono de la bandeja)
     let notif_log = {};
     try { notif_log = JSON.parse(localStorage.getItem('notif_log') || '{}'); } catch(_) {}
     (d.pendientes || []).forEach(p => {
@@ -4479,7 +4531,9 @@ async function cargarContinuar() {
     strip.classList.toggle('cont-rejilla', enRejilla);
     items.forEach(a => {
       const card = document.createElement('div');
-      card.style.cssText = (enRejilla ? 'min-width:0;' : 'flex:0 0 180px;') + 'background:var(--card);border:1px solid var(--border);border-radius:10px;padding:8px;display:flex;gap:8px;align-items:center;cursor:pointer;transition:border-color .15s';
+      // v2.18.12: min-width:0, si no un nombre largo (nowrap) estiraba la tarjeta a todo el ancho
+      card.title = a.nombre;
+      card.style.cssText = (enRejilla ? 'min-width:0;' : 'flex:0 0 230px;min-width:0;max-width:230px;') + 'background:var(--card);border:1px solid var(--border);border-radius:10px;padding:8px;display:flex;gap:8px;align-items:center;cursor:pointer;transition:border-color .15s';
       card.onmouseenter = () => card.style.borderColor = 'var(--accent)';
       card.onmouseleave = () => card.style.borderColor = 'var(--border)';
       card.onclick = () => abrirModal(encodeURIComponent(a.nombre));
@@ -5601,13 +5655,12 @@ function toggleView() {
   _tableView = !_tableView;
   const lista = document.getElementById('lista');
   const btn = document.getElementById('btn-view-toggle');
-  if (_tableView) {
-    lista.classList.add('table-view');
-    if (btn) btn.textContent = '▦';
-  } else {
-    lista.classList.remove('table-view');
-    if (btn) btn.textContent = '≡';
-  }
+  lista.classList.toggle('table-view', _tableView);
+  document.querySelectorAll('.tbv').forEach(b => {
+    const on = (b.dataset.v === 'tabla') === _tableView;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-checked', on ? 'true' : 'false');
+  });
 }
 
 
@@ -5639,8 +5692,7 @@ function toggleSelMode() {
   const isActive = body.classList.toggle('sel-mode');
   const btn = document.getElementById('btn-sel-mode');
   const label = document.getElementById('sel-mode-label');
-  if (btn) btn.style.background = isActive ? 'var(--grad-accent-soft)' : '';
-  if (btn) btn.style.borderColor = isActive ? 'var(--accent2)' : '';
+  if (btn) btn.classList.toggle('on', isActive);
   if (label) label.textContent = isActive ? 'Cancelar' : 'Seleccionar';
   const bar = document.getElementById('bulk-bar');
   if (!isActive) {
@@ -6245,7 +6297,7 @@ function _abrirPorHash() {
     abrir();
     return;
   }
-  const acciones = {copia: () => abrirCopia(), animeav1: () => abrirExtension(), extension: () => abrirExtension(),
+  const acciones = {avisos: () => window.MiraruAvisos && MiraruAvisos.abrir(), copia: () => abrirCopia(), animeav1: () => abrirExtension(), extension: () => abrirExtension(),
                     anilist: () => abrirAniList(), recorrido: () => window.miraruTour && window.miraruTour.empezar(true)};
   if (!acciones[h]) return;
   history.replaceState(null, '', location.pathname + location.search);

@@ -69,7 +69,8 @@ def generar_manifiesto(nombre: str, editor: str, editor_visible: str, version: s
   xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
   xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
   xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
-  IgnorableNamespaces="uap rescap">
+  xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
+  IgnorableNamespaces="uap rescap desktop">
   <Identity Name={quoteattr(nombre)} Publisher={quoteattr(editor)} Version="{version}" ProcessorArchitecture="x64" />
   <Properties>
     <DisplayName>{escape(NOMBRE_STORE)}</DisplayName>
@@ -92,6 +93,11 @@ def generar_manifiesto(nombre: str, editor: str, editor_visible: str, version: s
         Square44x44Logo="Assets\\Square44x44Logo.png">
         <uap:DefaultTile Wide310x150Logo="Assets\\Wide310x150Logo.png" />
       </uap:VisualElements>
+      <Extensions>
+        <desktop:Extension Category="windows.startupTask" Executable="AnimeTracker.exe" EntryPoint="Windows.FullTrustApplication">
+          <desktop:StartupTask TaskId="MiraruAlEncender" Enabled="false" DisplayName="Miraru" />
+        </desktop:Extension>
+      </Extensions>
     </Application>
   </Applications>
   <Capabilities>

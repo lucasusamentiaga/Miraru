@@ -36,6 +36,14 @@
 .mav-esc .t{flex:1;min-width:0}
 .mav-esc b{display:block;font-size:13px}
 .mav-esc small{display:block;color:var(--muted,#a49dc0);font-size:12px;line-height:1.4}
+.mav-win{margin:0 8px 10px;border-radius:12px;background:var(--card2,#110e1c);border:1px solid var(--border,#2b2542)}
+.mav-win .fila{display:flex;gap:10px;align-items:center;padding:11px 12px}
+.mav-win .fila + .fila{border-top:1px solid var(--border,#2b2542)}
+.mav-win .t{flex:1;min-width:0}
+.mav-win b{display:block;font-size:13px}
+.mav-win small{display:block;color:var(--muted,#a49dc0);font-size:12px;line-height:1.4}
+.mav-win .ir{flex:none;height:28px;padding:0 10px;border-radius:8px;border:1px solid var(--border,#2b2542);background:transparent;color:inherit;font:600 12px inherit;cursor:pointer}
+.mav-win .ir:hover{border-color:var(--accent,#7c3aed)}
 .mav-esc.mal{border-color:rgba(245,158,11,.45);background:rgba(245,158,11,.08)}
 .mav-sw{position:relative;width:40px;height:22px;flex:none;border-radius:99px;border:0;cursor:pointer;background:var(--border,#2b2542);transition:background .2s}
 .mav-sw::after{content:'';position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .2s cubic-bezier(.25,1,.5,1)}
@@ -150,8 +158,55 @@
     p.style.left = Math.round(Math.max(12, Math.min(r.left, innerWidth - ancho - 12))) + 'px';
   }
 
+  // v2.18.12: en Windows avisa Miraru desde el icono junto al reloj, aunque cierres el navegador.
+  let _sis = null;
+  async function cargarSistema() {
+    try { const r = await fetch('/api/sistema/segundo-plano'); _sis = r.ok ? await r.json() : null; } catch (e) { _sis = null; }
+    return _sis;
+  }
+  async function cambiarSistema(cambio) {
+    try {
+      const r = await fetch('/api/sistema/segundo-plano', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(cambio)});
+      if (r.ok) _sis = await r.json();
+    } catch (e) {}
+    return _sis;
+  }
+  function deWindows() { return !!(_sis && _sis.windows && _sis.bandeja); }
+
+  function bloqueWindows(cuerpo, p) {
+    const caja = el('div', 'mav-win');
+    const f1 = el('div', 'fila'), t1 = el('div', 't');
+    const on = !!_sis.avisos_windows;
+    t1.append(el('b', '', on ? 'Avisos de Windows: activados' : 'Avisos de Windows: desactivados'),
+              el('small', '', on ? 'Te llegan aunque cierres el navegador: Miraru sigue funcionando junto al reloj.'
+                                 : 'Actívalos para enterarte de cada episodio aunque no tengas Miraru abierto.'));
+    const sw = el('button', 'mav-sw'); sw.type = 'button';
+    sw.setAttribute('role', 'switch'); sw.setAttribute('aria-checked', String(on)); sw.setAttribute('aria-label', tr('Avisos de Windows'));
+    sw.onclick = async () => { sw.disabled = true; await cambiarSistema({avisos_windows: !on}); pintar(cuerpo, p); };
+    f1.append(t1, sw);
+    const f2 = el('div', 'fila'), t2 = el('div', 't');
+    t2.append(el('b', '', 'Abrir Miraru al encender el PC'),
+              el('small', '', 'Se abre en segundo plano, sin ventanas: solo para avisarte.'));
+    f2.append(t2);
+    if (_sis.arranque === null || _sis.arranque === undefined) {
+      // Versión de la Store: el interruptor lo tiene Windows («Aplicaciones de arranque»).
+      const ir = el('button', 'ir', 'Activar en Windows ›'); ir.type = 'button';
+      ir.onclick = async () => { await cambiarSistema({arranque: true}); if (window.toast) window.toast(tr('Enciende «Miraru» en la lista que se ha abierto'), 'ok'); };
+      f2.append(ir);
+    } else {
+      const sw2 = el('button', 'mav-sw'); sw2.type = 'button';
+      sw2.setAttribute('role', 'switch'); sw2.setAttribute('aria-checked', String(!!_sis.arranque));
+      sw2.setAttribute('aria-label', tr('Abrir Miraru al encender el PC'));
+      sw2.onclick = async () => { sw2.disabled = true; await cambiarSistema({arranque: !_sis.arranque}); pintar(cuerpo, p); };
+      f2.append(sw2);
+    }
+    caja.append(f1, f2);
+    return caja;
+  }
+
   async function abrir() {
     if (document.getElementById('mav')) { cerrar(); return; }
+    if (!_sis) await cargarSistema();
     css();
     const p = el('div', 'mav');
     p.id = 'mav';
@@ -182,7 +237,7 @@
   function pintar(cuerpo, p, d) {
     d = d || _datos || {pendientes: [], proximos: [], vigilados: []};
     cuerpo.innerHTML = '';
-    cuerpo.append(bloqueEscritorio(cuerpo, p));
+    cuerpo.append(deWindows() ? bloqueWindows(cuerpo, p) : bloqueEscritorio(cuerpo, p));
 
     // Ya puedes ver
     const pend = d.pendientes || [];
@@ -278,7 +333,16 @@
     // Pie
     p.querySelector('.mav-pie')?.remove();
     const pie = el('div', 'mav-pie');
-    if (escritorio() === 'on') {
+    if (deWindows() && _sis.avisos_windows) {
+      const pr = el('button', 'mav-btn', 'Probar un aviso'); pr.type = 'button';
+      pr.onclick = async () => {
+        pr.disabled = true;
+        try { const r = await fetch('/api/sistema/aviso-prueba', {method: 'POST'}); const d = await r.json();
+              if (window.toast) window.toast(d.ok ? tr('Mira la esquina de la pantalla') : tr('Windows no dejó enseñar el aviso'), d.ok ? 'ok' : 'err'); } catch (e) {}
+        pr.disabled = false;
+      };
+      pie.append(pr);
+    } else if (escritorio() === 'on') {
       const pr = el('button', 'mav-btn', 'Probar un aviso'); pr.type = 'button';
       pr.onclick = () => window.probarAvisoEscritorio && window.probarAvisoEscritorio();
       pie.append(pr);

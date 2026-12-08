@@ -1,0 +1,41 @@
+"""v2.18.12: Miraru en la bandeja, abrir al encender el PC y avisos de Windows."""
+import sys
+
+import bandeja
+import build_msix
+
+
+def test_fuera_de_windows_no_hace_nada():
+    if sys.platform != "win32":
+        assert bandeja.activa() is False
+        assert bandeja.avisar("a", "b") is False
+        assert bandeja.arranque_activo() is False and bandeja.poner_arranque(True) is False
+
+
+def test_orden_de_arranque_va_en_segundo_plano():
+    assert bandeja.orden_arranque().endswith(bandeja.ARG_FONDO)
+
+
+def test_arrancado_con_windows_por_argumento(monkeypatch):
+    monkeypatch.setattr(sys, "argv", ["x", "--segundo-plano"])
+    assert bandeja.arrancado_con_windows()
+    monkeypatch.setattr(sys, "argv", ["x"])
+    assert not bandeja.arrancado_con_windows()
+
+
+def test_paquete_declara_la_tarea_de_arranque_apagada():
+    xml = build_msix.generar_manifiesto("123Lucas.Miraru", "CN=ABC-123", "Lucas", "2.18.12.0")
+    assert 'Category="windows.startupTask"' in xml and 'Enabled="false"' in xml
+    assert 'IgnorableNamespaces="uap rescap desktop"' in xml
+
+
+def test_endpoint_segundo_plano(db):
+    from fastapi.testclient import TestClient
+
+    import main
+    c = TestClient(main.app)
+    e = c.get("/api/sistema/segundo-plano").json()
+    assert e["avisos_windows"] is True and "arranque" in e
+    e = c.post("/api/sistema/segundo-plano", json={"avisos_windows": False}).json()
+    assert e["avisos_windows"] is False
+    assert c.get("/api/notif/check").json()["nativos"] is False

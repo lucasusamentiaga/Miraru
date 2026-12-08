@@ -117,37 +117,98 @@ def _vive(pid: int) -> bool:
         return True
 
 
+PASOS = {
+    "es": ["Abriendo Miraru…", "Preparando tu lista…", "Comprobando episodios nuevos…", "Casi listo…"],
+    "en": ["Opening Miraru…", "Getting your list ready…", "Checking for new episodes…", "Almost there…"],
+    "fr": ["Ouverture de Miraru…", "Préparation de ta liste…", "Recherche de nouveaux épisodes…", "Presque prêt…"],
+    "de": ["Miraru wird geöffnet…", "Deine Liste wird vorbereitet…", "Neue Folgen werden geprüft…", "Gleich fertig…"],
+}
+
+
+def _esquinas_redondas(root) -> None:
+    """Windows 11: esquinas redondeadas y sombra del sistema en la ventana sin marco."""
+    try:
+        import ctypes
+        hwnd = ctypes.windll.user32.GetParent(root.winfo_id()) or root.winfo_id()
+        pref = ctypes.c_int(2)                                  # DWMWCP_ROUND
+        ctypes.windll.dwmapi.DwmSetWindowAttribute(hwnd, 33, ctypes.byref(pref), ctypes.sizeof(pref))
+    except Exception:  # noqa: BLE001
+        pass
+
+
 def splash_proceso(logo: str = "", maximo: float = 45.0, padre: int = 0) -> None:
     """Lo que se ejecuta en el proceso de la pantalla de arranque (hilo principal).
     Se cierra sola si Miraru (el proceso `padre`) ya no está: con el Python de
-    un venv, «terminar» el proceso que se lanzó no siempre cierra el que pinta."""
+    un venv, «terminar» el proceso que se lanzó no siempre cierra el que pinta.
+
+    v2.18.12: rediseño. Logo grande, nombre, una frase que avanza con lo que
+    está haciendo y una barra que se mueve (antes, una tira de 300×108 con
+    «Abriendo Miraru…» quieto: parecía colgado si tardaba)."""
     try:
+        import time
         import tkinter as tk
         root = tk.Tk()
         root.overrideredirect(True)
         root.attributes("-topmost", True)
-        fondo, texto, gris = "#0a0812", "#edecf4", "#a49dc0"
+        try:
+            root.attributes("-alpha", 0.0)
+        except Exception:  # noqa: BLE001
+            pass
+        fondo, borde, texto, gris, acento, pista = "#0d0a17", "#2c2445", "#f1effa", "#a7a0c4", "#8b5cf6", "#1f1933"
         root.configure(bg=fondo)
-        ancho, alto = 300, 108
+        ancho, alto = 380, 232
         x = (root.winfo_screenwidth() - ancho) // 2
-        y = (root.winfo_screenheight() - alto) // 2
+        y = (root.winfo_screenheight() - alto) // 2 - 40
         root.geometry(f"{ancho}x{alto}+{x}+{y}")
-        marco = tk.Frame(root, bg=fondo, highlightbackground="#3a3258", highlightthickness=1)
-        marco.pack(fill="both", expand=True)
+        lienzo = tk.Canvas(root, width=ancho, height=alto, bg=fondo, highlightthickness=1,
+                           highlightbackground=borde, bd=0)
+        lienzo.pack(fill="both", expand=True)
+        # Un halo muy suave detrás del logo (círculos concéntricos, sin imágenes).
+        cx, cy = ancho // 2, 78
+        for r, c in ((70, "#110d1e"), (54, "#151027"), (40, "#1a1331")):
+            lienzo.create_oval(cx - r, cy - r, cx + r, cy + r, fill=c, outline="")
         img = None
         if logo and Path(logo).is_file():
             try:
-                img = tk.PhotoImage(file=logo)
-                if img.width() > 64:                    # se espera el icono de 48 px
-                    paso = img.width() // 48
+                grande = Path(logo).with_name("128.png")
+                img = tk.PhotoImage(file=str(grande if grande.is_file() else logo))
+                if img.width() > 80:
+                    paso = max(1, img.width() // 64)
                     img = img.subsample(paso, paso)
-                tk.Label(marco, image=img, bg=fondo).pack(side="left", padx=(18, 12))
+                lienzo.create_image(cx, cy, image=img)
             except Exception:  # noqa: BLE001
                 img = None
-        caja = tk.Frame(marco, bg=fondo)
-        caja.pack(side="left", fill="y", expand=True, anchor="w")
-        tk.Label(caja, text="Miraru", fg=texto, bg=fondo, font=("Segoe UI Semibold", 14)).pack(anchor="w", pady=(28, 0))
-        tk.Label(caja, text=TEXTOS[idioma_sistema()], fg=gris, bg=fondo, font=("Segoe UI", 10)).pack(anchor="w")
+        lienzo.create_text(cx, 142, text="Miraru", fill=texto, font=("Segoe UI Semibold", 17))
+        idioma = idioma_sistema()
+        pasos = PASOS.get(idioma, PASOS["es"])
+        estado = lienzo.create_text(cx, 168, text=pasos[0], fill=gris, font=("Segoe UI", 10))
+        # Barra: una pista y un tramo que la recorre (indeterminada).
+        bx0, bx1, by = 110, ancho - 110, 198
+        lienzo.create_line(bx0, by, bx1, by, fill=pista, width=4, capstyle="round")
+        tramo = lienzo.create_line(bx0, by, bx0 + 50, by, fill=acento, width=4, capstyle="round")
+        root.update_idletasks()
+        _esquinas_redondas(root)
+        inicio = time.monotonic()
+
+        def animar():
+            t = time.monotonic() - inicio
+            # Aparece en 0,2 s
+            try:
+                root.attributes("-alpha", min(1.0, t / 0.2))
+            except Exception:  # noqa: BLE001
+                pass
+            # El tramo va y viene con aceleración suave (seno), 1,4 s por pasada
+            import math
+            fase = (math.sin(t * math.pi / 1.4 - math.pi / 2) + 1) / 2
+            largo = 70
+            xa = bx0 + fase * (bx1 - bx0 - largo)
+            lienzo.coords(tramo, xa, by, xa + largo, by)
+            # La frase avanza: 0-2 s, 2-6 s, 6-12 s, después «Casi listo…»
+            i = 0 if t < 2 else 1 if t < 6 else 2 if t < 12 else 3
+            if lienzo.itemcget(estado, "text") != pasos[i]:
+                lienzo.itemconfigure(estado, text=pasos[i])
+            root.after(16, animar)
+        root.after(0, animar)
         root.after(int(maximo * 1000), root.destroy)
 
         puerto = int(os.environ.get("MIRARU_PUERTO") or 0)
@@ -195,7 +256,8 @@ def decidir(msg: int, wparam: int) -> str:
 
 
 def bucle_de_mensajes(sigue_vivo: Callable[[], bool], al_cerrar: Callable[[str], None],
-                      log: Callable[[str], None] = lambda s: None) -> bool:
+                      log: Callable[[str], None] = lambda s: None,
+                      abrir: Optional[Callable[[str], None]] = None) -> bool:
     """Ventana oculta + bucle de mensajes en el hilo actual. Vuelve cuando el
     servidor deja de estar vivo. False si no se pudo (fuera de Windows, o error):
     entonces quien llama sigue con su bucle de siempre."""
@@ -218,6 +280,12 @@ def bucle_de_mensajes(sigue_vivo: Callable[[], bool], al_cerrar: Callable[[str],
                         ("lpszMenuName", wintypes.LPCWSTR), ("lpszClassName", wintypes.LPCWSTR)]
 
         def wndproc(hwnd, msg, wparam, lparam):
+            try:   # v2.18.12: el icono de la bandeja (bandeja.py)
+                import bandeja
+                if bandeja.manejar(msg, wparam, lparam):
+                    return 0
+            except Exception:  # noqa: BLE001
+                pass
             accion = decidir(msg, wparam)
             if accion == "si":
                 log("Windows pregunta si Miraru puede cerrarse (apagar, reiniciar o actualizar): sí")
@@ -228,6 +296,7 @@ def bucle_de_mensajes(sigue_vivo: Callable[[], bool], al_cerrar: Callable[[str],
                 try:
                     al_cerrar(motivo)
                 finally:
+                    _quitar_bandeja()
                     os._exit(0)
             if msg == WM_TIMER and not sigue_vivo():
                 user32.PostQuitMessage(0)
@@ -249,10 +318,24 @@ def bucle_de_mensajes(sigue_vivo: Callable[[], bool], al_cerrar: Callable[[str],
         global _HWND
         _HWND = int(hwnd)                    # v2.18: la Store la necesita para su ventana de compra
         user32.SetTimer(hwnd, 1, 1000, None)
+        if abrir is not None:
+            try:
+                import bandeja
+
+                def _salir():
+                    log("Salir de Miraru (bandeja)")
+                    try:
+                        al_cerrar("salir desde la bandeja")
+                    finally:
+                        os._exit(0)
+                bandeja.instalar(int(hwnd), abrir, _salir, log=log)
+            except Exception as e:  # noqa: BLE001
+                log(f"Bandeja: {e}")
         msg = wintypes.MSG()
         while user32.GetMessageW(ctypes.byref(msg), None, 0, 0) > 0:
             user32.TranslateMessage(ctypes.byref(msg))
             user32.DispatchMessageW(ctypes.byref(msg))
+        _quitar_bandeja()
         user32.DestroyWindow(hwnd)
         return True
     except Exception as e:  # noqa: BLE001
@@ -261,6 +344,14 @@ def bucle_de_mensajes(sigue_vivo: Callable[[], bool], al_cerrar: Callable[[str],
 
 
 _HWND = 0
+
+
+def _quitar_bandeja() -> None:
+    try:
+        import bandeja
+        bandeja.quitar()
+    except Exception:  # noqa: BLE001
+        pass
 
 
 def hwnd_principal() -> int:

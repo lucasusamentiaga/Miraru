@@ -62,3 +62,36 @@ def test_importar_netflix_reparte(db, monkeypatch):
                                   {"titulo": "Arcane: Temporada 1: Uno"}, {"titulo": "El Irlandés"}], pausa=0)
     assert r["anime"] == ["Frieren"] and r["series"] == ["Arcane"] and r["peliculas"] == ["El Irlandés"]
     assert db.obtener_anime("Frieren")["episodios_vistos"] == 2
+
+
+def test_pagina_nueva_de_netflix_y_fechas():
+    """v2.18.12: «Serie: "Episodio"» (página /settings/viewed) y fechas d/m/aa."""
+    import lectura
+    assert lectura.partir_titulo('Fool Night: "Loto"') == {"serie": "Fool Night", "temporada": 1, "episodio": "Loto"}
+    assert lectura.partir_titulo("Black Mirror: Bandersnatch")["episodio"] is None      # peli
+    assert lectura.fecha_iso("3/12/26") == "2026-12-03"
+    assert lectura.fecha_iso("12/31/26") == "2026-12-31"
+    g = lectura.agrupar([{"titulo": 'X: "a"', "fecha": "3/12/26"}, {"titulo": 'X: "b"', "fecha": "22/11/26"}])
+    assert g["X"]["fecha"] == "2026-12-03"
+
+
+def test_importar_netflix_desde_la_app_y_no_desde_otra_web(db):
+    from fastapi.testclient import TestClient
+
+    import main
+    c = TestClient(main.app)
+    assert c.post("/api/importar/netflix", json={"entradas": []}).status_code == 403
+    r = c.post("/api/importar/netflix", json={"entradas": []}, headers={"X-Miraru-App": "1"})
+    assert r.status_code == 200 and r.json()["trabajo"]
+
+
+def test_deshacer_capitulo_de_manga(db):
+    import lectura
+    post = lambda q, v, timeout=15: {"Page": {"media": [_media_manga(1, "One Piece")]}}  # noqa: E731
+    r = lectura.registrar_capitulo("One Piece", 10, post=post)
+    assert r["accion"] == "añadido" and r["anterior"] == 0
+    r2 = lectura.registrar_capitulo("One Piece", 12, post=post)
+    assert r2["anterior"] == 10
+    assert lectura.deshacer_capitulo("One Piece", 11, 10, "actualizado")["ok"] is False   # ya siguió
+    assert lectura.deshacer_capitulo("One Piece", 12, 10, "actualizado")["capitulo"] == 10
+    assert lectura.deshacer_capitulo("One Piece", 10, 0, "añadido")["accion"] == "quitado"

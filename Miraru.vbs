@@ -203,16 +203,23 @@ codigo = shell.Run(py & " """ & carpeta & "\launcher.py""", 0, True)
 
 If codigo <> 0 Then
     ' Leer anime_tracker.log (donde launcher.py escribe sus errores)
-    Dim logInterno
+    Dim logInterno, textoLog
     logInterno = carpeta & "\anime_tracker.log"
     detalle = ""
+    textoLog = ""
     If fso.FileExists(logInterno) Then
         On Error Resume Next
-        detalle = vbCrLf & vbCrLf & "Detalle:" & vbCrLf & UltimasLineas(LeerUtf8(logInterno), 18)
+        textoLog = LeerUtf8(logInterno)
+        detalle = vbCrLf & vbCrLf & "Detalle:" & vbCrLf & UltimasLineas(textoLog, 18)
         On Error GoTo 0
     End If
-    MsgBox "Miraru no pudo arrancar (codigo " & codigo & ")." & detalle, _
-           vbExclamation, "Miraru"
+    ' v2.18.12: si llego a estar listo y no hay ningun fallo apuntado, no es un
+    ' error de arranque: alguien lo cerro (Administrador de tareas, una
+    ' actualizacion, apagar el PC). Antes salia «no pudo arrancar» igualmente.
+    If InStr(textoLog, "Servidor listo") = 0 Or InStr(textoLog, "CRASH") > 0 Then
+        MsgBox "Miraru no pudo arrancar (codigo " & codigo & ")." & detalle, _
+               vbExclamation, "Miraru"
+    End If
 End If
 
 

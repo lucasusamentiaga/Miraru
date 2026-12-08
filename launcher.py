@@ -300,6 +300,10 @@ def _info(msg: str):
         log(msg)
 
 
+class _SinPantalla(Exception):
+    """Arranque en segundo plano: sin «Abriendo Miraru…»."""
+
+
 def _ruta_pedida() -> str:
     """v2.18.10: `--abrir /app#anime=…` (la lista «Continuar viendo» de Windows).
     Solo rutas de Miraru (empiezan por «/»), nunca otra web."""
@@ -311,13 +315,25 @@ def _ruta_pedida() -> str:
     return ""
 
 
-def _abrir_navegador():
+def _en_segundo_plano() -> bool:
+    """v2.18.12: abierto solo al encender el PC → ni navegador ni pantalla de arranque."""
+    try:
+        import bandeja
+        return bandeja.arrancado_con_windows()
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def _abrir_navegador(ruta: str | None = None):
     """Abre Miraru en el navegador, salvo con MIRARU_NO_BROWSER=1 (pruebas del
     .exe, o arrancarlo en segundo plano solo para los avisos Web Push)."""
     if os.environ.get("MIRARU_NO_BROWSER") == "1":
         log("MIRARU_NO_BROWSER=1 — no se abre el navegador")
         return
-    url = f"http://{CONNECT_HOST}:{PORT}" + _ruta_pedida()
+    ruta = _ruta_pedida() if ruta is None else ruta
+    if ruta and (not ruta.startswith("/") or ruta.startswith("//")):
+        ruta = ""
+    url = f"http://{CONNECT_HOST}:{PORT}" + ruta
     # v2.17.7: en el navegador que elegiste (Más → Navegador); si no, el predeterminado.
     try:
         import navegadores
@@ -446,7 +462,11 @@ def main():
     log(f"sys.path   = {sys.path[:4]}")
 
     # Si ya hay instancia corriendo, abrir navegador y salir
+    segundo_plano = _en_segundo_plano()
     if puerto_en_uso(PORT):
+        if segundo_plano:
+            log("Ya estaba abierto y se pidió segundo plano: nada que hacer")
+            return
         log("Puerto en uso — abriendo navegador")
         _abrir_navegador()
         return
@@ -465,8 +485,13 @@ def main():
     listo = threading.Event()
     try:
         import ventana_windows
+        if segundo_plano:
+            log("Abierto al encender el PC: en segundo plano (icono junto al reloj)")
+            raise _SinPantalla
         ventana_windows.pantalla_de_arranque(
             listo, FROZEN_DIR / "static" / "extension-animeav1" / "iconos" / "48.png", log=log)
+    except _SinPantalla:
+        pass
     except Exception as e:  # noqa: BLE001
         ventana_windows = None
         log(f"ventana_windows: {e}")
@@ -512,7 +537,9 @@ def main():
         )
         sys.exit(1)
 
-    if not _ruta_pedida() and _pestana_ya_abierta():
+    if segundo_plano:
+        log("Servidor listo — en segundo plano, sin abrir el navegador")
+    elif not _ruta_pedida() and _pestana_ya_abierta():
         log("Servidor listo — ya había una pestaña de Miraru abierta y se ha reconectado")
     else:
         log("Servidor listo — abriendo navegador")
@@ -531,7 +558,8 @@ def main():
         except Exception:  # noqa: BLE001
             pass
     try:
-        if ventana_windows and ventana_windows.bucle_de_mensajes(hilo.is_alive, _al_cerrar, log=log):
+        if ventana_windows and ventana_windows.bucle_de_mensajes(hilo.is_alive, _al_cerrar, log=log,
+                                                                 abrir=_abrir_navegador):
             return
     except Exception as e:  # noqa: BLE001
         log(f"bucle de mensajes: {e}")

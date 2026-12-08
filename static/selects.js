@@ -18,11 +18,12 @@
 
   // Icono para las opciones que lo pierden al traducirse (el texto lo pone T()).
   var ICONOS = {
-    'f-sort': {date: '🕐', name: '🔤', score: '⭐', progress: '📊', inicio: '📅', fin: '🏁', favs: '💛'},
-    'f-estado': {'': '📋'},
+    // v2.18.12: la barra de filtros va sin emojis en lo cerrado (la etiqueta «Orden» ya lo dice)
+    'f-sort': {},
+    'f-estado': {},
     'f-tipo': {'': '🗂️'},
     'f-fuente': {'': '🌐'},
-    'f-lista': {'': '📂'}
+    'f-lista': {}
   };
   function icono(sel, o) {
     var m = ICONOS[sel.id];

@@ -36,13 +36,20 @@ def entradas(animes: list[dict], ultimos: dict[str, str], maximo: int = MAXIMO) 
         nombre = a.get("nombre") or ""
         if nombre not in ultimos:
             continue
-        vistos = int(a.get("episodios_vistos") or 0)
-        total = int(a.get("capitulos") or 0)
+        vistos = _num(a.get("episodios_vistos"))
+        total = _num(a.get("capitulos"))       # puede ser «9+» o «?» (en emisión)
         if total and vistos >= total:
             continue
         out.append({"nombre": nombre, "siguiente": vistos + 1, "_f": ultimos[nombre]})
     out.sort(key=lambda x: x["_f"], reverse=True)
     return [{"nombre": x["nombre"], "siguiente": x["siguiente"]} for x in out[:maximo]]
+
+
+def _num(x) -> int:
+    """«12» → 12, «9+» → 9, «?» / None → 0."""
+    import re
+    m = re.match(r"\s*(\d+)", str(x if x is not None else ""))
+    return int(m.group(1)) if m else 0
 
 
 def ruta(nombre: str) -> str:

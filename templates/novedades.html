@@ -32,6 +32,8 @@ header h1{
 .back{background:var(--card);border:1px solid var(--border);border-radius:8px;color:var(--muted);
       padding:6px 14px;font-size:13px;text-decoration:none;display:inline-block}
 
+.plat-bar[hidden]{display:none}
+.plat-salto{text-decoration:none}
 .plat-bar{display:flex;gap:8px;padding:14px 20px;overflow-x:auto;border-bottom:1px solid var(--border);
           background:var(--card);scrollbar-width:none}
 .plat-bar::-webkit-scrollbar{display:none}
@@ -126,7 +128,7 @@ main{max-width:1100px;margin:0 auto;padding:20px}
 <!-- Sistema visual unificado (theme.css) -->
 <link rel="stylesheet" href="/static/theme.css">
 <script src="/static/customize.js"></script>
-<script src="/static/tour.js?v=2.18.11" defer></script>
+<script src="/static/tour.js?v=2.18.12" defer></script>
 <script src="/static/i18n-dom.js" defer></script>
 </head>
 <body>
@@ -146,8 +148,7 @@ main{max-width:1100px;margin:0 auto;padding:20px}
   <button class="plat-btn"        data-p="amazon"      onclick="cargar('amazon',this)">🔵 Amazon</button>
   <button class="plat-btn"        data-p="disney"      onclick="cargar('disney',this)">🔵 Disney+</button>
   <span style="flex:1"></span>
-  <button class="plat-btn" id="btn-noticias" onclick="cargarNoticias(this)"
-          title="Noticias de Kudasai, Crunchyroll y Anime News Network">📰 Noticias</button>
+  <a class="plat-btn plat-salto" href="/noticias">📰 Noticias →</a>
 </div>
 
 <main>
@@ -296,6 +297,15 @@ async function init() {
     GENEROS = langD.generos || {};          // v2.18.5: géneros traducidos
     LISTA_LOCAL = new Set((animesD.animes||[]).map(a => a.nombre.toLowerCase()));
   } catch(_) {}
+  // v2.18.12: /noticias es esta misma página, solo con las noticias.
+  if (location.pathname === '/noticias') {
+    document.querySelector('header h1').textContent = '📰 ' + ((window.miraruTraducir && miraruTraducir('Noticias')) || 'Noticias');
+    document.title = 'Noticias · Miraru';
+    const barra = document.querySelector('.plat-bar');
+    if (barra) barra.hidden = true;
+    cargarNoticias(null);
+    return;
+  }
   // Por [data-p="all"] y no por '.plat-btn': querySelector devuelve el primero
   // con esa clase, así que reordenar la barra rompería el botón que se marca.
   cargar('all', document.querySelector('.plat-btn[data-p="all"]'));

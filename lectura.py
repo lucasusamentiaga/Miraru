@@ -102,7 +102,7 @@ def registrar_capitulo(titulo: str, capitulo: float, post: Callable = al._post) 
         if not ok:
             return {"ok": False, "accion": "nada", "motivo": msg}
         db.log_episode(datos["nombre"], cap)
-        return {"ok": True, "accion": "añadido", "nombre": datos["nombre"], "capitulo": cap,
+        return {"ok": True, "accion": "añadido", "nombre": datos["nombre"], "capitulo": cap, "anterior": 0,
                 "episodios_vistos": cap, "imagen": datos.get("imagen") or ""}
     nombre = local["nombre"]
     actual = int(local.get("episodios_vistos") or 0)
@@ -117,8 +117,27 @@ def registrar_capitulo(titulo: str, capitulo: float, post: Callable = al._post) 
         cambios["estado_usuario"] = "completado"
     db.actualizar_anime(nombre, cambios)
     db.log_episode(nombre, cap)
-    return {"ok": True, "accion": "actualizado", "nombre": nombre, "capitulo": cap,
-            "episodios_vistos": cap, "imagen": local.get("imagen") or ""}
+    return {"ok": True, "accion": "actualizado", "nombre": nombre, "capitulo": cap, "anterior": actual,
+            "estado_anterior": local.get("estado_usuario") or "", "episodios_vistos": cap,
+            "imagen": local.get("imagen") or ""}
+
+
+def deshacer_capitulo(nombre: str, capitulo: int, anterior: int, accion: str) -> dict:
+    """«Deshacer» del aviso en la web de manga. Solo si sigue en ese capítulo
+    (si has seguido leyendo, no se toca nada)."""
+    local = db.obtener_anime(nombre)
+    if local is None or local.get("tipo") != "manga":
+        return {"ok": False, "motivo": "no está en tu manga"}
+    if int(local.get("episodios_vistos") or 0) != int(capitulo):
+        return {"ok": False, "motivo": "ya has seguido leyendo"}
+    if accion == "añadido":
+        db.eliminar_anime(nombre)
+        return {"ok": True, "accion": "quitado"}
+    cambios = {"episodios_vistos": max(0, int(anterior))}
+    if local.get("estado_usuario") == "completado":
+        cambios["estado_usuario"] = "viendo"
+    db.actualizar_anime(nombre, cambios)
+    return {"ok": True, "accion": "deshecho", "capitulo": cambios["episodios_vistos"]}
 
 
 # ── 2. Series y películas (no anime) ─────────────────────────────────────────
@@ -213,8 +232,27 @@ def partir_titulo(t: str) -> dict:
             return {"serie": partes[0], "temporada": int(m.group(1)) if m else 1, "episodio": ": ".join(partes[2:])}
         return {"serie": partes[0], "temporada": 1, "episodio": ": ".join(partes[1:])}
     if len(partes) == 2 and partes[1]:
-        return {"serie": partes[0], "temporada": 1, "episodio": partes[1]}
+        # Página nueva de Netflix (2026): «Serie: "Episodio"», con comillas. Sin
+        # comillas, «Black Mirror: Bandersnatch» es una peli, no un episodio.
+        ep = partes[1]
+        if len(ep) >= 2 and ep[0] in "\"“«'" and ep[-1] in "\"”»'":
+            return {"serie": partes[0], "temporada": 1, "episodio": ep.strip("\"“”«»' ")}
+        return {"serie": (t or "").strip(), "temporada": None, "episodio": None}
     return {"serie": (t or "").strip(), "temporada": None, "episodio": None}
+
+
+def fecha_iso(f: str) -> str:
+    """«3/12/26» → «2026-12-03» (día primero salvo que no pueda ser: «12/31/26»)."""
+    m = re.match(r"\s*(\d{1,4})[/.-](\d{1,2})[/.-](\d{1,4})", str(f or ""))
+    if not m:
+        return str(f or "")
+    a, b, c = (int(x) for x in m.groups())
+    if a > 31:                       # ya viene como 2026-12-03
+        return f"{a:04d}-{b:02d}-{c:02d}"
+    d, mes = (b, a) if b > 12 else (a, b)
+    if c < 100:
+        c += 2000
+    return f"{c:04d}-{mes:02d}-{d:02d}"
 
 
 def agrupar(entradas: list[dict]) -> OrderedDict[str, dict]:
@@ -228,7 +266,7 @@ def agrupar(entradas: list[dict]) -> OrderedDict[str, dict]:
         if p["episodio"]:
             s["pelicula"] = False
             s["temporadas"].setdefault(p["temporada"] or 1, set()).add(p["episodio"].casefold())
-        f = str(e.get("fecha") or "")
+        f = fecha_iso(str(e.get("fecha") or ""))
         if f > s["fecha"]:
             s["fecha"] = f
     return g

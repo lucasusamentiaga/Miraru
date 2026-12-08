@@ -13,9 +13,16 @@ from __future__ import annotations
 # pasos (opcional): frases cortas → «Cómo empezar», numeradas.
 NOVEDADES: list[dict] = [
     {
-        "version": "2.18.11",
+        "version": "2.18.12",
         "titulo": "Manga, Netflix y Plus gratis 7 días",
         "puntos": [
+            {"icono": "🔔", "titulo": "Avisos aunque cierres el navegador",
+             "texto": "Miraru se queda junto al reloj y te avisa con los avisos de Windows de cada episodio nuevo. Y si quieres, se abre solo al encender el PC.",
+             "donde": ["Avisos"]},
+            {"icono": "📰", "titulo": "Noticias, con su propia pestaña",
+             "texto": "Las noticias de anime ya no están escondidas dentro de Novedades: tienen su pestaña arriba."},
+            {"icono": "🧭", "titulo": "Una barra de filtros más clara",
+             "texto": "Qué ves (estado, lista, favoritos), en qué orden y cómo lo ves (portadas o tabla), cada cosa en su sitio."},
             {"icono": "▶️", "titulo": "Continuar viendo desde Windows",
              "texto": "Clic derecho en el icono de Miraru (barra de tareas o Inicio): salen los animes que estás viendo con el episodio que toca. Pulsa uno y se abre su ficha."},
             {"icono": "⭐", "titulo": "Prueba Plus gratis 7 días",
