@@ -13,7 +13,7 @@ from __future__ import annotations
 # pasos (opcional): frases cortas → «Cómo empezar», numeradas.
 NOVEDADES: list[dict] = [
     {
-        "version": "2.18.14",
+        "version": "2.18.15",
         "titulo": "Tu semana y lo que tienes a medias",
         "puntos": [
             {"icono": "🎬", "titulo": "Netflix, con un solo botón",

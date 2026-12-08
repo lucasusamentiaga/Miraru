@@ -92,6 +92,15 @@ def test_importar_netflix_desde_la_app_y_no_desde_otra_web(db):
     assert c.post("/api/importar/netflix", json={"entradas": []}).status_code == 403
     r = c.post("/api/importar/netflix", json={"entradas": []}, headers={"X-Miraru-App": "1"})
     assert r.status_code == 200 and r.json()["trabajo"]
+    # Con filas (Pydantic 1 no tiene model_dump: daba 500)
+    import trabajos
+    monkey = trabajos.lanzar
+    trabajos.lanzar = lambda tipo, fn: "x"
+    try:
+        r = c.post("/api/importar/netflix", json={"entradas": [{"titulo": "Shrek", "fecha": "1/2/26"}]}, headers={"X-Miraru-App": "1"})
+        assert r.status_code == 200
+    finally:
+        trabajos.lanzar = monkey
 
 
 def test_deshacer_capitulo_de_manga(db):

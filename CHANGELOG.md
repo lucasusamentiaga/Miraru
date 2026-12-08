@@ -1,5 +1,10 @@
 # Changelog
 
+## v2.18.15 — Arreglo del import de Netflix
+
+- **Importar Netflix daba error 500** con filas: `model_dump()` no existe en Pydantic 1 (el que lleva el .exe
+  por Smart App Control). Ahora `.dict()` si hace falta; test con filas.
+
 ## v2.18.14 — Netflix entero con un botón
 
 - **Extensión 1.14.0**: el historial se lee del archivo de «Descargar todo» (`capturarCsvNetflix` con

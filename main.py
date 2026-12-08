@@ -5506,7 +5506,7 @@ async def importar_netflix(req: NetflixImportRequest, request: Request):
     import lectura
     if len(req.entradas) > 20000:
         raise HTTPException(413, "Demasiadas filas")
-    entradas = [e.model_dump() for e in req.entradas]
+    entradas = [e.model_dump() if hasattr(e, "model_dump") else e.dict() for e in req.entradas]   # Pydantic 1 en el .exe
 
     def trabajo(progreso):
         grupos = len(lectura.agrupar(entradas))
