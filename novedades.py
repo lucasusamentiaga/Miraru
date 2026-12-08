@@ -13,9 +13,13 @@ from __future__ import annotations
 # pasos (opcional): frases cortas → «Cómo empezar», numeradas.
 NOVEDADES: list[dict] = [
     {
-        "version": "2.18.16",
+        "version": "2.18.17",
         "titulo": "Logo nuevo y un menú junto al reloj más útil",
         "puntos": [
+            {"icono": "✅", "titulo": "Marca el episodio desde el aviso",
+             "texto": "Al pulsar el aviso de un episodio nuevo, Miraru te pregunta si ya lo has visto y lo marca con un clic."},
+            {"icono": "✨", "titulo": "Tu año en anime, en diciembre",
+             "texto": "Del 10 de diciembre al 10 de enero, tu resumen del año sale arriba de tu lista, a un clic."},
             {"icono": "👁️", "titulo": "Logo nuevo",
              "texto": "Miraru viene de «mirar»: ahora su logo es un ojo con el play en el centro. Se reconoce mejor en la barra de tareas."},
             {"icono": "🖱️", "titulo": "Clic derecho en el icono del reloj",

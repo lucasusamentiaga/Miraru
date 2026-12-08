@@ -1,5 +1,16 @@
 # Changelog
 
+## v2.18.17 — Primeros pasos, marcar desde el aviso y tu año
+
+- **Primeros pasos** (static/primeros.js): la primera vez ya no salta el recorrido de 9 pasos sobre una lista
+  vacía; sale una ventana con «Traer mi lista» (a /import), «Empezar de cero» (al buscador) y, en Windows,
+  «Avisarme de cada episodio nuevo» (activa avisos de Windows y abrir al encender el PC de un toque). El
+  recorrido queda como «Ver el recorrido (1 min)».
+- **Aviso de episodio → marcarlo**: el aviso de Windows lleva a /app#mas1=<nombre>: «¿Ya has visto el episodio
+  N?» con «Sí, marcarlo como visto» (POST /plus1) o «Abrir su ficha». Los globos de la bandeja no admiten botones.
+- **Mi año en anime**: tarjeta en /app del 10-12 al 10-01 (se cierra por año, localStorage) y aviso de Windows
+  una vez desde el 15-12 (`ano_avisado`) → /stats#mi-ano.
+
 ## v2.18.16 — Logo nuevo, menú de la bandeja e idioma a la vista
 
 - **Logo**: un ojo con el play como iris («Miraru» = mirar) sobre placa morada redondeada (static/logo.svg,

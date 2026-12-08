@@ -939,17 +939,29 @@ body.sel-mode .ac .salir{display:none}
 .sm-a span{min-width:0}
 .sm-a b{display:block;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sm-a small{font-size:11.5px;color:var(--muted)}
+
+#ano-wrap{display:flex;align-items:center;gap:12px;margin-bottom:14px;padding:12px 14px;border-radius:14px;text-decoration:none;color:var(--fg);
+  border:1px solid rgba(251,191,36,.35);background:linear-gradient(120deg,rgba(251,191,36,.12),rgba(var(--accent-rgb,124,58,237),.10));
+  transition:border-color .18s cubic-bezier(.22,1,.36,1)}
+#ano-wrap[hidden]{display:none}
+#ano-wrap:hover{border-color:rgba(251,191,36,.7)}
+.ano-i{font-size:22px}.ano-t{flex:1;min-width:0}.ano-t b{display:block;font-size:14px}.ano-t small{color:var(--muted);font-size:12.5px}
+.ano-ir{font-weight:700;font-size:13px;color:#fcd34d;white-space:nowrap;text-decoration:none}
+#ano-wrap{cursor:pointer}
+.ano-x{width:28px;height:28px;border:0;border-radius:8px;background:transparent;color:var(--muted);font-size:17px;cursor:pointer}
+.ano-x:hover{background:rgba(255,255,255,.06);color:var(--fg)}
 </style>
 <!-- Sistema visual unificado (theme.css) -->
 <link rel="stylesheet" href="/static/theme.css">
 <script src="/static/customize.js"></script>
-<script src="/static/retomar.js?v=2.18.16"></script>
-<script src="/static/novedades.js?v=2.18.16" defer></script>
-<script src="/static/selects.js?v=2.18.16" defer></script>
-<script src="/static/temporadas.js?v=2.18.16"></script>
-<script src="/static/tour.js?v=2.18.16" defer></script>
-<script src="/static/navegador.js?v=2.18.16" defer></script>
-<script src="/static/avisos.js?v=2.18.16" defer></script>
+<script src="/static/retomar.js?v=2.18.17"></script>
+<script src="/static/novedades.js?v=2.18.17" defer></script>
+<script src="/static/selects.js?v=2.18.17" defer></script>
+<script src="/static/temporadas.js?v=2.18.17"></script>
+<script src="/static/primeros.js?v=2.18.17" defer></script>
+<script src="/static/tour.js?v=2.18.17" defer></script>
+<script src="/static/navegador.js?v=2.18.17" defer></script>
+<script src="/static/avisos.js?v=2.18.17" defer></script>
 <script src="/static/i18n-dom.js" defer></script>
 <script src="/static/dialogos.js" defer></script>
 </head>
@@ -1572,6 +1584,13 @@ fetch('/api/version').then(r => r.json()).then(d => {
 <main>
   <!-- v2.18.13: tu semana (sale al empezar la semana; se cierra hasta la siguiente) -->
   <section id="semana-wrap" data-solo="anime" hidden aria-labelledby="semana-tit"></section>
+  <!-- v2.18.17: en diciembre, «Mi año en anime» a un clic -->
+  <div id="ano-wrap" data-solo="anime" hidden>
+    <span class="ano-i" aria-hidden="true">✨</span>
+    <span class="ano-t"><b>Tu año en anime ya está listo</b><small>Lo que más viste, tus meses y tu resumen para compartir.</small></span>
+    <a class="ano-ir" href="/stats#mi-ano">Verlo →</a>
+    <button type="button" class="ano-x" aria-label="Cerrar" title="Cerrar">×</button>
+  </div>
   <!-- v2.2: bloque "Continuar viendo" — los que tienes en curso, ordenados por
        última actividad. Se oculta si no hay ninguno. -->
   <section id="continuar-wrap" style="display:none;margin-bottom:18px">
@@ -6315,6 +6334,27 @@ window.addEventListener('resize', () => requestAnimationFrame(() => { const sp =
 // Enlaces directos (desde Novedades, el menú o el recorrido): /app#copia, /app#animeav1…
 function _abrirPorHash() {
   const h = location.hash.slice(1);
+  // v2.18.17: /app#mas1=<nombre> (al pulsar el aviso de Windows de un episodio nuevo):
+  // «¿Ya lo has visto?» con un botón para marcarlo, sin buscarlo en la lista.
+  if (h.startsWith('mas1=')) {
+    const nombre = decodeURIComponent(h.slice(5));
+    history.replaceState(null, '', location.pathname + location.search);
+    let n = 0;
+    const preguntar = async () => {
+      const a = ANIMES.find(x => x.nombre === nombre);
+      if (!a) { if (++n < 40) setTimeout(preguntar, 250); return; }
+      const ep = (parseInt(a.episodios_vistos, 10) || 0) + 1;
+      const ok = await miraruConfirmar(_tr('¿Ya has visto el episodio') + ' ' + ep + ' ' + _tr('de') + ' ' + nombre + '?',
+                                       {ok: _tr('Sí, marcarlo como visto'), cancelar: _tr('Abrir su ficha')});
+      if (ok) {
+        const r = await fetch('/api/animes/' + encodeURIComponent(nombre) + '/plus1', {method: 'POST'});
+        if (r.ok) { toast('✓ ' + nombre + ' · ep ' + ep, 'ok'); cargar(); if (window.MiraruAvisos) MiraruAvisos.cargar(true); }
+        else toast(_tr('No se pudo guardar'), 'err');
+      } else abrirModal(encodeURIComponent(nombre));
+    };
+    preguntar();
+    return;
+  }
   // /app#anime=<nombre>: abre su ficha (desde Estadísticas, por ejemplo).
   if (h.startsWith('anime=')) {
     const nombre = decodeURIComponent(h.slice(6));
@@ -6373,6 +6413,18 @@ async function pintarSemana(forzar) {
   if (forzar) w.scrollIntoView({behavior: 'smooth', block: 'start'});
 }
 setTimeout(() => pintarSemana(location.hash === '#semana'), 500);
+// v2.18.17: «Mi año en anime» del 10 de diciembre al 10 de enero, hasta que lo cierres
+setTimeout(() => {
+  const w = document.getElementById('ano-wrap');
+  if (!w || MODO_MANGA || !ANIMES.length) return;
+  const h = new Date(), ano = h.getMonth() === 0 ? h.getFullYear() - 1 : h.getFullYear();
+  const toca = (h.getMonth() === 11 && h.getDate() >= 10) || (h.getMonth() === 0 && h.getDate() <= 10);
+  let cerrado = null; try { cerrado = localStorage.getItem('miraru_ano_cerrado'); } catch (_) {}
+  if (!toca || cerrado === String(ano)) return;
+  w.hidden = false;
+  w.onclick = () => { location.href = '/stats#mi-ano'; };
+  w.querySelector('.ano-x').onclick = e => { e.preventDefault(); e.stopPropagation(); w.hidden = true; try { localStorage.setItem('miraru_ano_cerrado', String(ano)); } catch (_) {} };
+}, 1500);
 
 // v2.18.1: «Retomar por donde lo dejaste» (lo que viste a medias en AnimeAV1)
 setTimeout(() => { if (window.MiraruRetomar) MiraruRetomar.pintar(document.getElementById('app-retomar')); }, 400);

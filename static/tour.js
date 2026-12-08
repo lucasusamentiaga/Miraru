@@ -615,7 +615,11 @@
           // Se vuelve a preguntar: mientras esperaba pudo recuperar su lista.
           fetch('/api/recorrido', {cache: 'no-store'})
             .then(function (r) { return r.ok ? r.json() : null; })
-            .then(function (d2) { if (d2 && d2.mostrar) empezar(false); })
+            .then(function (d2) {
+              if (!d2 || !d2.mostrar) return;
+              // v2.18.17: primero «Primeros pasos» (traer la lista / buscar); el recorrido, si lo pide.
+              if (window.miraruPrimerosPasos) window.miraruPrimerosPasos(); else empezar(false);
+            })
             .catch(function () {});
         })();
       })

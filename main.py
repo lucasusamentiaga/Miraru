@@ -990,7 +990,8 @@ def _avisar_windows(lista: list[tuple[str, str, str]]) -> None:
     import bandeja
     try:
         for titulo, texto, nombre in lista[:3] if len(lista) <= 4 else lista[:2]:
-            bandeja.avisar(titulo, texto, url="/app#anime=" + urllib.parse.quote(nombre, safe=""))
+            # Al pulsarlo: «¿Ya lo has visto?» con el botón para marcarlo (v2.18.17)
+            bandeja.avisar(titulo, texto + " · Pulsa para marcarlo", url="/app#mas1=" + urllib.parse.quote(nombre, safe=""))
             _time.sleep(6)          # Windows enseña uno detrás de otro
         if len(lista) > 4:
             resto = [n for _, _, n in lista[2:]]
@@ -1028,6 +1029,12 @@ def _avisos_del_dia(hoy: Optional[datetime.date] = None) -> list[str]:
             bandeja.avisar("📊 Tu semana en Miraru",
                            f"{r['episodios']} episodios (~{r['horas']:g} h). Lo que más: {top}.", url="/app#semana")
             hechos.append("semana")
+    # v2.18.17: «Mi año en anime» listo (una vez, a partir del 15 de diciembre)
+    if hoy.month == 12 and hoy.day >= 15 and db.get_config("ano_avisado") != str(hoy.year):
+        db.set_config("ano_avisado", str(hoy.year))
+        bandeja.avisar("✨ Tu año en anime ya está listo", "Lo que más viste este año, tus meses y tu resumen para compartir.",
+                       url="/stats#mi-ano")
+        hechos.append("ano")
     if db.get_config("recordar_a_medias") != "0":
         x = resumen.para_recordar(hoy)
         if x:
