@@ -105,6 +105,7 @@ def test_arranque_de_serie_una_sola_vez(main, db, monkeypatch):
 
 def test_el_panel_ve_el_movil(main, db):
     from fastapi.testclient import TestClient
+
     import avisos_movil
     avisos_movil.activar()
     with TestClient(main.app, client=("127.0.0.1", 1)) as c:
@@ -115,6 +116,7 @@ def test_el_panel_ve_el_movil(main, db):
 
 def test_resumen_del_lunes_se_programa(main, db, monkeypatch):
     import datetime
+
     import avisos_movil
     avisos_movil.activar()
     # Sábado 12-12-2026 a las 12:00 → el lunes 14 a las 9:00 cabe en ntfy
@@ -168,6 +170,7 @@ def test_de_noche_no_avisa_y_no_lo_pierde(main, db, monkeypatch):
 def test_programado_de_madrugada_llega_a_las_8(main, db, monkeypatch):
     monkeypatch.delenv("MIRARU_SIN_SILENCIO", raising=False)
     import datetime
+
     import avisos_movil
     _frieren(db, vistos=4)
     avisos_movil.activar()

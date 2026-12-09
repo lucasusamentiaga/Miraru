@@ -90,7 +90,6 @@ def test_ruta_cache_e_ignorar(cliente, db, monkeypatch):
     from scrapers import anilist as al
     llamadas = []
     monkeypatch.setattr(al, "_post", _post(llamadas))
-    monkeypatch.setattr(main, "ANILIST_MIN_INTERVAL", 0)
     monkeypatch.setattr(secuelas, "DIAS_RECIENTE", 100000)
     db.guardar_anime({"nombre": "Saga S1", "anilist_id": 1, "estado_usuario": "completado"})
     ids = [x["anilist_id"] for x in c.get("/api/secuelas?refrescar=1").json()["items"]]
@@ -108,7 +107,6 @@ def test_cache_antigua_se_recalcula(cliente, db, monkeypatch):
     from scrapers import anilist as al
     llamadas = []
     monkeypatch.setattr(al, "_post", _post(llamadas))
-    monkeypatch.setattr(main, "ANILIST_MIN_INTERVAL", 0)
     db.set_config("secuelas_cache", json.dumps({"v": 2, "t": time.time(), "items": [
         {"anilist_id": 7, "nombre": "DAL F", "estado_anime": "Sin estrenar", "de": "DAL"}]}))
     assert c.get("/api/secuelas").json()["items"] == []

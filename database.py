@@ -1098,6 +1098,54 @@ def marcar_perfil(tipo: str, clave, perfil: str) -> None:
                      (tipo, str(clave), perfil))
 
 
+def marcar_perfiles(filas: list[tuple]) -> None:
+    """v2.18.22: muchas etiquetas de perfil [(tipo, clave, perfil)] en una sola transacción."""
+    filas = [(t, str(c), (p or "").strip()[:60]) for t, c, p in filas if c not in (None, "") and (p or "").strip()]
+    if not filas:
+        return
+    with get_conn() as conn:
+        conn.executemany("INSERT OR IGNORE INTO perfil_origen (tipo, clave, perfil) VALUES (?,?,?)", filas)
+
+
+def guardar_media_lote(lista: list[dict]) -> None:
+    """v2.18.22: varias series/películas en una transacción (las repetidas se ignoran)."""
+    import json
+    filas = []
+    for data in lista:
+        titulo = (data.get("titulo") or "").strip()
+        if not titulo:
+            continue
+        tipo = data.get("tipo") if data.get("tipo") in ("pelicula", "serie") else "pelicula"
+        genero = data.get("genero") or []
+        if isinstance(genero, list):
+            genero = json.dumps(genero, ensure_ascii=False)
+        filas.append((titulo, tipo, int(data.get("tmdb_id") or 0), data.get("imagen", "") or "",
+                      data.get("sinopsis", "") or "", genero, data.get("anio", "") or "",
+                      int(data.get("duracion") or 0), int(data.get("temporadas") or 0),
+                      data.get("estado_media", "") or "", float(data.get("puntuacion_tmdb") or 0)))
+    if not filas:
+        return
+    with get_conn() as conn:
+        conn.executemany(
+            """INSERT OR IGNORE INTO media
+               (titulo, tipo, tmdb_id, imagen, sinopsis, genero, anio,
+                duracion, temporadas, estado_media, puntuacion_tmdb)
+               VALUES (?,?,?,?,?,?,?,?,?,?,?)""", filas)
+    _invalidar_media_cache()
+
+
+def actualizar_media_lote(cambios: dict) -> None:
+    """v2.18.22: {media_id: {campo: valor}} en una transacción (mismos campos que actualizar_media)."""
+    allowed = {"estado_usuario", "puntuacion", "episodios_vistos", "favorito", "notas", "rewatches"}
+    with get_conn() as conn:
+        for mid, campos in cambios.items():
+            campos = {k: v for k, v in (campos or {}).items() if k in allowed}
+            if campos:
+                conn.execute(f"UPDATE media SET {', '.join(f'{k}=?' for k in campos)} WHERE id=?",
+                             [*campos.values(), int(mid)])
+    _invalidar_media_cache()
+
+
 def perfiles_origen() -> dict:
     """{perfil: {"anime": [nombres], "media": [ids], "aparte": n}}."""
     out: dict = {}

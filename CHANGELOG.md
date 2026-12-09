@@ -1,5 +1,27 @@
 # Changelog
 
+## v2.18.22 — Importar el historial de Netflix en segundos
+
+- **Netflix, de >5 min a segundos**: banco reproducible (`tests/banco_importar.py` + `tests/red_falsa.py`, 142 títulos,
+  AniList 300 ms y 30 puntos/min con 429 + Retry-After, TMDB 150 ms): **514 s → 8 s** la primera vez y **0,4 s** la
+  segunda; con los títulos reales de Lucas, 4 s. Dónde se iba el tiempo: 0,8 s fijos por serie (114 s), los 429 de
+  AniList que urllib3 esperaba 60 s cada uno (~300 s), una búsqueda de AniList por título (161 puntos) y TMDB en serie (47 s).
+- **Cómo**: TMDB primero y en paralelo (8 a la vez); lo que tiene título exacto y no es animación no se pregunta a
+  AniList; la animación se une a AniList por la **lista de equivalencias** TMDB→AniList (`equivalencias.py`, la de Fribb,
+  descargada una vez y reducida a ~140 KB) y se pide **por IDs** (`streaming.por_ids`, 50 por punto). Solo lo que TMDB
+  no conoce se busca en AniList (3 a la vez, al ritmo). Series y pelis en **una transacción** (`guardar_media_lote`,
+  `actualizar_media_lote`, `marcar_perfiles`) y el JSON de episodios vistos se escribe una vez. Caché de «no es anime»
+  (`netflix_no_anime`) y de cadenas (hasta 2000).
+- **Acierta más**: el anime con título traducido («Las Quintillizas», «Baki-Dou: El samurái invencible») va a tu lista;
+  la animación occidental (Big Mouth, Arcane) no gasta consultas. Un fallo de red no se guarda como «no es anime».
+- **Ritmo de AniList de verdad** (`scrapers.anilist.Ritmo`): cuenta los puntos del último minuto (medido: cada campo
+  de primer nivel cuesta uno, también con alias), se fía de X-RateLimit-Remaining, ante 429 espera Retry-After. urllib3
+  ya no reintenta los 429 de AniList. Las búsquedas de la persona no esperan más de 8 s (`SinCupo`).
+- **Otros procesos masivos**: refresco de metadatos, enriquecer, relaciones y secuelas sin 2,1 s fijos (`esperar_cupo`);
+  MAL XML sin 1,2 s por lote; AnimeAV1 pide las fichas de 3 en 3 y AniList por idMal de 50 en 50 (`buscar_por_mals`);
+  importar por nombres busca 4 a la vez. `core.en_paralelo` usa el executor compartido con tope.
+- /import enseña el título en curso y el tiempo estimado mientras importa.
+
 ## v2.18.21 — Avisos: horas sin avisos y sin duplicados en el móvil
 
 - **Sin avisos de noche** (config `avisos_silencio`, de serie 0:00–8:00): en silencio el daemon no avisa ni marca

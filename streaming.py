@@ -60,6 +60,47 @@ query ($id: Int) {
 """
 
 
+# v2.18.22: muchos animes por ID en una sola petición (un punto de AniList por
+# cada 50, en vez de uno por título).
+QUERY_IDS = """
+query ($ids: [Int]) {
+  Page(perPage: 50) {
+    media(id_in: $ids, type: ANIME, isAdult: false) {""" + _CAMPOS + """}
+  }
+}
+"""
+
+
+def por_ids(ids, post: Callable = al._post) -> dict:
+    """{anilist_id: media} de los IDs pedidos (los de adultos no vienen)."""
+    ids = list(dict.fromkeys(int(i) for i in ids if i))
+    out: dict = {}
+    for i in range(0, len(ids), 50):
+        data = post(QUERY_IDS, {"ids": ids[i:i + 50]}, timeout=20) or {}
+        for m in ((data.get("Page") or {}).get("media") or []):
+            if m and m.get("id") and not m.get("isAdult"):
+                out[int(m["id"])] = m
+    return out
+
+
+def clave_cache(serie: str, pelicula: bool) -> str:
+    return ("P|" if pelicula else "S|") + norm(serie)
+
+
+def sembrar(semillas: dict) -> None:
+    """Guarda de golpe la primera temporada de varias series ({clave: media})
+    sin pisar lo que ya hubiera. Luego `resolver` sigue desde ahí."""
+    if not semillas:
+        return
+    d = _guardadas()
+    for k, m in semillas.items():
+        d.setdefault(k, [_compacta(m)])
+    if len(d) > 2000:
+        for k in list(d)[:len(d) - 2000]:
+            d.pop(k, None)
+    db.set_config(_CFG, json.dumps(d, separators=(",", ":"), ensure_ascii=False))
+
+
 def norm(t: str) -> str:
     t = unicodedata.normalize("NFKD", t or "").encode("ascii", "ignore").decode()
     return re.sub(r"[^a-z0-9]+", "", t.lower())
@@ -135,8 +176,8 @@ def _guardadas() -> dict:
 def _guardar(clave: str, valor) -> None:
     d = _guardadas()
     d[clave] = valor
-    if len(d) > 300:                    # que no crezca sin fin
-        for k in list(d)[:len(d) - 300]:
+    if len(d) > 2000:                   # que no crezca sin fin (v2.18.22: 300 se quedaba corto para un historial)
+        for k in list(d)[:len(d) - 2000]:
             d.pop(k, None)
     db.set_config(_CFG, json.dumps(d, separators=(",", ":"), ensure_ascii=False))
 

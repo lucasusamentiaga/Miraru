@@ -23,7 +23,7 @@ except ImportError:                     # pragma: no cover
 _STATUS_REINTENTABLES = (429, 500, 502, 503, 504)
 
 
-def build_retry(total: int = 3, backoff: float = 0.6) -> Retry:
+def build_retry(total: int = 3, backoff: float = 0.6, reintentar_429: bool = True) -> Retry:
     """backoff 0.6 → esperas de ~0.6s, 1.2s, 2.4s entre intentos.
 
     Los 429/5xx se reintentan `total` veces (la web contesta, solo pide calma).
@@ -36,8 +36,10 @@ def build_retry(total: int = 3, backoff: float = 0.6) -> Retry:
         "read": min(total, 1),
         "status": total,
         "backoff_factor": backoff,
-        "status_forcelist": _STATUS_REINTENTABLES,
+        "status_forcelist": _STATUS_REINTENTABLES if reintentar_429 else tuple(c for c in _STATUS_REINTENTABLES if c != 429),
         "raise_on_status": False,
+        # Sin esto urllib3 reintenta igualmente un 429 que traiga Retry-After.
+        "respect_retry_after_header": reintentar_429,
     }
     # `allowed_methods` se llamaba `method_whitelist` en urllib3 < 1.26
     try:
@@ -48,10 +50,11 @@ def build_retry(total: int = 3, backoff: float = 0.6) -> Retry:
 
 def make_session(headers: dict | None = None,
                  total: int = 3,
-                 backoff: float = 0.6) -> requests.Session:
+                 backoff: float = 0.6,
+                 reintentar_429: bool = True) -> requests.Session:
     """Session con connection pooling + reintentos. Sustituye a requests.Session()."""
     s = requests.Session()
-    adapter = HTTPAdapter(max_retries=build_retry(total, backoff),
+    adapter = HTTPAdapter(max_retries=build_retry(total, backoff, reintentar_429),
                           pool_connections=8, pool_maxsize=8)
     s.mount("https://", adapter)
     s.mount("http://", adapter)

@@ -11,9 +11,9 @@ Lo que viaja: el nombre del anime y el número del episodio. Nada más.
 from __future__ import annotations
 
 import json
-import time
 import logging
 import secrets
+import time
 
 import requests
 

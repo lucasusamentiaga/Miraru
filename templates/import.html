@@ -50,6 +50,8 @@ main{max-width:860px;margin:0 auto;padding:24px 20px;display:grid;grid-template-
 .traer-res.ok{display:block;background:rgba(5,150,105,.12);border:1px solid rgba(52,211,153,.35);color:#a7f3d0}
 .traer-res.err{display:block;background:rgba(220,38,38,.1);border:1px solid rgba(248,113,113,.35);color:#fecaca}
 .traer-res a{color:inherit;font-weight:700}
+.traer-cuenta{display:block;font-variant-numeric:tabular-nums}
+.traer-detalle{display:block;margin-top:2px;font-size:12px;color:#d1fae5;opacity:.85;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 .panel.fuente{display:flex;flex-direction:column}
 .panel.fuente .btn-p{margin-top:auto}
 .p-cab{display:flex;align-items:center;gap:12px;margin-bottom:10px}
@@ -184,14 +186,14 @@ textarea:focus{outline:2px solid var(--accent);border-color:transparent}
 <!-- Sistema visual unificado (theme.css) -->
 <link rel="stylesheet" href="/static/theme.css">
 <script src="/static/customize.js"></script>
-<script src="/static/selects.js?v=2.18.21" defer></script>
+<script src="/static/selects.js?v=2.18.22" defer></script>
 <script src="/static/i18n-dom.js" defer></script>
 <script src="/static/dialogos.js" defer></script>
 </head>
 <body>
 
 <header>
-  <a href="/" title="Menú de inicio" aria-label="Miraru: menú de inicio" style="display:contents"><img src="/static/logo.png?v=2.18.21" alt="" onerror="this.style.display='none'"></a>
+  <a href="/" title="Menú de inicio" aria-label="Miraru: menú de inicio" style="display:contents"><img src="/static/logo.png?v=2.18.22" alt="" onerror="this.style.display='none'"></a>
   <h1 id="h-title">Importar animes</h1>
   <a href="/app" class="back" id="btn-back">← Volver</a>
 </header>
@@ -412,8 +414,19 @@ async function _vigilarNetflix(id, res) {
     try { t = await fetch('/api/trabajos/' + encodeURIComponent(id)).then(r => r.ok ? r.json() : null); } catch (_) {}
     if (t && t.estado === 'en_curso') {
       res.className = 'traer-res ok';
-      res.textContent = _nfTr('Repartiendo tu historial…') + ' ' + (t.hechos || 0) + ' / ' + (t.total || '?');
-      await new Promise(r => setTimeout(r, 1500));
+      // v2.18.22: debajo, el título en curso y el tiempo que falta (lo manda el servidor en «detalle»).
+      res.textContent = '';
+      const linea = document.createElement('span');
+      linea.className = 'traer-cuenta';
+      linea.textContent = _nfTr('Repartiendo tu historial…') + ' ' + (t.hechos || 0) + ' / ' + (t.total || '?');
+      res.appendChild(linea);
+      if (t.detalle) {
+        const det = document.createElement('span');
+        det.className = 'traer-detalle';
+        det.textContent = t.detalle;
+        res.appendChild(det);
+      }
+      await new Promise(r => setTimeout(r, 1000));
       continue;
     }
     const r = (t && t.resultado) || {};

@@ -23,12 +23,14 @@ from __future__ import annotations
 import json
 import logging
 import re
-import time
+import threading
 from collections import OrderedDict
 from collections.abc import Callable
 from typing import Optional
 
+import core
 import database as db
+import equivalencias
 import streaming
 from scrapers import adulto
 from scrapers import anilist as al
@@ -320,45 +322,347 @@ def agrupar(entradas: list[dict]) -> OrderedDict[str, dict]:
     return g
 
 
+# ── v2.18.22: importación rápida ─────────────────────────────────────────────
+# Antes: por cada título una búsqueda en AniList (que solo deja 30 por minuto) y
+# 0,8 s de pausa fija; por cada episodio se releía toda la lista de series y se
+# reescribía el JSON de episodios vistos. Con ~140 títulos, más de 5 minutos.
+# Ahora:
+#   1. Lo que ya se sabe de otra vez (anime → su cadena de AniList guardada;
+#      «no es anime» → CLAVE_NO_ANIME) no se pregunta.
+#   2. Lo demás se pregunta a TMDB en paralelo (8 a la vez). Si un resultado
+#      con el título exacto no es animación, no es anime: ni se pregunta a
+#      AniList. Si es animación, la lista de equivalencias da su ID de AniList
+#      y se piden todos juntos (50 por petición).
+#   3. Solo lo que TMDB no conoce con ese título (o animación sin equivalencia)
+#      se busca en AniList, uno a uno, al ritmo que AniList permite.
+#   4. Las series y pelis se escriben de golpe, en una transacción.
+CLAVE_NO_ANIME = "netflix_no_anime"
+_TMDB_A_LA_VEZ = 8
+
+
+def _no_anime() -> set:
+    try:
+        v = json.loads(db.get_config(CLAVE_NO_ANIME) or "[]")
+        return set(v) if isinstance(v, list) else set()
+    except ValueError:
+        return set()
+
+
+def _guardar_no_anime(nuevas: set) -> None:
+    if not nuevas:
+        return
+    todas = [*(_no_anime() - nuevas), *sorted(nuevas)]
+    db.set_config(CLAVE_NO_ANIME, json.dumps(todas[-5000:], ensure_ascii=False))
+
+
+def _exactas(serie: str, tipo: str, res: list) -> list:
+    q = streaming.norm(serie)
+    return [r for r in res if q and getattr(r, "tipo", "") == tipo
+            and (streaming.norm(r.titulo) == q or streaming.norm(getattr(r, "original", "")) == q)]
+
+
+_ASIA = {"ja", "zh", "ko", "cn"}
+
+
+def _clasificar(s: dict, key: str, mapa) -> dict:
+    """Qué dice TMDB de un título: {"clase": "no" | "mapa" | "buscar", ...}.
+    `mapa`: las equivalencias (o un Future que las trae)."""
+    from scrapers import tmdb
+    tipo = "pelicula" if s["pelicula"] else "serie"
+    res = [r for r in tmdb.buscar(s["serie"], key, 10) if getattr(r, "tipo", "") == tipo]
+    if hasattr(mapa, "result"):
+        try:
+            mapa = mapa.result(timeout=60) or {}
+        except Exception:  # noqa: BLE001
+            mapa = {}
+    ex = _exactas(s["serie"], tipo, res)
+    if ex:
+        anim = [r for r in ex if getattr(r, "animacion", False)]
+        if not anim:
+            return {"clase": "no", "res": res}               # título exacto y no es animación
+        for r in anim:
+            aids = equivalencias.anilist_de(r.tmdb_id, tipo, mapa)
+            if aids:
+                return {"clase": "mapa", "res": res, "aids": aids, "exacto": True}
+        if any((getattr(r, "idioma", "") or "") in _ASIA for r in anim):
+            return {"clase": "buscar", "res": res}           # animación asiática sin equivalencia
+        return {"clase": "no", "res": res}                   # animación occidental (Big Mouth, Arcane…)
+    # TMDB lo tiene con otro nombre («Las Quintillizas» por «The Quintessential
+    # Quintuplets»): si es animación con equivalencia, se trae de AniList y vale
+    # solo si su título casa ENTERO, como siempre.
+    for r in res[:3]:
+        if getattr(r, "animacion", False):
+            aids = equivalencias.anilist_de(r.tmdb_id, tipo, mapa)
+            if aids:
+                return {"clase": "mapa", "res": res, "aids": aids, "exacto": False}
+    return {"clase": "buscar", "res": res}                   # TMDB no lo conoce así: que decida AniList
+
+
+def _semilla(aids: list, pelicula: bool, por_id: dict, serie: str = "", exacto: bool = True) -> Optional[dict]:
+    """La entrada de AniList desde la que empieza la serie (o la película).
+    Primero, como siempre, una cuyo título casa entero con el de Netflix
+    («JoJo's Bizarre Adventure: Stone Ocean» es esa parte, no la primera)."""
+    formatos = streaming._FORMATOS_PELI if pelicula else streaming._FORMATOS_SERIE
+    cands = [(t, por_id[a]) for a, t in aids if a in por_id and por_id[a].get("format") in formatos
+             and (pelicula or t != 0)]
+    casan = [m for _, m in cands if serie and streaming.casa_entero(serie, m)]
+    if casan:
+        return max(casan, key=lambda m: m.get("popularity") or 0)
+    if not exacto or not cands:
+        return None
+    if pelicula:
+        return max((m for _, m in cands), key=lambda m: m.get("popularity") or 0)
+    serie_c = [(99 if t is None else t, m) for t, m in cands]
+    tmin = min(t for t, _ in serie_c)
+    primeras = [m for t, m in serie_c if t == tmin]
+    secuelas = {streaming._secuela_serie(m) for m in primeras}
+    raiz = [m for m in primeras if int(m["id"]) not in secuelas] or primeras
+    return min(raiz, key=lambda m: int(m["id"]))
+
+
+def _media_index() -> dict:
+    return {(db.clave_nombre(m.get("titulo") or ""), m.get("tipo")): m for m in db.listar_media()}
+
+
+def _guardar_no_anime_lote(lista: list[dict], perfil: str, avanzar: Callable) -> list[tuple]:
+    """Series y pelis de golpe. Devuelve [(grupo, media_id | None)]."""
+    from scrapers import tmdb
+    key = _tmdb_key()
+    idx = _media_index()
+    falta_buscar = [s for s in lista if (db.clave_nombre(s["serie"]), s["_tipo"]) not in idx
+                    and "res" not in s.get("_tmdb", {})]
+    if key and falta_buscar:
+        encontrados = core.en_paralelo(lambda s: [r for r in tmdb.buscar(s["serie"], key, 10)
+                                                  if getattr(r, "tipo", "") == s["_tipo"]],
+                                       falta_buscar, _TMDB_A_LA_VEZ)
+        for s, r in zip(falta_buscar, encontrados, strict=True):
+            s["_tmdb"] = {"res": r if isinstance(r, list) else []}
+    # Qué ficha va con cada título nuevo (igual que antes: el exacto o, si no, el primero)
+    elegidos: dict = {}
+    for s in lista:
+        if (db.clave_nombre(s["serie"]), s["_tipo"]) in idx:
+            continue
+        res = (s.get("_tmdb") or {}).get("res") or []
+        igual = [r for r in res if db.clave_nombre(r.titulo) == db.clave_nombre(s["serie"])] or res[:1]
+        if igual:
+            elegidos[id(s)] = igual[0]
+    if key and elegidos:
+        unicos = list({(r.tmdb_id, r.tipo): r for r in elegidos.values()}.values())
+        dets = core.en_paralelo(lambda r: tmdb.detalle(r.tmdb_id, r.tipo, key), unicos, _TMDB_A_LA_VEZ)
+        det_de = {(r.tmdb_id, r.tipo): d for r, d in zip(unicos, dets, strict=True) if d and not isinstance(d, Exception)}
+    else:
+        det_de = {}
+    nuevos = []
+    for s in lista:
+        if (db.clave_nombre(s["serie"]), s["_tipo"]) in idx:
+            continue
+        r = elegidos.get(id(s))
+        datos = dict((det_de.get((r.tmdb_id, r.tipo)) or r).__dict__) if r else {"titulo": s["serie"]}
+        datos["tipo"] = s["_tipo"]
+        s["_titulo_tmdb"] = datos.get("titulo") or s["serie"]
+        nuevos.append(datos)
+    db.guardar_media_lote(nuevos)
+    idx = _media_index()
+    vistos = _vistos_media()
+    cambios: dict = {}
+    hechos = []
+    for s in lista:
+        tipo = s["_tipo"]
+        m = idx.get((db.clave_nombre(s["serie"]), tipo)) or idx.get((db.clave_nombre(s.get("_titulo_tmdb") or ""), tipo))
+        if not m:
+            hechos.append((s, None))
+            avanzar(s["serie"])
+            continue
+        actual = {**m, **cambios.get(m["id"], {})}
+        if tipo == "pelicula":
+            if actual.get("estado_usuario") != "completado":
+                cambios.setdefault(m["id"], {})["estado_usuario"] = "completado"
+        else:
+            vis = set(vistos.get(str(m["id"])) or [])
+            for t in sorted(s["temporadas"]):
+                vis.update(f"{t}:{ep}" for ep in s["temporadas"][t])
+            vistos[str(m["id"])] = sorted(vis)
+            c = cambios.setdefault(m["id"], {})
+            c["episodios_vistos"] = len(vis)
+            if actual.get("estado_usuario") in ("pendiente", "", None):
+                c["estado_usuario"] = "viendo"
+        hechos.append((s, m["id"]))
+        avanzar(s["serie"])
+    db.set_config(CLAVE_VISTOS_MEDIA, json.dumps(vistos, ensure_ascii=False))
+    db.actualizar_media_lote(cambios)
+    db.marcar_perfiles([("media", mid, perfil) for _, mid in hechos if mid])
+    return hechos
+
+
 def importar_netflix(entradas: list[dict], progreso: Callable = lambda *a: None,
-                     post: Callable = al._post, pausa: float = 0.8, perfil: str = "") -> dict:
+                     post: Callable = al._post, pausa: float = 0.0, perfil: str = "") -> dict:
     """Reparte tu historial de Netflix. Anime: a tu lista con los episodios que
     viste de cada temporada (Netflix no da el número, se cuentan). Lo demás:
-    a «Series y pelis»."""
-    grupos = agrupar(entradas)
-    res = {"anime": [], "series": [], "peliculas": [], "fallos": 0, "total": len(grupos)}
-    for i, s in enumerate(grupos.values(), 1):
-        progreso(i, len(grupos), s["serie"])
+    a «Series y pelis». (`pausa` ya no se usa: el ritmo de AniList lo lleva
+    scrapers.anilist.Ritmo.)"""
+    grupos = list(agrupar(entradas).values())
+    total = len(grupos)
+    res = {"anime": [], "series": [], "peliculas": [], "fallos": 0, "total": total}
+    cuenta = [0]
+    cerrojo = threading.Lock()
+
+    def avanzar(nombre: str, extra: str = ""):
+        with cerrojo:                       # lo llaman varios hilos
+            cuenta[0] += 1
+            progreso(cuenta[0], total, nombre + extra)
+
+    for s in grupos:
+        s["_tipo"] = "pelicula" if s["pelicula"] else "serie"
+        s["_clave"] = streaming.clave_cache(s["serie"], s["pelicula"])
+    cadenas = streaming._guardadas()
+    ya_no = _no_anime()
+    anime, no_anime, pend, buscar = [], [], [], []
+    for s in grupos:
+        (anime if s["_clave"] in cadenas else no_anime if s["_clave"] in ya_no else pend).append(s)
+
+    # 1. TMDB en paralelo decide casi todo (la lista de equivalencias se carga a la vez)
+    por_id: dict = {}
+    memo: dict = {}                 # búsquedas de AniList ya hechas {nombre: respuesta}
+    fallidas: set = set()           # búsquedas que fallaron por la red (no se guarda nada de ellas)
+    key = _tmdb_key()
+    if pend and key:
+        mapa_f = core.executor.submit(equivalencias.cargar)
+        clasif = core.en_paralelo(lambda s: _clasificar(s, key, mapa_f), pend, _TMDB_A_LA_VEZ)
+        mapeados = []
+        for s, c in zip(pend, clasif, strict=True):
+            s["_tmdb"] = c if isinstance(c, dict) else {"clase": "buscar"}
+            {"no": no_anime, "mapa": mapeados}.get(s["_tmdb"]["clase"], buscar).append(s)
+    else:
+        mapeados = []
+        buscar += pend
+
+    # 2. A la vez: las series y pelis (TMDB + BD) en otro hilo, y AniList aquí.
+    lote: dict = {}
+
+    def _lote():
         try:
-            if s["pelicula"]:
-                r = streaming.resolver(s["serie"], None, None, post=post)
-                if r["media"] is not None or r["local"] is not None:
-                    db.marcar_perfil("anime", _anime_desde(r, 0, s["serie"]), perfil)
-                    res["anime"].append(s["serie"])
-                else:
-                    db.marcar_perfil("media", registrar_no_anime(s["serie"], None, None).get("id"), perfil)
-                    res["peliculas"].append(s["serie"])
+            lote["hechos"] = _guardar_no_anime_lote(no_anime, perfil, avanzar)
+        except Exception as e:  # noqa: BLE001 — se rehace uno a uno abajo
+            lote["error"] = e
+    hilo = threading.Thread(target=_lote, name="netflix-lote", daemon=True)
+    hilo.start()
+
+    if mapeados:
+        try:
+            por_id = streaming.por_ids([a for s in mapeados for a, _ in s["_tmdb"]["aids"]], post)
+        except Exception as e:  # noqa: BLE001 — se buscarán uno a uno
+            log.warning("AniList por IDs: %s", e)
+        semillas = {}
+        for s in mapeados:
+            m = _semilla(s["_tmdb"]["aids"], s["pelicula"], por_id, s["serie"], s["_tmdb"].get("exacto", True))
+            if m:
+                semillas[s["_clave"]] = m
+                anime.append(s)
             else:
-                temps = sorted(s["temporadas"])
-                ult = temps[-1]
-                eps = len(s["temporadas"][ult])
-                r = streaming.resolver(s["serie"], ult, eps, post=post)
-                if r["media"] is not None or r["local"] is not None:
-                    db.marcar_perfil("anime", _anime_desde(r, int(r["episodio"] or eps), s["serie"]), perfil)
-                    res["anime"].append(s["serie"])
-                else:
-                    ult_r: dict = {}
-                    for t in temps:
-                        for ep in s["temporadas"][t]:
-                            ult_r = registrar_no_anime(s["serie"], t, None, clave_ep=f"{t}:{ep}")
-                    db.marcar_perfil("media", ult_r.get("id"), perfil)
-                    res["series"].append(s["serie"])
+                buscar.append(s)
+        streaming.sembrar(semillas)
+    if buscar:
+        hechas = [0]
+        lock = threading.Lock()
+
+        def _buscar_una(s):
+            try:
+                memo[s["serie"]] = post(streaming.QUERY_BUSCAR, {"search": s["serie"]}, timeout=15)
+            except Exception:  # noqa: BLE001
+                fallidas.add(s["serie"])
+            with lock:
+                hechas[0] += 1
+                quedan = len(buscar) - hechas[0]
+            eta = int(quedan * 0.15 + al.RITMO.espera(quedan)) if quedan > 1 else 0
+            avanzar(s["serie"], f" · ~{eta} s" if eta >= 3 else "")
+        core.en_paralelo(_buscar_una, buscar, 3)
+
+    def post_rapido(q, v, timeout=15):
+        """Lo que ya se trajo (por ID o buscado) no se vuelve a pedir."""
+        v = v or {}
+        if q is streaming.QUERY_ID and int(v.get("id") or 0) in por_id:
+            return {"Media": por_id[int(v["id"])]}
+        if q is streaming.QUERY_BUSCAR and v.get("search") in memo:
+            return memo[v["search"]]
+        if q is streaming.QUERY_BUSCAR and v.get("search") in fallidas:
+            raise RuntimeError("AniList no contestó")
+        return post(q, v, timeout=timeout)
+
+    hilo.join()
+    if "error" in lote:
+        log.warning("Netflix (lote): %s", lote["error"])
+        for s in no_anime:
+            _uno_a_uno(s, perfil, res, lambda *_: None)
+    else:
+        for s, _mid in lote.get("hechos", []):
+            res["peliculas" if s["pelicula"] else "series"].append(s["serie"])
+    _guardar_no_anime({s["_clave"] for s in no_anime if (s.get("_tmdb") or {}).get("clase") == "no"})
+
+    # 3. Anime: ya conocido, traído por ID o buscado (casi todo sin red ya)
+    perfiles: list[tuple] = []
+    sobra_no: list[dict] = []
+    for s in anime:
+        _anime_o_no(s, post_rapido, perfil, res, perfiles, sobra_no, avanzar)
+    seguro_no = set()
+    for s in buscar:
+        antes = len(sobra_no)
+        _anime_o_no(s, post_rapido, perfil, res, perfiles, sobra_no, lambda *_: None)
+        if len(sobra_no) > antes and s["serie"] not in fallidas:
+            seguro_no.add(s["_clave"])
+    if sobra_no:
+        try:
+            for s, _mid in _guardar_no_anime_lote(sobra_no, perfil, lambda *_: None):
+                res["peliculas" if s["pelicula"] else "series"].append(s["serie"])
         except Exception as e:  # noqa: BLE001
-            log.warning("Netflix (%s): %s", s["serie"], e)
-            res["fallos"] += 1
-        if pausa:
-            time.sleep(pausa)               # AniList: como mucho ~90 consultas por minuto
+            log.warning("Netflix (lote final): %s", e)
+            for s in sobra_no:
+                _uno_a_uno(s, perfil, res, lambda *_: None)
+        _guardar_no_anime(seguro_no)
+    db.marcar_perfiles(perfiles)
     return res
+
+
+def _anime_o_no(s: dict, post: Callable, perfil: str, res: dict, perfiles: list,
+                sobra_no: list, avanzar: Callable, extra: str = "") -> None:
+    try:
+        if s["pelicula"]:
+            r = streaming.resolver(s["serie"], None, None, post=post)
+            ep = 0
+        else:
+            temps = sorted(s["temporadas"])
+            eps = len(s["temporadas"][temps[-1]])
+            r = streaming.resolver(s["serie"], temps[-1], eps, post=post)
+            ep = int(r.get("episodio") or eps)
+        if r["media"] is not None or r["local"] is not None:
+            perfiles.append(("anime", _anime_desde(r, ep, s["serie"]), perfil))
+            res["anime"].append(s["serie"])
+            avanzar(s["serie"], extra)
+            return
+        sobra_no.append(s)
+        avanzar(s["serie"], extra)
+    except Exception as e:  # noqa: BLE001
+        log.warning("Netflix (%s): %s", s["serie"], e)
+        res["fallos"] += 1
+        avanzar(s["serie"], extra)
+
+
+def _uno_a_uno(s: dict, perfil: str, res: dict, avanzar: Callable) -> None:
+    """El camino de antes, por si el lote falla."""
+    try:
+        if s["pelicula"]:
+            db.marcar_perfil("media", registrar_no_anime(s["serie"], None, None).get("id"), perfil)
+            res["peliculas"].append(s["serie"])
+        else:
+            ult: dict = {}
+            for t in sorted(s["temporadas"]):
+                for ep in s["temporadas"][t]:
+                    ult = registrar_no_anime(s["serie"], t, None, clave_ep=f"{t}:{ep}")
+            db.marcar_perfil("media", ult.get("id"), perfil)
+            res["series"].append(s["serie"])
+    except Exception as e:  # noqa: BLE001
+        log.warning("Netflix (%s): %s", s["serie"], e)
+        res["fallos"] += 1
+    avanzar(s["serie"])
 
 
 def _anime_desde(r: dict, ep: int, serie: str) -> str:

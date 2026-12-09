@@ -218,21 +218,52 @@ def pull(progreso: Progreso = NULO, s=None, anilist=None, sleep=_time.sleep,
     ids = _ids()
     por_id_av1 = {v: por_nombre[k] for k, v in ids.items() if k in por_nombre}
 
+    # v2.18.22: lo que no está en tu lista se prepara antes, todo junto: las
+    # fichas de AnimeAV1 de 3 en 3 (con su pausa) y su anime de AniList de 50 en
+    # 50 por el ID de MyAnimeList (antes, una consulta a AniList por anime, que
+    # con más de ~30 nuevos se topaba con el límite y perdía la ficha buena).
+    def _local_de(e):
+        return por_id_av1.get(e["id"]) or next((por_clave[k] for k in _claves_titulos(e) if k in por_clave), None)
+    nuevos = [e for e in entradas if _local_de(e) is None]
+    fichas: dict = {}
+    if nuevos:
+        progreso.detalle(f"Preparando {len(nuevos)} fichas…")
+
+        def _ficha(e):
+            try:
+                return av1.obtener_media(e["slug"], s=s) if e["slug"] else None
+            finally:
+                sleep(PAUSA)
+        import core
+        for e, m in zip(nuevos, core.en_paralelo(_ficha, nuevos, 3), strict=True):
+            fichas[e["id"]] = m
+    mals = {int(m.get("malId")) for m in fichas.values() if isinstance(m, dict) and m.get("malId")}
+    mals |= {int(e["malId"]) for e in nuevos if e.get("malId")}
+    por_mal: dict = {}
+    if mals and hasattr(anilist, "buscar_por_mals"):
+        try:
+            por_mal = anilist.buscar_por_mals(sorted(mals)) or {}
+        except Exception:  # noqa: BLE001 — se piden uno a uno abajo
+            por_mal = {}
+
     added = updated = errors = 0
     for e in entradas:
         progreso.avanzar(1, e["titulo"])
         try:
-            local = por_id_av1.get(e["id"])
-            if local is None:
-                local = next((por_clave[k] for k in _claves_titulos(e) if k in por_clave), None)
+            local = _local_de(e)
             nuevo_data = None
             if local is None:
-                # Sin coincidencia por nombre: buscamos su ficha (trae el id de
+                # Sin coincidencia por nombre: su ficha (trae el id de
                 # MyAnimeList) y, por él, el anime exacto en AniList.
-                m = av1.obtener_media(e["slug"], s=s) if e["slug"] else None
-                sleep(PAUSA)
+                if e["id"] in fichas:
+                    m = fichas[e["id"]]
+                    if isinstance(m, Exception):
+                        raise m
+                else:
+                    m = av1.obtener_media(e["slug"], s=s) if e["slug"] else None
+                    sleep(PAUSA)
                 mal = (m or {}).get("malId") or e.get("malId")
-                al = anilist.buscar_por_mal(int(mal)) if mal else None
+                al = (por_mal.get(int(mal)) or (anilist.buscar_por_mal(int(mal)) if not por_mal else None)) if mal else None
                 if al and al.anilist_id and al.anilist_id in por_aid:
                     local = por_aid[al.anilist_id]
                 elif al:
@@ -286,26 +317,21 @@ def pull(progreso: Progreso = NULO, s=None, anilist=None, sleep=_time.sleep,
 # ── Subir (Miraru → AnimeAV1) ────────────────────────────────────────────────
 
 def _titulos_anilist(aids: list[int], sleep=_time.sleep) -> dict:
-    """{anilist_id: (romaji, idMal)} en lotes de 50 (una petición por lote)."""
-    import requests
-
-    from scrapers.anilist import ANILIST_API, ANILIST_MIN_INTERVAL
+    """{anilist_id: (romaji, idMal)} en lotes de 50 (una petición por lote, al
+    ritmo de AniList: v2.18.22, sin 2,1 s fijos entre lotes)."""
+    from scrapers import anilist as al
     q = """query($ids:[Int]){Page(perPage:50){media(id_in:$ids,type:ANIME){
            id idMal title{romaji english}}}}"""
     out: dict = {}
     for i in range(0, len(aids), 50):
         lote = aids[i:i + 50]
         try:
-            r = requests.post(ANILIST_API, json={"query": q, "variables": {"ids": lote}},
-                              headers={"Accept": "application/json",
-                                       "Accept-Encoding": "identity"}, timeout=20)
-            for m in ((r.json().get("data") or {}).get("Page") or {}).get("media") or []:
+            data = al._post(q, {"ids": lote}, timeout=20)
+            for m in ((data or {}).get("Page") or {}).get("media") or []:
                 t = m.get("title") or {}
                 out[m["id"]] = (t.get("romaji") or "", m.get("idMal"), t.get("english") or "")
         except Exception as e:  # noqa: BLE001
             log.warning("AniList (títulos para AnimeAV1): %s", e)
-        if i + 50 < len(aids):
-            sleep(ANILIST_MIN_INTERVAL)
     return out
 
 

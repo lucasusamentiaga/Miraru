@@ -47,6 +47,10 @@ class MediaData:
     temporadas: int = 0
     estado_media: str = ""
     puntuacion_tmdb: float = 0.0
+    # v2.18.22: para saber sin preguntar a AniList si puede ser anime.
+    original: str = ""              # título original («葬送のフリーレン»)
+    idioma: str = ""                # idioma original («ja»)
+    animacion: bool = False         # género «Animación» (16)
 
 
 def _img(path: Optional[str]) -> str:
@@ -106,6 +110,9 @@ def buscar(query: str, api_key: str, limit: int = 20, lang: str = "es-ES") -> li
                 genero=[_GENRES_MOVIE[g] for g in item.get("genre_ids", []) if g in _GENRES_MOVIE],
                 anio=(item.get("release_date") or "")[:4],
                 puntuacion_tmdb=round(float(item.get("vote_average") or 0), 1),
+                original=item.get("original_title", "") or "",
+                idioma=item.get("original_language", "") or "",
+                animacion=16 in (item.get("genre_ids") or []),
             ))
         elif mt == "tv":
             out.append(MediaData(
@@ -117,6 +124,9 @@ def buscar(query: str, api_key: str, limit: int = 20, lang: str = "es-ES") -> li
                 genero=[_GENRES_TV[g] for g in item.get("genre_ids", []) if g in _GENRES_TV],
                 anio=(item.get("first_air_date") or "")[:4],
                 puntuacion_tmdb=round(float(item.get("vote_average") or 0), 1),
+                original=item.get("original_name", "") or "",
+                idioma=item.get("original_language", "") or "",
+                animacion=16 in (item.get("genre_ids") or []),
             ))
         # 'person' u otros → ignorar
         if len(out) >= limit:

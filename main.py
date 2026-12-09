@@ -87,7 +87,8 @@ import sheets_sync
 import trabajos
 from i18n import TRANSLATIONS, get_lang, set_lang
 from scrapers import SCRAPERS, AnimeData, adulto
-from scrapers.anilist import ANILIST_MIN_INTERVAL, candidatos_busqueda
+from scrapers import anilist as _al_mod
+from scrapers.anilist import candidatos_busqueda
 
 # ── Rutas ─────────────────────────────────────────────────────────────────────
 FROZEN_DIR    = Path(os.environ.get("ANIME_FROZEN_DIR", Path(__file__).parent))
@@ -744,7 +745,7 @@ def _enriquecer_desde_anilist(animes: list[dict], anilist,
                 r = res.get(int(a["anilist_id"]))
                 if r:
                     _aplicar(a, r, ne, ni)
-            sleep(ANILIST_MIN_INTERVAL)
+            _al_mod.esperar_cupo(1, sleep)
 
     # v2.16.3: los que no se pudieron identificar en los últimos 7 días no se
     # vuelven a buscar en cada arranque (eran ~50 búsquedas lentas cada vez).
@@ -766,7 +767,7 @@ def _enriquecer_desde_anilist(animes: list[dict], anilist,
         except Exception:
             pass
         # hasta una petición por variante del título + la de idMal
-        sleep(ANILIST_MIN_INTERVAL * (len(candidatos_busqueda(a["nombre"])) + 1))
+        _al_mod.esperar_cupo(len(candidatos_busqueda(a["nombre"])) + 1, sleep)
     if sin_id:
         try:
             db.set_config("resolver_fallos", json.dumps(fallos, ensure_ascii=False))
@@ -2199,7 +2200,7 @@ def _actualizar_relaciones(animes: list[dict], anilist_mod=None, sleep=None) -> 
         # Los que no vengan se guardan vacíos para no pedirlos en cada arranque.
         _guardar_relaciones({k: res.get(k, []) for k in lote})
         nuevas += len(lote)
-        sleep(ANILIST_MIN_INTERVAL)
+        _al_mod.esperar_cupo(1, sleep)
     return nuevas
 
 
@@ -2878,7 +2879,7 @@ def _refrescar_todo(animes: list[dict], estado: dict, anilist=None,
                     estado["hechos"] += 1
                 else:
                     pendientes.append(a)
-            sleep(ANILIST_MIN_INTERVAL)
+            _al_mod.esperar_cupo(1, sleep)
     pendientes += [a for a in animes if not a.get("anilist_id")]
 
     for a in pendientes:
@@ -2896,7 +2897,7 @@ def _refrescar_todo(animes: list[dict], estado: dict, anilist=None,
         except Exception:
             estado["fallidos"].append(nombre)
         estado["hechos"] += 1
-        sleep(ANILIST_MIN_INTERVAL * (len(candidatos_busqueda(nombre)) + 1))
+        _al_mod.esperar_cupo(len(candidatos_busqueda(nombre)) + 1, sleep)
     return estado
 
 
@@ -3155,19 +3156,25 @@ async def importar_bulk(req: ImportRequest):
 
     loop = asyncio.get_running_loop()
     resultados = {"añadidos": [], "duplicados": [], "no_encontrados": []}
+    prioridad = [req.fuente_preferida] + [f for f in SCRAPERS if f != req.fuente_preferida]
 
-    for nombre in nombres:
-        # Buscar en fuentes
-        prioridad = [req.fuente_preferida] + [f for f in SCRAPERS if f != req.fuente_preferida]
-        resultado = None
+    def _buscar_uno(nombre):
         for fuente in prioridad:
             scraper = SCRAPERS.get(fuente)
             if not scraper:
                 continue
-            resultado = await loop.run_in_executor(executor, scraper.buscar, nombre)
-            if resultado:
-                break
+            r = scraper.buscar(nombre)
+            if r:
+                return r
+        return None
 
+    # v2.18.22: las búsquedas, 4 a la vez (antes una detrás de otra); se guardan
+    # después en el orden de la lista, para que los repetidos se detecten igual.
+    import core as _core
+    encontrados = await loop.run_in_executor(executor, lambda: _core.en_paralelo(_buscar_uno, nombres, 4))
+    for nombre, resultado in zip(nombres, encontrados, strict=True):
+        if isinstance(resultado, Exception):
+            resultado = None
         if not resultado:
             resultados["no_encontrados"].append(nombre)
             continue
@@ -3895,7 +3902,7 @@ def importar_mal_xml(file: UploadFile = File(...)):
     contenido = file.file.read(8 * 1024 * 1024 + 1)
     if len(contenido) > 8 * 1024 * 1024:
         raise HTTPException(413, "El archivo es demasiado grande.")
-    r = importar_listas.desde_mal_xml(contenido, pausa=lambda: _time.sleep(1.2))
+    r = importar_listas.desde_mal_xml(contenido)   # v2.18.22: el ritmo lo lleva scrapers.anilist.Ritmo
     if not r.get("ok"):
         raise HTTPException(400, r.get("error") or "No se pudo importar")
     return r
@@ -4011,7 +4018,7 @@ def _calcular_secuelas() -> list[dict]:
         db.listar_animes(), anilist_mod._post, ignorados=_secuelas_ignoradas(),
         clave=db.clave_nombre,
         es_adulto=lambda m: "hentai" in {g.lower() for g in (m.get("genres") or [])},
-        pausa=ANILIST_MIN_INTERVAL)
+        pausa=0)                        # v2.18.22: _post ya va al ritmo de AniList
     return items[:16]
 
 
@@ -4439,7 +4446,7 @@ def _fetch_ultimos_episodios(animes: list, max_resolver: int = 5,
                 db.refrescar_metadata_anime(a["nombre"], {"anilist_id": r.anilist_id})
         except Exception:
             pass
-        sleep(ANILIST_MIN_INTERVAL)
+        _al_mod.esperar_cupo(1, sleep)
 
     por_id: dict[int, list[str]] = {}
     for a in items:
@@ -5768,7 +5775,6 @@ async def importar_netflix(req: NetflixImportRequest, request: Request):
     # Las dos cabeceras son propias: otra web no puede mandarlas sin permiso (CORS).
     if request.headers.get("X-Miraru-Extension") != "1" and request.headers.get("X-Miraru-App") != "1":
         raise HTTPException(403, "Solo la extensión de Miraru puede usar esta ruta")
-    import lectura
     if len(req.entradas) > 20000:
         raise HTTPException(413, "Demasiadas filas")
     entradas = [e.model_dump() if hasattr(e, "model_dump") else e.dict() for e in req.entradas]   # Pydantic 1 en el .exe

@@ -25,8 +25,6 @@ def _resolver_fake(monkeypatch):
                     "episodio": episodio, "local": None}
         return {"media": None, "episodio": 0, "local": None}
     monkeypatch.setattr(streaming, "resolver", resolver)
-    import lectura
-    monkeypatch.setattr(lectura.time, "sleep", lambda s: None)
 
 
 def test_lo_mio_a_mi_lista_con_etiqueta_y_lo_de_otro_aparte(db, monkeypatch):
@@ -56,6 +54,7 @@ def test_sin_elegir_todo_a_mi_lista_como_antes(db, monkeypatch):
 def test_endpoints_de_perfiles(db, monkeypatch):
     _resolver_fake(monkeypatch)
     from fastapi.testclient import TestClient
+
     import main
     import trabajos
     db.guardar_aparte("Mamá", [{"titulo": "El Irlandés", "fecha": ""}])
@@ -82,6 +81,7 @@ def test_generos_de_series_en_json():
 
 def test_stats_de_series_sin_corchetes(db):
     from fastapi.testclient import TestClient
+
     import main
     db.guardar_media({"titulo": "Arcane", "tipo": "serie", "genero": ["Animación", "Action & Adventure"]})
     db.guardar_media({"titulo": "Dark", "tipo": "serie", "genero": []})
@@ -112,6 +112,7 @@ def test_la_bandeja_abre_aunque_no_se_abra_al_arrancar(monkeypatch):
 
 def test_quitar_lo_que_solo_vio_otro_perfil(db, monkeypatch):
     from fastapi.testclient import TestClient
+
     import main
     db.guardar_media({"titulo": "Bluey", "tipo": "serie"})          # de una importación de antes, sin perfil
     db.guardar_media({"titulo": "Arcane", "tipo": "serie"})

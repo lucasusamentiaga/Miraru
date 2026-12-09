@@ -963,14 +963,14 @@ body.sel-mode .ac .salir{display:none}
 <!-- Sistema visual unificado (theme.css) -->
 <link rel="stylesheet" href="/static/theme.css">
 <script src="/static/customize.js"></script>
-<script src="/static/retomar.js?v=2.18.21"></script>
-<script src="/static/novedades.js?v=2.18.21" defer></script>
-<script src="/static/selects.js?v=2.18.21" defer></script>
-<script src="/static/temporadas.js?v=2.18.21"></script>
-<script src="/static/primeros.js?v=2.18.21" defer></script>
-<script src="/static/tour.js?v=2.18.21" defer></script>
-<script src="/static/navegador.js?v=2.18.21" defer></script>
-<script src="/static/avisos.js?v=2.18.21" defer></script>
+<script src="/static/retomar.js?v=2.18.22"></script>
+<script src="/static/novedades.js?v=2.18.22" defer></script>
+<script src="/static/selects.js?v=2.18.22" defer></script>
+<script src="/static/temporadas.js?v=2.18.22"></script>
+<script src="/static/primeros.js?v=2.18.22" defer></script>
+<script src="/static/tour.js?v=2.18.22" defer></script>
+<script src="/static/navegador.js?v=2.18.22" defer></script>
+<script src="/static/avisos.js?v=2.18.22" defer></script>
 <script src="/static/i18n-dom.js" defer></script>
 <script src="/static/dialogos.js" defer></script>
 </head>
@@ -1211,7 +1211,7 @@ fetch('/api/version').then(r => r.json()).then(d => {
 <div class="modal-bg" id="modal-extension" onclick="if(event.target===this)cerrarModal('modal-extension')">
   <div class="modal ext" role="dialog" aria-modal="true" aria-labelledby="ext-tit">
     <button class="ext-x" type="button" aria-label="Cerrar" onclick="cerrarModal('modal-extension')">×</button>
-    <div class="ext-hero" aria-hidden="true"><span class="ext-av1">AV1</span><span class="ext-ola"><i></i><i></i><i></i></span><img src="/static/logo.svg?v=2.18.21" alt=""></div>
+    <div class="ext-hero" aria-hidden="true"><span class="ext-av1">AV1</span><span class="ext-ola"><i></i><i></i><i></i></span><img src="/static/logo.svg?v=2.18.22" alt=""></div>
     <h3 id="ext-tit">Lo que ves, apuntado solo</h3>
     <p class="ext-sub">Con la extensión del navegador, cada episodio se apunta en Miraru en ese mismo momento. Si no tenías el anime, se añade solo.</p>
     <ul class="ext-donde">
@@ -1428,7 +1428,7 @@ fetch('/api/version').then(r => r.json()).then(d => {
 <header>
   <!-- v2.18.20: el logo y el nombre llevan al menú de inicio -->
   <a class="h-home" href="/" title="Menú de inicio" aria-label="Miraru: menú de inicio">
-  <img class="logo" src="/static/logo.png?v=2.18.21" alt="" onerror="this.style.display='none'">
+  <img class="logo" src="/static/logo.png?v=2.18.22" alt="" onerror="this.style.display='none'">
   <span class="app-title" id="h-app-name">Miraru</span></a>
   <span class="app-modo" data-solo="manga">Manga</span>
   <a id="update-badge" href="#" target="_blank" rel="noopener" style="display:none;text-decoration:none;background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#1a1a24;border-radius:99px;padding:3px 10px;font-size:11px;font-weight:700;margin-left:6px" title="Nueva versión disponible en GitHub">⬆ <span id="update-badge-txt">v?</span></a>

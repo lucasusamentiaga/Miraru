@@ -101,3 +101,18 @@ def _sin_silencio_nocturno(monkeypatch):
     """v2.18.21: las horas sin avisos (0:00–8:00 de serie) harían que los tests de
     avisos fallasen según la hora a la que se pasan. Los que las prueban la quitan."""
     monkeypatch.setenv("MIRARU_SIN_SILENCIO", "1")
+
+
+@pytest.fixture(autouse=True)
+def _sin_ritmo_ni_descargas(monkeypatch):
+    """v2.18.22: el control de ritmo de AniList no frena los tests (que simulan
+    cientos de peticiones) y la lista de equivalencias nunca se descarga de verdad."""
+    from scrapers import anilist as al
+    monkeypatch.setattr(al, "RITMO", al.Ritmo(limite=10**6))
+    # Ningún test pregunta a AniList de verdad (los que lo simulan cambian _session.post).
+    monkeypatch.setattr(al, "ANILIST_API", "http://127.0.0.1:9/graphql")
+    import equivalencias
+    monkeypatch.setattr(equivalencias, "URL", "http://127.0.0.1:9/sin-red.json")
+    equivalencias.olvidar()
+    yield
+    equivalencias.olvidar()

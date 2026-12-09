@@ -13,6 +13,18 @@ from __future__ import annotations
 # pasos (opcional): frases cortas → «Cómo empezar», numeradas.
 NOVEDADES: list[dict] = [
     {
+        "version": "2.18.22",
+        "titulo": "Tu historial de Netflix, en segundos",
+        "puntos": [
+            {"icono": "⚡", "titulo": "Importar Netflix es casi instantáneo",
+             "texto": "Un historial de 140 títulos entra en unos segundos (antes, más de cinco minutos). Si lo vuelves a importar, al momento."},
+            {"icono": "🎯", "titulo": "Reconoce mejor qué es anime",
+             "texto": "Aunque Netflix lo llame en español, el anime va a tu lista y no a «Series y pelis»."},
+            {"icono": "📥", "titulo": "Listas y metadatos, más rápido",
+             "texto": "Traer tu lista de MyAnimeList o AnimeAV1 y actualizar los datos de tus animes ya no espera más de lo necesario."},
+        ],
+    },
+    {
         "version": "2.18.21",
         "titulo": "Logo nuevo y avisos que llegan siempre",
         "puntos": [
