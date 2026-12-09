@@ -1,7 +1,1 @@
-<svg width="512" height="512" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Miraru">
-  <title>Miraru — monocromo</title>
-  <!-- Un solo color: hereda currentColor (marcas de agua, fondos de color, tamaños pequeños). -->
-  <path d="M60 256 C120 150 188 112 256 112 C324 112 392 150 452 256 C392 362 324 400 256 400 C188 400 120 362 60 256 Z"
-        fill="none" stroke="currentColor" stroke-width="30" stroke-linejoin="round"/>
-  <circle cx="256" cy="256" r="88" fill="currentColor"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Miraru"><title>Miraru — monocromo</title><!-- Un solo color (currentColor): marcas de agua, fondos de color, tamaños pequeños. --><circle cx="256" cy="256" r="200" fill="none" stroke="currentColor" stroke-width="26"/><path d="M180 784V221H202C240 221 278 234 301 247C287 97 219 -8 30 -81L33 -92C320 -46 442 72 461 279H517V41C517 -50 542 -73 655 -73H755C928 -73 975 -45 975 10C975 37 967 53 931 67L928 205H918C893 139 876 92 863 73C855 62 850 59 836 58C822 57 797 57 772 57H688C661 57 657 62 657 75V279H672V229H696C746 229 816 257 817 265V733C838 738 850 746 857 755L727 856L662 784H331L180 843ZM672 307H323V440H672ZM672 468H323V599H672ZM672 627H323V756H672Z" transform="translate(155.3 338.6) scale(0.2004 -0.2004)" fill="currentColor"/></svg>

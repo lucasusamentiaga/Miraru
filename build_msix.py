@@ -95,7 +95,7 @@ def generar_manifiesto(nombre: str, editor: str, editor_visible: str, version: s
       </uap:VisualElements>
       <Extensions>
         <desktop:Extension Category="windows.startupTask" Executable="AnimeTracker.exe" EntryPoint="Windows.FullTrustApplication">
-          <desktop:StartupTask TaskId="MiraruAlEncender" Enabled="false" DisplayName="Miraru" />
+          <desktop:StartupTask TaskId="MiraruAlEncender" Enabled="true" DisplayName="Miraru" />
         </desktop:Extension>
       </Extensions>
     </Application>

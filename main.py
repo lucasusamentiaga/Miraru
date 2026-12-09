@@ -154,6 +154,11 @@ async def _lifespan(app: FastAPI):
     if os.environ.get("MIRARU_PUERTO") and _mobile_mode_active():
         threading.Thread(target=acceso_movil.arrancar, args=(app, int(os.environ["MIRARU_PUERTO"])),
                          daemon=True, name="miraru-red-arranque").start()
+    if os.environ.get("MIRARU_PUERTO"):   # v2.18.18: avisos encendidos de serie (solo con el lanzador)
+        try:
+            _arranque_por_defecto()
+        except Exception:  # noqa: BLE001
+            pass
     if os.environ.get("MIRARU_PUERTO"):   # v2.18.10: «Continuar viendo» en Windows (solo con el lanzador)
         try:
             import jumplist
@@ -943,8 +948,11 @@ def _comprobar_nuevos_episodios() -> list[tuple[str, int]]:
     windows = _avisos_windows()
     if not activos or not (hay_push or movil or windows):
         return []
+    if movil:
+        avisos_movil.reintentar_cola()       # v2.18.18: lo que falló la otra vez
     info = _fetch_ultimos_episodios(activos)
     visto = _notif_cargar_visto()
+    programados = _movil_programados() if movil else {}
     now_ts = _time.time()
     avisados: list[tuple[str, int]] = []
     para_windows: list[tuple[str, str, str]] = []
@@ -973,15 +981,64 @@ def _comprobar_nuevos_episodios() -> list[tuple[str, int]]:
                                     icono=a.get("imagen") or None)
                 except Exception as e:
                     _sync_log.warning("push: %s", e)
-            if movil:
+            # v2.18.18: si ya iba programado en ntfy (le llegó aunque el PC estuviera
+            # apagado), no se repite.
+            if movil and int(programados.get(a["nombre"]) or 0) < ultimo_emitido:
                 # Al tocar el aviso: buscar el anime en AnimeAV1 para verlo ya.
-                clic = "https://animeav1.com/catalogo?search=" + urllib.parse.quote(a["nombre"])
-                avisos_movil.enviar(a["nombre"], texto, clic=clic, icono=a.get("imagen") or "")
+                avisos_movil.enviar(a["nombre"], texto, clic=_clic_movil(a["nombre"]),
+                                    icono=a.get("imagen") or "", cola=True)
+    if movil:
+        _programar_movil(activos, info, programados, now_ts)
     if para_windows:
         _avisar_windows(para_windows)
     if avisados:
         db.set_config(_CFG_NOTIF_VISTO, json.dumps(visto))
     return avisados
+
+
+_CFG_MOVIL_PROGRAMADOS = "avisos_movil_programados"
+# El episodio sale en Japón a la hora de AniList; subtitulado tarda un poco más.
+_MARGEN_MOVIL = 30 * 60
+
+
+def _clic_movil(nombre: str) -> str:
+    return "https://animeav1.com/catalogo?search=" + urllib.parse.quote(nombre)
+
+
+def _movil_programados() -> dict:
+    try:
+        d = json.loads(db.get_config(_CFG_MOVIL_PROGRAMADOS) or "{}")
+        return d if isinstance(d, dict) else {}
+    except ValueError:
+        return {}
+
+
+def _programar_movil(activos: list, info: dict, programados: dict, now_ts: float) -> list[tuple[str, int]]:
+    """v2.18.18: deja en ntfy, con su hora, el aviso del próximo episodio de cada
+    anime que sale en menos de 3 días. Así llega al móvil aunque el PC esté
+    apagado ese día. Devuelve [(nombre, ep)] programados en esta pasada."""
+    import avisos_movil
+    hechos: list[tuple[str, int]] = []
+    nombres = {a["nombre"] for a in activos}
+    limpio = {n: e for n, e in programados.items() if n in nombres}
+    for a in activos:
+        meta = info.get(a["nombre"]) or {}
+        try:
+            ep, at = int(meta.get("next_ep") or 0), float(meta.get("next_at") or 0)
+        except (TypeError, ValueError):
+            continue
+        if not ep or not at or at <= now_ts or at + _MARGEN_MOVIL > now_ts + avisos_movil.MAX_RETRASO:
+            continue
+        if int(limpio.get(a["nombre"]) or 0) >= ep or int(a.get("episodios_vistos") or 0) >= ep:
+            continue
+        if avisos_movil.enviar(a["nombre"], f"Episodio {ep} recién salido", clic=_clic_movil(a["nombre"]),
+                               icono=a.get("imagen") or "", cuando=at + _MARGEN_MOVIL):
+            limpio[a["nombre"]] = ep
+            hechos.append((a["nombre"], ep))
+    if limpio != programados or hechos:
+        db.set_config(_CFG_MOVIL_PROGRAMADOS, json.dumps(limpio, ensure_ascii=False))
+    programados.clear(); programados.update(limpio)
+    return hechos
 
 
 def _avisar_windows(lista: list[tuple[str, str, str]]) -> None:
@@ -991,7 +1048,8 @@ def _avisar_windows(lista: list[tuple[str, str, str]]) -> None:
     try:
         for titulo, texto, nombre in lista[:3] if len(lista) <= 4 else lista[:2]:
             # Al pulsarlo: «¿Ya lo has visto?» con el botón para marcarlo (v2.18.17)
-            bandeja.avisar(titulo, texto + " · Pulsa para marcarlo", url="/app#mas1=" + urllib.parse.quote(nombre, safe=""))
+            ok = bandeja.avisar(titulo, texto + " · Pulsa para marcarlo", url="/app#mas1=" + urllib.parse.quote(nombre, safe=""))
+            _registrar_aviso("windows", titulo, texto, ok)
             _time.sleep(6)          # Windows enseña uno detrás de otro
         if len(lista) > 4:
             resto = [n for _, _, n in lista[2:]]
@@ -999,6 +1057,14 @@ def _avisar_windows(lista: list[tuple[str, str, str]]) -> None:
                            ", ".join(resto[:4]) + ("…" if len(resto) > 4 else ""), url="/app#avisos")
     except Exception as e:  # noqa: BLE001
         _sync_log.warning("bandeja: %s", e)
+
+
+def _registrar_aviso(canal: str, titulo: str, texto: str, ok) -> None:
+    try:
+        import avisos_movil
+        avisos_movil.registrar(canal, titulo, texto, bool(ok))
+    except Exception:  # noqa: BLE001
+        pass
 
 
 def _avisos_windows() -> bool:
@@ -1059,8 +1125,12 @@ def _notif_daemon_loop():
                 _avisos_del_dia()
         except Exception as e:  # noqa: BLE001
             _sync_log.warning("avisos del día: %s", e)
-        _time.sleep(3600)
+        _time.sleep(_NOTIF_CADA)
 
+
+# v2.18.18: cada 30 min (antes 1 h) y la primera a los 90 s de arrancar: al
+# encender el PC, lo que salió mientras estaba apagado avisa enseguida.
+_NOTIF_CADA = 1800
 
 
 def _start_notif_daemon_once():
@@ -1069,7 +1139,7 @@ def _start_notif_daemon_once():
         return
     _notif_daemon_started = True
     def _run():
-        _time.sleep(300)  # 5 min tras arranque
+        _time.sleep(90)  # v2.18.18: antes 5 min
         _notif_daemon_loop()
     threading.Thread(target=_run, daemon=True, name="notif-daemon").start()
 
@@ -4052,9 +4122,34 @@ class SegundoPlanoRequest(BaseModel):
 
 
 def _estado_segundo_plano() -> dict:
+    import avisos_movil
     import bandeja
+    import plus
+    m = avisos_movil.estado()
     return {"windows": bandeja.ES_WINDOWS, "bandeja": bandeja.activa(), "store": bandeja.en_paquete(),
-            "arranque": bandeja.arranque_activo(), "avisos_windows": db.get_config("avisos_windows") != "0"}
+            "arranque": bandeja.arranque_activo(), "avisos_windows": db.get_config("avisos_windows") != "0",
+            # v2.18.18: el móvil, de un vistazo (programados = ya esperan en ntfy con su hora)
+            "movil": {"activo": bool(m["activo"] and plus.activo()), "plus": plus.activo(),
+                      "programados": len(_movil_programados()), "en_cola": avisos_movil.pendientes_en_cola()}}
+
+
+@app.get("/api/notif/registro")
+async def notif_registro():
+    """v2.18.18: los últimos avisos mandados (Windows y móvil) y si salieron bien."""
+    import avisos_movil
+    return {"registro": list(reversed(avisos_movil.registro())), "programados": _movil_programados()}
+
+
+def _arranque_por_defecto() -> None:
+    """v2.18.18: «Abrir al encender el PC» viene encendido de serie (una sola vez:
+    si luego lo apagas, se respeta). Así los avisos llegan sin tener que acordarse
+    de abrir Miraru. En la Store lo hace el manifiesto (StartupTask Enabled)."""
+    import bandeja
+    if db.get_config("arranque_por_defecto") or not bandeja.ES_WINDOWS or bandeja.en_paquete():
+        return
+    db.set_config("arranque_por_defecto", "1")
+    if bandeja.arranque_activo() is False:
+        bandeja.poner_arranque(True)
 
 
 @app.get("/api/sistema/segundo-plano")
@@ -4069,6 +4164,8 @@ async def segundo_plano_cambiar(req: SegundoPlanoRequest):
     if req.avisos_windows is not None:
         db.set_config("avisos_windows", "1" if req.avisos_windows else "0")
     abre_ajustes = False
+    if req.arranque is not None:
+        db.set_config("arranque_por_defecto", "1")
     if req.arranque is not None and bandeja.poner_arranque(req.arranque) is None:   # Store: lo lleva Windows
         bandeja.abrir_ajustes_arranque()
         abre_ajustes = True

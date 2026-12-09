@@ -13,15 +13,21 @@ from __future__ import annotations
 # pasos (opcional): frases cortas → «Cómo empezar», numeradas.
 NOVEDADES: list[dict] = [
     {
-        "version": "2.18.17",
-        "titulo": "Logo nuevo y un menú junto al reloj más útil",
+        "version": "2.18.18",
+        "titulo": "Logo nuevo y avisos que llegan siempre",
         "puntos": [
+            {"icono": "🔴", "titulo": "Logo nuevo: el sello de Miraru",
+             "texto": "Un sello carmesí con 見, «mirar» en japonés, de donde viene Miraru. Se reconoce de un vistazo en la barra de tareas."},
+            {"icono": "📲", "titulo": "Avisos en el móvil aunque el PC esté apagado",
+             "texto": "Miraru deja programado el aviso del próximo episodio con su hora: te llega al móvil aunque ese día no enciendas el PC."},
+            {"icono": "🔁", "titulo": "Ningún aviso se pierde",
+             "texto": "Si no hay internet cuando sale un episodio, el aviso se reintenta solo. En Avisos ves los últimos que se mandaron."},
+            {"icono": "🔔", "titulo": "Avisos encendidos de serie",
+             "texto": "Miraru se abre en segundo plano al encender el PC y mira cada 30 minutos si hay episodios nuevos."},
             {"icono": "✅", "titulo": "Marca el episodio desde el aviso",
              "texto": "Al pulsar el aviso de un episodio nuevo, Miraru te pregunta si ya lo has visto y lo marca con un clic."},
             {"icono": "✨", "titulo": "Tu año en anime, en diciembre",
              "texto": "Del 10 de diciembre al 10 de enero, tu resumen del año sale arriba de tu lista, a un clic."},
-            {"icono": "👁️", "titulo": "Logo nuevo",
-             "texto": "Miraru viene de «mirar»: ahora su logo es un ojo con el play en el centro. Se reconoce mejor en la barra de tareas."},
             {"icono": "🖱️", "titulo": "Clic derecho en el icono del reloj",
              "texto": "Marca el siguiente episodio de lo que estás viendo sin abrir Miraru, ve directo a Estadísticas, Calendario o Noticias y enciende o apaga los avisos de Windows."},
             {"icono": "🌐", "titulo": "El idioma, a la vista",

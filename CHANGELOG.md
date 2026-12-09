@@ -1,5 +1,18 @@
 # Changelog
 
+## v2.18.18 — Logo sello carmesí y avisos que llegan siempre
+
+- **Logo nuevo (B2, «Sello carmesí»)**: hanko carmesí con 見 (Noto Serif CJK JP Black, como trazado) sobre placa
+  oscura; variante simplificada a ≤24 px para icon.ico. Cambiado en logo.svg/png, icon.ico, logo-mono,
+  logo-lockup, logo-animated (el sello se estampa), iconos de la extensión y el anillo del menú (carmesí).
+- **Móvil aunque el PC esté apagado**: cada pasada deja programado en ntfy (`delay`, máx. 3 días) el aviso del
+  próximo episodio a su hora + 30 min (`avisos_movil_programados`); si luego sale con el PC encendido no se repite.
+- **Reintentos**: si ntfy falla, el aviso va a `avisos_movil_cola` y se reenvía en la siguiente pasada (2 días).
+- **Registro**: últimos 40 avisos (Windows y móvil) en `avisos_registro`; GET /api/notif/registro y «Últimos
+  avisos enviados» en el panel de Avisos, con el estado del móvil.
+- **De serie**: «Abrir al encender el PC» se enciende la primera vez (una vez; si lo apagas se respeta) y en la
+  Store el StartupTask pasa a `Enabled="true"`. El daemon mira cada 30 min y la primera vez a los 90 s.
+
 ## v2.18.17 — Primeros pasos, marcar desde el aviso y tu año
 
 - **Primeros pasos** (static/primeros.js): la primera vez ya no salta el recorrido de 9 pasos sobre una lista

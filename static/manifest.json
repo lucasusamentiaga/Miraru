@@ -8,7 +8,7 @@
   "display": "standalone",
   "orientation": "any",
   "background_color": "#0a0812",
-  "theme_color": "#7c3aed",
+  "theme_color": "#e11d48",
   "categories": ["entertainment", "lifestyle", "utilities"],
   "icons": [
     {
@@ -36,5 +36,5 @@
     { "name": "Recomendaciones", "url": "/recomendaciones" },
     { "name": "Series y pelis",  "url": "/peliculas" }
   ],
-  "version": "2.18.17"
+  "version": "2.18.18"
 }

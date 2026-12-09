@@ -44,6 +44,15 @@
 .mav-win small{display:block;color:var(--muted,#a49dc0);font-size:12px;line-height:1.4}
 .mav-win .ir{flex:none;height:28px;padding:0 10px;border-radius:8px;border:1px solid var(--border,#2b2542);background:transparent;color:inherit;font:600 12px inherit;cursor:pointer}
 .mav-win .ir:hover{border-color:var(--accent,#7c3aed)}
+.mav-reg{margin:6px 8px 10px;border-radius:12px;border:1px solid var(--border,#2b2542)}
+.mav-reg summary{cursor:pointer;padding:10px 12px;font-weight:700;font-size:12px;color:var(--muted,#a49dc0);list-style:none}
+.mav-reg summary::-webkit-details-marker{display:none}
+.mav-reg summary::before{content:'›';display:inline-block;margin-right:6px;transition:transform .15s}
+.mav-reg[open] summary::before{transform:rotate(90deg)}
+.mav-reg-f{display:flex;gap:8px;align-items:center;padding:6px 12px;border-top:1px solid var(--border,#2b2542);font-size:12px}
+.mav-reg-f .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mav-reg-f .w{flex:none;color:var(--muted,#a49dc0);font-variant-numeric:tabular-nums}
+.mav-reg-f.mal .w{color:#f87171}
 .mav-seg{margin:0 8px 10px;padding:10px 12px;border-radius:12px;background:rgba(220,38,38,.08);border:1px solid rgba(248,113,113,.35)}
 .mav-seg b{display:block;font-size:13px}
 .mav-seg small{display:block;color:var(--muted,#a49dc0);font-size:12px;line-height:1.4}
@@ -205,8 +214,43 @@
       sw2.onclick = async () => { sw2.disabled = true; await cambiarSistema({arranque: !_sis.arranque}); pintar(cuerpo, p); };
       f2.append(sw2);
     }
-    caja.append(f1, f2);
+    // v2.18.18: el móvil, en la misma caja (programados = ya esperan su hora en el servidor de avisos)
+    const m = _sis.movil || {};
+    const f3 = el('div', 'fila'), t3 = el('div', 't');
+    t3.append(el('b', '', m.activo ? 'Avisos en el móvil: activados' : 'Avisos en el móvil: sin conectar'),
+              el('small', '', m.activo
+                ? (m.programados ? m.programados + ' ' + tr('episodios ya programados: te llegan aunque el PC esté apagado.')
+                                 : tr('Te llegan aunque el PC esté apagado, en cuanto sale el episodio.'))
+                  + (m.en_cola ? ' ' + m.en_cola + ' ' + tr('pendientes de reenviar.') : '')
+                : 'Escanea un código con el móvil y te llega cada episodio, estés donde estés.'));
+    const ir3 = el('button', 'ir', m.activo ? 'Ajustes ›' : 'Conectar ›'); ir3.type = 'button';
+    ir3.onclick = () => { cerrar(); if (window.MiraruPlus) window.MiraruPlus.abrir('movil'); };
+    f3.append(t3, ir3);
+    caja.append(f1, f2, f3);
     return caja;
+  }
+
+  // v2.18.18: «Últimos avisos»: qué se mandó, por dónde y si salió bien
+  let _regN = 0;
+  async function bloqueRegistro(cuerpo) {
+    const n = ++_regN;          // el panel se repinta: solo vale la última petición
+    let r = [];
+    try { const x = await fetch('/api/notif/registro'); r = x.ok ? (await x.json()).registro || [] : []; } catch (e) {}
+    if (n !== _regN || !r.length || !document.getElementById('mav')) return;
+    cuerpo.querySelector('.mav-reg')?.remove();
+    const det = el('details', 'mav-reg');
+    const sum = el('summary', '', 'Últimos avisos enviados');
+    const c = el('span'); c.textContent = ' · ' + r.length; sum.append(c);
+    det.append(sum);
+    r.slice(0, 12).forEach(x => {
+      const f = el('div', 'mav-reg-f' + (x.ok ? '' : ' mal'));
+      const q = el('span', 'q'); q.textContent = x.canal.startsWith('movil') ? '📲' : '🖥';
+      const n = el('span', 'n'); n.textContent = x.titulo.replace(/^📺 /, ''); n.setAttribute('data-no-i18n', '');
+      const w = el('span', 'w'); w.textContent = x.ok ? cuando(x.t) : tr('falló') + ' · ' + cuando(x.t);
+      if (x.canal.includes('programado')) w.textContent = tr('programado') + ' · ' + w.textContent;
+      f.append(q, n, w); det.append(f);
+    });
+    cuerpo.append(det);
   }
 
   // v2.18.13: lo que tienes a medias y las webs bloqueadas
@@ -389,6 +433,8 @@
       f.append(portada(x.imagen), i, t, q);
       cuerpo.append(f);
     });
+
+    bloqueRegistro(cuerpo);
 
     // Pie
     p.querySelector('.mav-pie')?.remove();

@@ -1,18 +1,1 @@
-<svg width="512" height="512" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Miraru">
-  <title>Miraru</title>
-  <desc>El ojo se abre (para splash e inicio).</desc>
-  <defs>
-    <linearGradient id="miraruGrad" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#6d28d9"/>
-      <stop offset="0.55" stop-color="#9333ea"/>
-      <stop offset="1" stop-color="#c026d3"/>
-    </linearGradient>
-  </defs>
-  <!-- Placa de marca -->
-  <rect x="8" y="8" width="496" height="496" rx="120" fill="url(#miraruGrad)"/>
-  <!-- El ojo: «mirar» (Miraru) -->
-  <path transform-origin="256 256" d="M60 256 C120 150 188 112 256 112 C324 112 392 150 452 256 C392 362 324 400 256 400 C188 400 120 362 60 256 Z" fill="#ffffff"><animateTransform attributeName="transform" type="scale" values="1 0.05;1 1" dur="0.6s" calcMode="spline" keySplines="0.16 1 0.3 1" fill="freeze"/></path>
-  <!-- El iris es el play: lo que ves -->
-  <circle cx="256" cy="256" r="96" fill="#2e1065"/>
-  <path d="M232 206 L232 306 L314 256 Z" fill="#ffffff" stroke="#ffffff" stroke-width="18" stroke-linejoin="round"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Miraru"><title>Miraru</title><desc>El sello se estampa (splash e inicio).</desc><!-- Sello (hanko) carmesí con 見: «miru», mirar, de donde viene Miraru --><rect x="8" y="8" width="496" height="496" rx="112" fill="#140a26"/><g transform-origin="256 256"><animateTransform attributeName="transform" type="scale" values="1.18;0.97;1" keyTimes="0;0.7;1" dur="0.55s" calcMode="spline" keySplines="0.16 1 0.3 1;0.3 0 0.2 1" fill="freeze"/><animate attributeName="opacity" values="0;1" dur="0.25s" fill="freeze"/><path d="M256 70 C362 68 444 150 442 256 C444 364 360 444 256 442 C150 446 68 362 70 256 C66 150 150 66 256 70Z" fill="#e11d48"/><circle cx="256" cy="256" r="150" fill="none" stroke="#fff1f2" stroke-width="9"/><path d="M180 784V221H202C240 221 278 234 301 247C287 97 219 -8 30 -81L33 -92C320 -46 442 72 461 279H517V41C517 -50 542 -73 655 -73H755C928 -73 975 -45 975 10C975 37 967 53 931 67L928 205H918C893 139 876 92 863 73C855 62 850 59 836 58C822 57 797 57 772 57H688C661 57 657 62 657 75V279H672V229H696C746 229 816 257 817 265V733C838 738 850 746 857 755L727 856L662 784H331L180 843ZM672 307H323V440H672ZM672 468H323V599H672ZM672 627H323V756H672Z" transform="translate(162.7 332.9) scale(0.1857 -0.1857)" fill="#fff1f2"/></g><circle cx="410" cy="150" r="7" fill="#e11d48"/><circle cx="104" cy="380" r="5" fill="#e11d48"/></svg>

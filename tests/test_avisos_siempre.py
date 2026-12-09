@@ -1,0 +1,113 @@
+"""v2.18.18: avisos que llegan siempre (programados en ntfy, reintentos y registro)."""
+from __future__ import annotations
+
+import importlib
+import time
+
+import pytest
+
+
+class _Ses:
+    def __init__(self, codigo=200):
+        self.enviados, self.codigo = [], codigo
+
+    def post(self, url, json=None, timeout=None):
+        self.enviados.append(json)
+        if self.codigo is None:
+            raise OSError("sin red")
+        return type("R", (), {"status_code": self.codigo})()
+
+
+@pytest.fixture
+def main(db):
+    import main as m
+    importlib.reload(m)
+    return m
+
+
+def _frieren(db, vistos=3):
+    db.guardar_anime({"nombre": "Frieren", "episodios_vistos": vistos, "estado_usuario": "viendo"})
+    with db.get_conn() as conn:
+        conn.execute("UPDATE animes SET notif_activa=1 WHERE nombre='Frieren'")
+    db._invalidar_cache()
+
+
+def test_programado_lleva_delay_y_se_registra(db):
+    import avisos_movil
+    avisos_movil.activar()
+    s = _Ses()
+    t = time.time() + 3600
+    assert avisos_movil.enviar("Frieren", "Episodio 5", sesion=s, cuando=t)
+    assert s.enviados[0]["delay"] == str(int(t))
+    # Más allá de 3 días ntfy no lo guarda: se recorta
+    avisos_movil.enviar("Frieren", "x", sesion=s, cuando=time.time() + 10 * 86400)
+    assert int(s.enviados[1]["delay"]) <= time.time() + avisos_movil.MAX_RETRASO + 1
+    reg = avisos_movil.registro()
+    assert reg[-1]["canal"] == "movil (programado)" and reg[-1]["ok"]
+
+
+def test_si_falla_se_reintenta(db):
+    import avisos_movil
+    avisos_movil.activar()
+    assert not avisos_movil.enviar("Frieren", "Episodio 5", sesion=_Ses(None), cola=True)
+    assert avisos_movil.pendientes_en_cola() == 1
+    assert avisos_movil.reintentar_cola(sesion=_Ses(500)) == 0 and avisos_movil.pendientes_en_cola() == 1
+    s = _Ses()
+    assert avisos_movil.reintentar_cola(sesion=s) == 1 and avisos_movil.pendientes_en_cola() == 0
+    assert "_t" not in s.enviados[0] and s.enviados[0]["title"] == "Frieren"
+
+
+def test_programa_el_proximo_y_no_lo_repite(main, db, monkeypatch):
+    import avisos_movil
+    _frieren(db, vistos=4)
+    avisos_movil.activar()
+    llamadas = []
+    monkeypatch.setattr(avisos_movil, "enviar", lambda t, x, **k: llamadas.append((t, x, k.get("cuando", 0))) or True)
+    sale = time.time() + 2 * 86400
+    monkeypatch.setattr(main, "_fetch_ultimos_episodios",
+                        lambda activos: {"Frieren": {"next_ep": 5, "next_at": sale, "total": 12}})
+    assert main._comprobar_nuevos_episodios() == []
+    assert llamadas == [("Frieren", "Episodio 5 recién salido", sale + main._MARGEN_MOVIL)]
+    assert main._movil_programados() == {"Frieren": 5}
+    main._comprobar_nuevos_episodios()
+    assert len(llamadas) == 1                       # ya estaba programado
+    # Sale el 5 con el PC encendido: no se manda otra vez al móvil
+    monkeypatch.setattr(main, "_fetch_ultimos_episodios",
+                        lambda activos: {"Frieren": {"next_ep": 6, "next_at": time.time() + 30 * 86400, "total": 12}})
+    monkeypatch.setattr(main, "_ultimo_emitido", lambda meta, now: 5)
+    assert main._comprobar_nuevos_episodios() == [("Frieren", 5)]
+    assert len(llamadas) == 1
+
+
+def test_lejos_no_se_programa(main, db, monkeypatch):
+    import avisos_movil
+    _frieren(db, vistos=4)
+    avisos_movil.activar()
+    llamadas = []
+    monkeypatch.setattr(avisos_movil, "enviar", lambda *a, **k: llamadas.append(a) or True)
+    monkeypatch.setattr(main, "_fetch_ultimos_episodios",
+                        lambda activos: {"Frieren": {"next_ep": 5, "next_at": time.time() + 6 * 86400, "total": 12}})
+    main._comprobar_nuevos_episodios()
+    assert llamadas == []
+
+
+def test_arranque_de_serie_una_sola_vez(main, db, monkeypatch):
+    import bandeja
+    puesto = []
+    monkeypatch.setattr(bandeja, "ES_WINDOWS", True)
+    monkeypatch.setattr(bandeja, "en_paquete", lambda: False)
+    monkeypatch.setattr(bandeja, "arranque_activo", lambda: False)
+    monkeypatch.setattr(bandeja, "poner_arranque", lambda v: puesto.append(v) or v)
+    main._arranque_por_defecto()
+    main._arranque_por_defecto()
+    assert puesto == [True]
+
+
+def test_el_panel_ve_el_movil(main, db):
+    from fastapi.testclient import TestClient
+    import avisos_movil
+    avisos_movil.activar()
+    with TestClient(main.app, client=("127.0.0.1", 1)) as c:
+        m = c.get("/api/sistema/segundo-plano").json()["movil"]
+        assert m["activo"] is True and m["programados"] == 0
+        assert c.get("/api/notif/registro").json()["registro"] == []

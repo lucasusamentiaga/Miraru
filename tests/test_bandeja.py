@@ -25,7 +25,7 @@ def test_arrancado_con_windows_por_argumento(monkeypatch):
 
 def test_paquete_declara_la_tarea_de_arranque_apagada():
     xml = build_msix.generar_manifiesto("123Lucas.Miraru", "CN=ABC-123", "Lucas", "2.18.12.0")
-    assert 'Category="windows.startupTask"' in xml and 'Enabled="false"' in xml
+    assert 'Category="windows.startupTask"' in xml and 'Enabled="true"' in xml
     assert 'IgnorableNamespaces="uap rescap desktop"' in xml
 
 
