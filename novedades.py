@@ -13,9 +13,13 @@ from __future__ import annotations
 # pasos (opcional): frases cortas → «Cómo empezar», numeradas.
 NOVEDADES: list[dict] = [
     {
-        "version": "2.18.18",
+        "version": "2.18.19",
         "titulo": "Logo nuevo y avisos que llegan siempre",
         "puntos": [
+            {"icono": "📅", "titulo": "Tu semana, el lunes en el móvil",
+             "texto": "Cada lunes a las 9:00 te llega al móvil lo que sale esa semana de lo que sigues, día por día."},
+            {"icono": "🦊", "titulo": "Un zorro te acompaña",
+             "texto": "Cuando tu lista está vacía o estás al día, aparece el zorro de Miraru."},
             {"icono": "🔴", "titulo": "Logo nuevo: el sello de Miraru",
              "texto": "Un sello carmesí con 見, «mirar» en japonés, de donde viene Miraru. Se reconoce de un vistazo en la barra de tareas."},
             {"icono": "📲", "titulo": "Avisos en el móvil aunque el PC esté apagado",

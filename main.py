@@ -989,6 +989,10 @@ def _comprobar_nuevos_episodios() -> list[tuple[str, int]]:
                                     icono=a.get("imagen") or "", cola=True)
     if movil:
         _programar_movil(activos, info, programados, now_ts)
+        try:
+            _semana_movil(activos, info, now_ts)
+        except Exception as e:  # noqa: BLE001
+            _sync_log.warning("semana móvil: %s", e)
     if para_windows:
         _avisar_windows(para_windows)
     if avisados:
@@ -999,6 +1003,58 @@ def _comprobar_nuevos_episodios() -> list[tuple[str, int]]:
 _CFG_MOVIL_PROGRAMADOS = "avisos_movil_programados"
 # El episodio sale en Japón a la hora de AniList; subtitulado tarda un poco más.
 _MARGEN_MOVIL = 30 * 60
+
+
+_DIAS_ES = ("Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo")
+
+
+def _semana_en_emision(activos: list, info: dict, desde: float, hasta: float) -> list[tuple[float, str, int]]:
+    """Episodios que salen entre `desde` y `hasta`: el próximo de AniList y, como
+    casi todo sale semanal, los siguientes cada 7 días (sin pasar del total)."""
+    salen: list[tuple[float, str, int]] = []
+    for a in activos:
+        meta = info.get(a["nombre"]) or {}
+        try:
+            ep, at, total = int(meta.get("next_ep") or 0), float(meta.get("next_at") or 0), int(meta.get("total") or 0)
+        except (TypeError, ValueError):
+            continue
+        while ep and at and at < hasta and (not total or ep <= total):
+            if at >= desde:
+                salen.append((at, a["nombre"], ep))
+            ep, at = ep + 1, at + 7 * 86400
+    return sorted(salen)
+
+
+def _semana_movil(activos: list, info: dict, now_ts: float) -> Optional[str]:
+    """v2.18.19: el lunes a las 9:00, al móvil, lo que sale esa semana de lo que sigues.
+    Se programa en ntfy hasta 3 días antes: llega aunque el PC esté apagado el lunes.
+    Devuelve la semana (ISO) programada en esta pasada, o None."""
+    import avisos_movil
+    if db.get_config("resumen_semanal") == "0":
+        return None
+    hoy = datetime.datetime.fromtimestamp(now_ts)
+    lunes = (hoy - datetime.timedelta(days=hoy.weekday())).replace(hour=9, minute=0, second=0, microsecond=0)
+    for objetivo in (lunes, lunes + datetime.timedelta(days=7)):
+        t = objetivo.timestamp()
+        semana = f"{objetivo.isocalendar()[0]}-{objetivo.isocalendar()[1]:02d}"
+        hechas = (db.get_config("movil_semana") or "").split(",")
+        if semana in hechas:
+            continue
+        # Por delante: si cabe en ntfy (3 días). Ya pasado: hasta las 21:00 (PC encendido tarde).
+        if not (0 < t - now_ts <= avisos_movil.MAX_RETRASO or 0 <= now_ts - t <= 12 * 3600):
+            continue
+        salen = _semana_en_emision(activos, info, t, t + 7 * 86400)
+        if not salen:
+            continue
+        por_dia: dict[int, list[str]] = {}
+        for at, nombre, ep in salen:
+            por_dia.setdefault(datetime.datetime.fromtimestamp(at).weekday(), []).append(f"{nombre} ({ep})")
+        texto = "\n".join(f"{_DIAS_ES[d]}: " + ", ".join(n) for d, n in sorted(por_dia.items()))
+        titulo = f"📅 Esta semana salen {len(salen)} episodio" + ("s" if len(salen) != 1 else "")
+        if avisos_movil.enviar(titulo, texto, etiquetas="calendar", clic="", cuando=t, cola=True):
+            db.set_config("movil_semana", ",".join([x for x in hechas if x][-3:] + [semana]))
+            return semana
+    return None
 
 
 def _clic_movil(nombre: str) -> str:

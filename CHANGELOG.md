@@ -1,5 +1,15 @@
 # Changelog
 
+## v2.18.19 — Tu semana en el móvil y el zorro de Miraru
+
+- **Resumen del lunes en el móvil**: `_semana_movil` programa en ntfy (lunes 9:00, hasta 3 días antes; si el PC se
+  enciende tarde, vale hasta las 21:00) «📅 Esta semana salen N episodios» con los episodios por día. Proyecta
+  el próximo episodio de AniList cada 7 días sin pasar del total. Semanas hechas en `movil_semana`; se apaga
+  con `resumen_semanal=0`.
+- **Mascota**: el zorro (D3) sin placa, en static/mascota.svg (guiño), mascota-feliz.svg y mascota-curioso.svg:
+  lista vacía, manga vacío, «Sin resultados» y «Estás al día» en Avisos. El título de la lista vacía deja el
+  texto degradado (color sólido).
+
 ## v2.18.18 — Logo sello carmesí y avisos que llegan siempre
 
 - **Logo nuevo (B2, «Sello carmesí»)**: hanko carmesí con 見 (Noto Serif CJK JP Black, como trazado) sobre placa

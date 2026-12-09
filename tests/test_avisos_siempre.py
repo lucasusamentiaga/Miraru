@@ -111,3 +111,24 @@ def test_el_panel_ve_el_movil(main, db):
         m = c.get("/api/sistema/segundo-plano").json()["movil"]
         assert m["activo"] is True and m["programados"] == 0
         assert c.get("/api/notif/registro").json()["registro"] == []
+
+
+def test_resumen_del_lunes_se_programa(main, db, monkeypatch):
+    import datetime
+    import avisos_movil
+    avisos_movil.activar()
+    # Sábado 12-12-2026 a las 12:00 → el lunes 14 a las 9:00 cabe en ntfy
+    ahora = datetime.datetime(2026, 12, 12, 12, 0).timestamp()
+    lunes = datetime.datetime(2026, 12, 14, 9, 0).timestamp()
+    activos = [{"nombre": "Frieren"}, {"nombre": "Dandadan"}]
+    info = {"Frieren": {"next_ep": 5, "next_at": lunes + 3600 * 30, "total": 6},     # martes
+            "Dandadan": {"next_ep": 3, "next_at": ahora + 3600, "total": 12}}         # hoy y el sábado siguiente
+    llamadas = []
+    monkeypatch.setattr(avisos_movil, "enviar", lambda t, x, **k: llamadas.append((t, x, k["cuando"])) or True)
+    assert main._semana_movil(activos, info, ahora) == "2026-51"
+    titulo, texto, cuando = llamadas[0]
+    assert cuando == lunes and titulo == "📅 Esta semana salen 2 episodios"
+    assert "Martes: Frieren (5)" in texto and "Frieren (6)" not in texto and "Sábado: Dandadan (4)" in texto
+    assert main._semana_movil(activos, info, ahora) is None          # no se repite
+    # Sin nada que salga, no manda nada
+    assert main._semana_en_emision([{"nombre": "X"}], {"X": {"next_ep": 0}}, 0, 1e12) == []

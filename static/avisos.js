@@ -44,6 +44,8 @@
 .mav-win small{display:block;color:var(--muted,#a49dc0);font-size:12px;line-height:1.4}
 .mav-win .ir{flex:none;height:28px;padding:0 10px;border-radius:8px;border:1px solid var(--border,#2b2542);background:transparent;color:inherit;font:600 12px inherit;cursor:pointer}
 .mav-win .ir:hover{border-color:var(--accent,#7c3aed)}
+.mav-aldia{display:flex;align-items:center;gap:12px;text-align:left}
+.mav-aldia img{flex:none;width:44px;height:44px}
 .mav-reg{margin:6px 8px 10px;border-radius:12px;border:1px solid var(--border,#2b2542)}
 .mav-reg summary{cursor:pointer;padding:10px 12px;font-weight:700;font-size:12px;color:var(--muted,#a49dc0);list-style:none}
 .mav-reg summary::-webkit-details-marker{display:none}
@@ -314,8 +316,12 @@
     if (pend.length) { const c = el('span'); c.textContent = '· ' + pend.length; h1.append(c); }
     cuerpo.append(h1);
     if (!pend.length) {
-      cuerpo.append(el('div', 'mav-vacio', (d.vigilados || []).length ? '✨ Estás al día: no hay episodios nuevos sin ver.'
-                                                                        : 'Aquí saldrán los episodios nuevos de lo que sigues.'));
+      // v2.18.19: al día → el zorro contento
+      const alDia = (d.vigilados || []).length > 0;
+      const v = el('div', 'mav-vacio mav-aldia');
+      const z = document.createElement('img'); z.src = alDia ? '/static/mascota-feliz.svg' : '/static/mascota.svg'; z.alt = ''; z.width = z.height = 44;
+      v.append(z, el('span', '', alDia ? 'Estás al día: no hay episodios nuevos sin ver.' : 'Aquí saldrán los episodios nuevos de lo que sigues.'));
+      cuerpo.append(v);
     }
     pend.forEach(x => {
       const f = el('div', 'mav-fila');
