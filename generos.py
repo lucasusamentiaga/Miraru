@@ -15,6 +15,10 @@ import i18n
 # inglés → (es, fr, de)
 _G: dict[str, tuple[str, str, str]] = {
     "Action": ("Acción", "Action", "Action"),
+    # v2.18.20: los dobles de TMDB (series), que llegan así aunque se pidan en español
+    "Action & Adventure": ("Acción y aventura", "Action et aventure", "Action & Abenteuer"),
+    "Sci-Fi & Fantasy": ("Ciencia ficción y fantasía", "Science-fiction et fantastique", "Sci-Fi & Fantasy"),
+    "War & Politics": ("Bélica y política", "Guerre et politique", "Krieg & Politik"),
     "Adventure": ("Aventura", "Aventure", "Abenteuer"),
     "Comedy": ("Comedia", "Comédie", "Komödie"),
     "Drama": ("Drama", "Drame", "Drama"),
@@ -134,3 +138,23 @@ def mapa(lang: str | None = None) -> dict[str, str]:
     if lang not in _IDX:
         return {}
     return {k: v[_IDX[lang]] for k, v in _G.items() if v[_IDX[lang]] != k}
+
+
+def separar(valor) -> list[str]:
+    """v2.18.20: los géneros de una ficha, como lista, vengan como vengan:
+    lista, texto «Acción, Drama» (anime) o JSON '["Acción", "Drama"]' (series y
+    pelis). Antes se partía todo por comas y salían «["Animación"» y «[]»."""
+    if not valor:
+        return []
+    if isinstance(valor, (list, tuple)):
+        return [str(g).strip() for g in valor if str(g).strip()]
+    texto = str(valor).strip()
+    if texto.startswith("["):
+        try:
+            import json
+            datos = json.loads(texto)
+            if isinstance(datos, list):
+                return [str(g).strip() for g in datos if str(g).strip()]
+        except ValueError:
+            texto = texto.strip("[]")
+    return [g.strip().strip('"\'') for g in texto.split(",") if g.strip().strip('"\'')]

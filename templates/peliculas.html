@@ -117,8 +117,8 @@ select:focus,.modal input:focus{border-color:var(--accent)}
 <!-- Sistema visual unificado (theme.css) -->
 <link rel="stylesheet" href="/static/theme.css">
 <script src="/static/customize.js"></script>
-<script src="/static/tour.js?v=2.18.19" defer></script>
-<script src="/static/selects.js?v=2.18.19" defer></script>
+<script src="/static/tour.js?v=2.18.20" defer></script>
+<script src="/static/selects.js?v=2.18.20" defer></script>
 <script src="/static/i18n-dom.js" defer></script>
 <script src="/static/dialogos.js" defer></script>
 </head>
@@ -158,6 +158,10 @@ select:focus,.modal input:focus{border-color:var(--accent)}
     <option value="completado">✅ Completado</option>
     <option value="abandonado">❌ Abandonado</option>
     <option value="pausa">⏸ En pausa</option>
+  </select>
+  <!-- v2.18.20: de qué perfil de Netflix vino (solo si has importado alguno) -->
+  <select id="filter-perfil" onchange="render()" style="width:auto;min-width:150px" aria-label="Perfil de Netflix" hidden>
+    <option value="">Todos los perfiles</option>
   </select>
   <button class="btn btn-ghost" id="fav-toggle" onclick="toggleFavFilter()" title="Solo favoritos">⭐</button>
   <div style="margin-left:auto;display:flex;gap:8px">
@@ -285,6 +289,17 @@ function toggleFavFilter(){
   render();
 }
 
+// v2.18.20: perfiles de Netflix (de quién vino cada serie o peli)
+window._PERFILES_NF = {};
+fetch('/api/netflix/perfiles').then(r => r.ok ? r.json() : null).then(d => {
+  const ps = Object.entries((d && d.perfiles) || {}).filter(([, x]) => (x.media || []).length);
+  const sel = document.getElementById('filter-perfil');
+  if (!sel || !ps.length) return;
+  window._PERFILES_NF = Object.fromEntries(ps);
+  ps.forEach(([p]) => { const o = document.createElement('option'); o.value = p; o.textContent = p; o.setAttribute('data-no-i18n', ''); sel.append(o); });
+  sel.hidden = false;
+}).catch(() => {});
+
 function render(){
   const c = document.getElementById('content');
   const bar = document.getElementById('collection-bar');
@@ -301,7 +316,10 @@ function render(){
   // Filtrar
   const q = (document.getElementById('filter-local')?.value || '').toLowerCase().trim();
   const estadoF = document.getElementById('filter-estado')?.value || 'all';
+  const perfilF = document.getElementById('filter-perfil')?.value || '';
+  const idsPerfil = perfilF && window._PERFILES_NF[perfilF] ? new Set(window._PERFILES_NF[perfilF].media || []) : null;
   let items = MEDIA.filter(m => {
+    if (idsPerfil && !idsPerfil.has(m.id)) return false;
     if (FILTER !== 'all' && m.tipo !== FILTER) return false;
     if (FAV_ONLY && !m.favorito) return false;
     if (estadoF !== 'all' && (m.estado_usuario||'pendiente') !== estadoF) return false;

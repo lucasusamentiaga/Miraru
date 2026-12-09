@@ -44,6 +44,7 @@
 .mav-win small{display:block;color:var(--muted,#a49dc0);font-size:12px;line-height:1.4}
 .mav-win .ir{flex:none;height:28px;padding:0 10px;border-radius:8px;border:1px solid var(--border,#2b2542);background:transparent;color:inherit;font:600 12px inherit;cursor:pointer}
 .mav-win .ir:hover{border-color:var(--accent,#7c3aed)}
+.mav-win small.ult{color:var(--success,#34d399);margin-top:2px}
 .mav-aldia{display:flex;align-items:center;gap:12px;text-align:left}
 .mav-aldia img{flex:none;width:44px;height:44px}
 .mav-reg{margin:6px 8px 10px;border-radius:12px;border:1px solid var(--border,#2b2542)}
@@ -108,6 +109,8 @@
     const d = new Date(ts * 1000), hoy = new Date(), L = idioma();
     const dias = Math.round((new Date(d.toDateString()) - new Date(hoy.toDateString())) / 86400000);
     const hora = d.toLocaleTimeString(L, {hour: '2-digit', minute: '2-digit'});
+    if (dias === -1) return tr('ayer') + ' ' + hora;              // v2.18.20: también para lo que ya pasó
+    if (dias < -1) return d.toLocaleDateString(L, {day: 'numeric', month: 'short'}) + ' · ' + hora;
     if (dias <= 0) return tr('hoy') + ' ' + hora;
     if (dias === 1) return tr('mañana') + ' ' + hora;
     if (dias < 7) return d.toLocaleDateString(L, {weekday: 'long'}) + ' ' + hora;
@@ -138,7 +141,11 @@
     css();                     // el número rojo usa estos estilos aunque el panel no se haya abierto
     const esc = escritorio();
     const n = (_datos && _datos.pendientes || []).length;
-    const ico = esc === 'on' ? '🔔' : '🔕';
+    // v2.18.20: la campana tachada solo si de verdad no te llega nada: los avisos de
+    // Windows (icono del reloj), el móvil o los del navegador cuentan como «activados».
+    const activos = esc === 'on' || (_datos && _datos.nativos) ||
+      !!(_sis && ((_sis.bandeja && _sis.avisos_windows) || (_sis.movil && _sis.movil.activo)));
+    const ico = activos ? '🔔' : '🔕';
     btn.innerHTML = '';
     btn.append(document.createTextNode(ico + ' '), el('span', '', 'Avisos'));
     btn.style.borderColor = '';
@@ -203,6 +210,11 @@
     const f2 = el('div', 'fila'), t2 = el('div', 't');
     t2.append(el('b', '', 'Abrir Miraru al encender el PC'),
               el('small', '', 'Se abre en segundo plano, sin ventanas: solo para avisarte.'));
+    // v2.18.20: la prueba de que funciona: cuándo se abrió solo la última vez
+    if (_sis.arranque && _sis.ultimo_arranque_windows) {
+      const u = el('small', 'ult', tr('Se abrió solo') + ': ' + cuando(_sis.ultimo_arranque_windows));
+      u.setAttribute('data-no-i18n', ''); t2.append(u);
+    }
     f2.append(t2);
     if (_sis.arranque === null || _sis.arranque === undefined) {
       // Versión de la Store: el interruptor lo tiene Windows («Aplicaciones de arranque»).
@@ -504,6 +516,7 @@
 
   window.MiraruAvisos = {abrir, cerrar, cargar, pintarInsignia};
   // Al cargar y cada 30 min: el número de la campana al día.
+  cargarSistema().then(pintarInsignia);
   cargar();
   setInterval(() => cargar(), 30 * 60 * 1000);
 })();

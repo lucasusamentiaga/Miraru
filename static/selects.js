@@ -40,6 +40,7 @@
     '.msel-btn:focus-visible{outline:2px solid var(--light);outline-offset:2px}',
     '.msel-btn[aria-expanded=true]{border-color:var(--accent);box-shadow:0 0 0 3px rgba(var(--accent-rgb,124,58,237),.18)}',
     '.msel.activo .msel-btn{background:rgba(var(--accent-rgb,124,58,237),.14);border-color:rgba(var(--accent-rgb,124,58,237),.6);color:var(--fg)}',
+    '.msel:has(> select[hidden]){display:none}',   /* v2.18.20: un filtro oculto no deja su botón */
     '.msel-txt{overflow:hidden;text-overflow:ellipsis;min-width:0}',
     /* Dentro de ventanas y formularios: a lo ancho, como un campo. */
     '.msel.ancho{display:flex;width:100%}',
@@ -121,7 +122,7 @@
       btn.setAttribute('aria-label', (etiqueta ? etiqueta + ': ' : '') + t);
       btn.disabled = !!sel.disabled;
       // Filtro aplicado (no es la primera opción "todos") → se resalta.
-      caja.classList.toggle('activo', /^f-(estado|fuente|lista|tipo)$/.test(sel.id) && sel.selectedIndex > 0);
+      caja.classList.toggle('activo', /^f-(estado|fuente|lista|tipo|perfil)$/.test(sel.id) && sel.selectedIndex > 0);
     }
     sel.__mselPintar = pintar;
 

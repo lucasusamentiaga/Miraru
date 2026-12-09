@@ -125,7 +125,7 @@ def avanzadas() -> dict:
     por_nombre = {a["nombre"]: a for a in animes}
     gen = Counter()
     for n in recientes:
-        for g in (por_nombre.get(n, {}).get("genero") or "").split(","):
+        for g in generos.separar(por_nombre.get(n, {}).get("genero")):
             if g.strip():
                 gen[generos.nombre(g)] += 1
     return {**h,

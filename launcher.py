@@ -324,10 +324,12 @@ def _en_segundo_plano() -> bool:
         return False
 
 
-def _abrir_navegador(ruta: str | None = None):
+def _abrir_navegador(ruta: str | None = None, forzar: bool = False):
     """Abre Miraru en el navegador, salvo con MIRARU_NO_BROWSER=1 (pruebas del
-    .exe, o arrancarlo en segundo plano solo para los avisos Web Push)."""
-    if os.environ.get("MIRARU_NO_BROWSER") == "1":
+    .exe, o arrancarlo en segundo plano solo para los avisos Web Push).
+    v2.18.20: `forzar` (lo que pides tú desde el icono del reloj, el menú o un
+    aviso) abre siempre: MIRARU_NO_BROWSER solo evita abrirlo al arrancar."""
+    if os.environ.get("MIRARU_NO_BROWSER") == "1" and not forzar:
         log("MIRARU_NO_BROWSER=1 — no se abre el navegador")
         return
     ruta = _ruta_pedida() if ruta is None else ruta
@@ -559,7 +561,7 @@ def main():
             pass
     try:
         if ventana_windows and ventana_windows.bucle_de_mensajes(hilo.is_alive, _al_cerrar, log=log,
-                                                                 abrir=_abrir_navegador):
+                                                                 abrir=lambda r="": _abrir_navegador(r, forzar=True)):
             return
     except Exception as e:  # noqa: BLE001
         log(f"bucle de mensajes: {e}")

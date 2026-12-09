@@ -156,6 +156,12 @@ async def _lifespan(app: FastAPI):
                          daemon=True, name="miraru-red-arranque").start()
     if os.environ.get("MIRARU_PUERTO"):   # v2.18.18: avisos encendidos de serie (solo con el lanzador)
         try:
+            import bandeja as _bandeja
+            if _bandeja.arrancado_con_windows():   # v2.18.20: para ver que de verdad se abre solo
+                db.set_config("ultimo_arranque_windows", str(int(_time.time())))
+        except Exception:  # noqa: BLE001
+            pass
+        try:
             _arranque_por_defecto()
         except Exception:  # noqa: BLE001
             pass
@@ -1802,7 +1808,7 @@ async def anime_aleatorio(estado: str = "pendiente", tipo: str = "anime"):
     for a in todos:
         if a.get("estado_usuario") in ("completado","completed","viendo","watching"):
             score_bonus = 2 if (a.get("puntuacion") or 0) >= 8 else 1
-            for g in (a.get("genero") or "").split(","):
+            for g in generos.separar(a.get("genero")):
                 g = g.strip()
                 if g:
                     genre_weight[g] += score_bonus
@@ -1819,7 +1825,7 @@ async def anime_aleatorio(estado: str = "pendiente", tipo: str = "anime"):
     # Puntuar candidatos por coincidencia de géneros con los favoritos
     def puntuacion_candidato(anime):
         score = 0
-        for g in (anime.get("genero") or "").split(","):
+        for g in generos.separar(anime.get("genero")):
             g = g.strip()
             if g in genre_weight:
                 score += genre_weight[g]
@@ -1909,14 +1915,14 @@ async def que_veo_esta_noche(
     for a in todos:
         if a.get("estado_usuario") in ("completado", "completed", "viendo", "watching"):
             bonus = 2 if (a.get("puntuacion") or 0) >= 8 else 1
-            for g in (a.get("genero") or "").split(","):
+            for g in generos.separar(a.get("genero")):
                 g = g.strip()
                 if g:
                     genre_weight[g] += bonus
 
     def _score(anime):
         s = 0.0
-        gs = [g.strip() for g in (anime.get("genero") or "").split(",") if g.strip()]
+        gs = [g.strip() for g in generos.separar(anime.get("genero")) if g.strip()]
         # Bonus por coincidencia con el ánimo pedido
         for g in gs:
             if g.lower() in mood_genres:
@@ -1958,7 +1964,7 @@ async def que_veo_esta_noche(
 def _generar_razon(anime: dict, animo: str, mood_genres: set, genre_weight: Counter) -> str:
     """Genera una frase corta explicando por qué se recomienda este anime."""
     razones = []
-    gs = [g.strip() for g in (anime.get("genero") or "").split(",") if g.strip()]
+    gs = [g.strip() for g in generos.separar(anime.get("genero")) if g.strip()]
     matched = [g for g in gs if g.lower() in mood_genres]
     if matched and animo:
         nombre_animo = {"accion": "acción", "epico": "épico", "fantasia": "fantasía",
@@ -2908,7 +2914,7 @@ async def get_stats():
         fuente = a.get("fuente", "?")
         by_source[fuente] = by_source.get(fuente, 0) + 1
 
-        for g in (a.get("genero") or "").split(","):
+        for g in generos.separar(a.get("genero")):
             g = generos.nombre(g)       # v2.18.5: en el idioma de la interfaz
             if g:
                 genres[g] = genres.get(g, 0) + 1
@@ -3013,7 +3019,7 @@ async def stats_biblioteca(tipo: str = "manga"):
     for a in items:
         e = a.get("estado_usuario") or "pendiente"
         by_state[e] = by_state.get(e, 0) + 1
-        for g in (a.get("genero") or "").split(","):
+        for g in generos.separar(a.get("genero")):
             g = generos.nombre(g)
             if g:
                 genres[g] = genres.get(g, 0) + 1
@@ -3408,7 +3414,7 @@ async def mobile_stats(request: Request):
                 total_eps += 1
         else:
             total_eps += max(ep_vistos, caps_total) if completado else ep_vistos
-        for g in (a.get("genero") or "").split(","):
+        for g in generos.separar(a.get("genero")):
             g = generos.nombre(g)
             if g: genres[g] += 1
     return {
@@ -4184,6 +4190,7 @@ def _estado_segundo_plano() -> dict:
     m = avisos_movil.estado()
     return {"windows": bandeja.ES_WINDOWS, "bandeja": bandeja.activa(), "store": bandeja.en_paquete(),
             "arranque": bandeja.arranque_activo(), "avisos_windows": db.get_config("avisos_windows") != "0",
+            "ultimo_arranque_windows": int(db.get_config("ultimo_arranque_windows") or 0),
             # v2.18.18: el móvil, de un vistazo (programados = ya esperan en ntfy con su hora)
             "movil": {"activo": bool(m["activo"] and plus.activo()), "plus": plus.activo(),
                       "programados": len(_movil_programados()), "en_cola": avisos_movil.pendientes_en_cola()}}
@@ -4201,6 +4208,12 @@ def _arranque_por_defecto() -> None:
     si luego lo apagas, se respeta). Así los avisos llegan sin tener que acordarse
     de abrir Miraru. En la Store lo hace el manifiesto (StartupTask Enabled)."""
     import bandeja
+    if bandeja.ES_WINDOWS and not bandeja.en_paquete():
+        try:   # v2.18.20: de la entrada Run (Windows se la saltaba) al acceso directo de Inicio
+            if bandeja.migrar_arranque():
+                _sync_log.info("Abrir al encender el PC: ahora con acceso directo en Inicio")
+        except Exception:  # noqa: BLE001
+            pass
     if db.get_config("arranque_por_defecto") or not bandeja.ES_WINDOWS or bandeja.en_paquete():
         return
     db.set_config("arranque_por_defecto", "1")
@@ -4413,14 +4426,14 @@ async def relacionados(nombre: str):
     anime = db.obtener_anime(nombre)
     if not anime:
         raise HTTPException(404, "No encontrado")
-    src_genres = {g.strip() for g in (anime.get("genero") or "").split(",") if g.strip()}
+    src_genres = {g.strip() for g in generos.separar(anime.get("genero")) if g.strip()}
     if not src_genres:
         return {"relacionados": [], "base": nombre, "generos": []}
     scored = []
     for a in db.listar_animes():
         if a["nombre"] == nombre:
             continue
-        ag = {g.strip() for g in (a.get("genero") or "").split(",") if g.strip()}
+        ag = {g.strip() for g in generos.separar(a.get("genero")) if g.strip()}
         n = len(src_genres & ag)
         if n > 0:
             scored.append((n, a))
@@ -4697,7 +4710,7 @@ async def api_recomendaciones(pagina: int = 1):
     for a in animes:
         if a.get("estado_usuario") in ("completado","completed","viendo","watching"):
             bonus = 2 if (a.get("puntuacion") or 0) >= 8 else 1
-            for g in (a.get("genero") or "").split(","):
+            for g in generos.separar(a.get("genero")):
                 g = g.strip()
                 if g:
                     genre_weight[g] += bonus
@@ -4919,7 +4932,7 @@ async def api_reco_principiante():
     genre_weight: Counter = Counter()
     for a in animes:
         if a.get("estado_usuario") in ("completado", "completed", "viendo", "watching"):
-            for g in (a.get("genero") or "").split(","):
+            for g in generos.separar(a.get("genero")):
                 g = g.strip()
                 if g:
                     genre_weight[g] += 1
@@ -5110,7 +5123,7 @@ async def stats_wrapped(year: Optional[int] = None):
         relevantes = [a for a in animes if a["nombre"] in nombres_activos]
         genre_cnt: Counter = Counter()
         for a in relevantes:
-            for g in (a.get("genero") or "").split(","):
+            for g in generos.separar(a.get("genero")):
                 g = generos.nombre(g)
                 if g: genre_cnt[g] += 1
         recientes_year = relevantes[:5]
@@ -5119,7 +5132,7 @@ async def stats_wrapped(year: Optional[int] = None):
         total_eps = sum(int(a.get("episodios_vistos") or 0) for a in animes)
         genre_cnt = Counter()
         for a in animes:
-            for g in (a.get("genero") or "").split(","):
+            for g in generos.separar(a.get("genero")):
                 g = generos.nombre(g)
                 if g: genre_cnt[g] += 1
         recientes_year = animes[:5]
@@ -5653,10 +5666,38 @@ async def extension_manga_deshacer(req: MangaDeshacerRequest, request: Request):
 class NetflixEntrada(BaseModel):
     titulo: str = Field(..., min_length=1, max_length=400)
     fecha: str = Field("", max_length=40)
+    perfil: str = Field("", max_length=60)     # v2.18.20: el CSV de toda la cuenta trae «Profile Name»
 
 
 class NetflixImportRequest(BaseModel):
     entradas: list[NetflixEntrada]
+    # v2.18.20: perfil de Netflix de estas filas (la extensión lo lee de la página)
+    perfil: str = Field("", max_length=60)
+    # Perfiles que son tuyos (van a tu lista). El resto se guarda aparte, sin tocar
+    # tu lista. Sin indicar: todo a tu lista, como antes.
+    mios: Optional[list[str]] = None
+
+
+def _importar_por_perfiles(entradas: list[dict], perfil_def: str, mios: Optional[list[str]], progreso) -> dict:
+    import lectura
+    por: dict[str, list[dict]] = {}
+    for e in entradas:
+        por.setdefault((e.get("perfil") or perfil_def or "").strip()[:60], []).append(e)
+    mios_set = None if mios is None else {m.strip() for m in mios}
+    a_lista = {p: v for p, v in por.items() if mios_set is None or p in mios_set}
+    progreso.total(sum(len(lectura.agrupar(v)) for v in a_lista.values()) or 1)
+    res: dict = {"anime": [], "series": [], "peliculas": [], "fallos": 0, "total": 0, "perfiles": {}, "aparte": {}}
+    for p, v in por.items():
+        if p not in a_lista:
+            res["aparte"][p or "Netflix"] = db.guardar_aparte(p, v)
+            continue
+        r = lectura.importar_netflix(v, lambda i, n, t: progreso.avanzar(1, t), perfil=p)
+        for k in ("anime", "series", "peliculas"):
+            res[k] += r[k]
+        res["fallos"] += r["fallos"]
+        res["total"] += r["total"]
+        res["perfiles"][p or "Netflix"] = len(r["anime"]) + len(r["series"]) + len(r["peliculas"])
+    return res
 
 
 @app.post("/api/importar/netflix")
@@ -5673,12 +5714,67 @@ async def importar_netflix(req: NetflixImportRequest, request: Request):
     entradas = [e.model_dump() if hasattr(e, "model_dump") else e.dict() for e in req.entradas]   # Pydantic 1 en el .exe
 
     def trabajo(progreso):
-        grupos = len(lectura.agrupar(entradas))
-        progreso.total(grupos)
-        r = lectura.importar_netflix(entradas, lambda i, n, s: progreso.avanzar(1, s))
+        r = _importar_por_perfiles(entradas, req.perfil, req.mios, progreso)
         db.set_config("netflix_importado", json.dumps({"ts": int(_time.time()), **{k: (len(v) if isinstance(v, list) else v) for k, v in r.items()}}))
         return r
     return {"trabajo": trabajos.lanzar("netflix-import", trabajo)}
+
+
+@app.get("/api/netflix/perfiles")
+async def netflix_perfiles():
+    """v2.18.20: perfiles de Netflix: qué vino de cada uno y qué se guardó aparte."""
+    return {"perfiles": db.perfiles_origen()}
+
+
+class PerfilNetflixRequest(BaseModel):
+    perfil: str = Field(..., min_length=1, max_length=60)
+
+
+@app.post("/api/netflix/perfiles/a-mi-lista")
+async def netflix_perfil_a_mi_lista(req: PerfilNetflixRequest):
+    """Lo guardado aparte de un perfil pasa a tu lista (con su etiqueta)."""
+    filas = db.leer_aparte(req.perfil)
+    if not filas:
+        raise HTTPException(404, "No hay nada guardado de ese perfil")
+
+    def trabajo(progreso):
+        r = _importar_por_perfiles(filas, req.perfil, None, progreso)
+        db.borrar_aparte(req.perfil)
+        return r
+    return {"trabajo": trabajos.lanzar("netflix-import", trabajo)}
+
+
+@app.get("/api/netflix/perfiles/coincidencias")
+async def netflix_perfil_coincidencias(perfil: str):
+    """Lo de tu lista que solo sale en el historial de ese perfil (de una importación de antes)."""
+    import lectura
+    return lectura.coincidencias_aparte(perfil[:60])
+
+
+@app.post("/api/netflix/perfiles/quitar")
+async def netflix_perfil_quitar(req: PerfilNetflixRequest):
+    """Quita de tu lista lo que solo vio ese perfil. Antes, copia de seguridad."""
+    import lectura
+    c = lectura.coincidencias_aparte(req.perfil)
+    if not c["media"] and not c["anime"]:
+        return {"quitados": 0, "copia": None}
+    copia = None
+    try:
+        copia = _crear_backup_disco()
+    except Exception:  # noqa: BLE001
+        pass
+    n = 0
+    for m in c["media"]:
+        n += 1 if db.eliminar_media(int(m["id"]))[0] else 0
+    for nombre in c["anime"]:
+        n += 1 if db.eliminar_anime(nombre)[0] else 0
+    return {"quitados": n, "copia": copia}
+
+
+@app.post("/api/netflix/perfiles/borrar")
+async def netflix_perfil_borrar(req: PerfilNetflixRequest):
+    """Borra el historial guardado aparte de un perfil (tu lista no se toca)."""
+    return {"borradas": db.borrar_aparte(req.perfil)}
 
 
 @app.get("/api/importar/netflix")

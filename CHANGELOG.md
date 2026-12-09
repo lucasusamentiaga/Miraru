@@ -1,5 +1,23 @@
 # Changelog
 
+## v2.18.20 — Netflix por perfiles, géneros de series, la bandeja y el arranque
+
+- **Netflix por perfiles**: tablas `perfil_origen` (tipo, clave, perfil) y `netflix_aparte`. POST /api/importar/netflix
+  acepta `perfil` y `mios` (los perfiles tuyos van a tu lista con etiqueta; el resto se guarda aparte). El CSV de
+  toda la cuenta («Profile Name») se separa solo. /import pregunta de quién es cada perfil, enseña «Perfiles de
+  Netflix» (pasar a mi lista, borrar lo guardado y quitar de tu lista lo que solo vio otro perfil, con copia antes).
+  Filtro «Todos los perfiles» en tu lista (#f-perfil) y en Series y pelis (#filter-perfil). Extensión 1.14.2: lee el
+  nombre del perfil de la página (world MAIN) y pregunta «Es mío / Es de otra persona»; busca actualizaciones cada 30 min.
+- **Géneros de series y pelis**: se guardan como JSON y se partían por comas («["Animación"», «[]»).
+  `generos.separar()` en todos los sitios; los dobles de TMDB se traducen («Acción y aventura»…).
+- **Bandeja**: con MIRARU_NO_BROWSER=1 (al reiniciar Miraru desde fuera) el menú no abría nada; ahora lo que pides
+  desde el icono abre siempre (`_abrir_navegador(forzar=True)`). El menú apunta en el log lo elegido y los errores.
+- **Abrir al encender el PC**: Windows no lanzaba la entrada Run de Miraru (Shell-Core no la ejecutaba nunca).
+  Ahora es un acceso directo en la carpeta Inicio (se migra solo al arrancar) y el panel de Avisos dice cuándo
+  se abrió solo la última vez.
+- **Campana de Avisos**: tachada solo si no llega ningún aviso (Windows, móvil o navegador).
+- **Logo y nombre** de la cabecera llevan al menú de inicio (/).
+
 ## v2.18.19 — Tu semana en el móvil y el zorro de Miraru
 
 - **Resumen del lunes en el móvil**: `_semana_movil` programa en ntfy (lunes 9:00, hasta 3 días antes; si el PC se

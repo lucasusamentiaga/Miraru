@@ -88,6 +88,19 @@ CREATE TABLE IF NOT EXISTS episode_notes (
     fecha     TEXT NOT NULL DEFAULT (datetime('now','localtime')),
     UNIQUE(nombre, episodio)
 );
+-- v2.18.20: de qué perfil de Netflix vino cada cosa (tipo 'anime' → nombre; 'media' → id)
+CREATE TABLE IF NOT EXISTS perfil_origen (
+    tipo    TEXT NOT NULL,
+    clave   TEXT NOT NULL,
+    perfil  TEXT NOT NULL,
+    PRIMARY KEY (tipo, clave, perfil)
+);
+-- v2.18.20: historial de perfiles de Netflix que no son tuyos (guardado aparte, sin tocar tu lista)
+CREATE TABLE IF NOT EXISTS netflix_aparte (
+    perfil  TEXT NOT NULL,
+    titulo  TEXT NOT NULL,
+    fecha   TEXT DEFAULT ''
+);
 CREATE TABLE IF NOT EXISTS media (
     id              INTEGER PRIMARY KEY AUTOINCREMENT,
     titulo          TEXT NOT NULL,
@@ -1072,3 +1085,46 @@ def eliminar_media(media_id: int) -> tuple[bool, str]:
             return False, "no encontrado"
     _invalidar_media_cache()
     return True, "ok"
+
+
+
+# ── v2.18.20: perfiles de Netflix ────────────────────────────────────────────
+def marcar_perfil(tipo: str, clave, perfil: str) -> None:
+    perfil = (perfil or "").strip()[:60]
+    if not perfil or clave in (None, ""):
+        return
+    with get_conn() as conn:
+        conn.execute("INSERT OR IGNORE INTO perfil_origen (tipo, clave, perfil) VALUES (?,?,?)",
+                     (tipo, str(clave), perfil))
+
+
+def perfiles_origen() -> dict:
+    """{perfil: {"anime": [nombres], "media": [ids], "aparte": n}}."""
+    out: dict = {}
+    with get_conn() as conn:
+        for tipo, clave, perfil in conn.execute("SELECT tipo, clave, perfil FROM perfil_origen"):
+            d = out.setdefault(perfil, {"anime": [], "media": [], "aparte": 0})
+            d["anime" if tipo == "anime" else "media"].append(clave if tipo == "anime" else int(clave))
+        for perfil, n in conn.execute("SELECT perfil, COUNT(*) FROM netflix_aparte GROUP BY perfil"):
+            out.setdefault(perfil, {"anime": [], "media": [], "aparte": 0})["aparte"] = n
+    return out
+
+
+def guardar_aparte(perfil: str, entradas: list[dict]) -> int:
+    perfil = (perfil or "").strip()[:60] or "Netflix"
+    filas = [(perfil, str(e.get("titulo") or "")[:400], str(e.get("fecha") or "")[:40]) for e in entradas if e.get("titulo")]
+    with get_conn() as conn:
+        conn.execute("DELETE FROM netflix_aparte WHERE perfil=?", (perfil,))   # el historial nuevo sustituye al de antes
+        conn.executemany("INSERT INTO netflix_aparte (perfil, titulo, fecha) VALUES (?,?,?)", filas)
+    return len(filas)
+
+
+def leer_aparte(perfil: str) -> list[dict]:
+    with get_conn() as conn:
+        return [{"titulo": t, "fecha": f} for t, f in
+                conn.execute("SELECT titulo, fecha FROM netflix_aparte WHERE perfil=?", (perfil,))]
+
+
+def borrar_aparte(perfil: str) -> int:
+    with get_conn() as conn:
+        return conn.execute("DELETE FROM netflix_aparte WHERE perfil=?", (perfil,)).rowcount

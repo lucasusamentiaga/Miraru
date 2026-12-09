@@ -93,6 +93,13 @@
     'Miraru está cerrado: {n} guardado(s), se subirán al abrirlo': ['Miraru is closed: {n} saved, they upload when you open it', "Miraru est fermé : {n} gardé(s), envoi à l'ouverture", 'Miraru ist geschlossen: {n} gespeichert, Upload beim Öffnen'],
     // ── v1.12: Netflix (historial) y manga ──
     'Leyendo tu historial…': ['Reading your history…', 'Lecture de ton historique…', 'Verlauf wird gelesen…'],
+    '¿De quién es este perfil?': ['Whose profile is this?', 'À qui est ce profil ?', 'Wessen Profil ist das?'],
+    '{n} títulos. Lo tuyo va a tu lista con el nombre del perfil; lo de otra persona se guarda aparte y no toca tu lista.': ['{n} titles. Yours go to your list with the profile name; someone else\'s are saved separately and don\'t touch your list.', '{n} titres. Les tiens vont dans ta liste avec le nom du profil ; ceux d\'une autre personne sont gardés à part sans toucher ta liste.', '{n} Titel. Deine kommen mit dem Profilnamen in deine Liste; die einer anderen Person werden separat gespeichert und ändern deine Liste nicht.'],
+    'Nombre del perfil (p. ej. Lucas)': ['Profile name (e.g. Lucas)', 'Nom du profil (ex. Lucas)', 'Profilname (z. B. Lucas)'],
+    'Nombre del perfil': ['Profile name', 'Nom du profil', 'Profilname'],
+    'Es mío: a mi lista': ['Mine: to my list', 'C\'est le mien : dans ma liste', 'Meins: in meine Liste'],
+    'Es de otra persona': ['Someone else\'s', 'C\'est à quelqu\'un d\'autre', 'Gehört jemand anderem'],
+    'Guardado aparte en Miraru: {p} ({n} títulos). Tu lista no se ha tocado.': ['Saved separately in Miraru: {p} ({n} titles). Your list wasn\'t touched.', 'Gardé à part dans Miraru : {p} ({n} titres). Ta liste n\'a pas été modifiée.', 'Separat in Miraru gespeichert: {p} ({n} Titel). Deine Liste wurde nicht geändert.'],
     'Cargando tu historial… ({n} filas)': ['Loading your history… ({n} rows)', 'Chargement de ton historique… ({n} lignes)', 'Verlauf wird geladen… ({n} Zeilen)'],
     'No encuentro filas en esta página. Entra en tu perfil de Netflix y abre «Actividad de visionado».': ["I can't find any rows on this page. Open your Netflix profile and go to “Viewing activity”.", 'Je ne trouve aucune ligne sur cette page. Ouvre ton profil Netflix puis « Activité de visionnage ».', 'Ich finde keine Zeilen auf dieser Seite. Öffne dein Netflix-Profil und dann „Wiedergabeaktivität“.'],
     'Enviando {n} títulos a Miraru…': ['Sending {n} titles to Miraru…', 'Envoi de {n} titres à Miraru…', '{n} Titel werden an Miraru gesendet…'],

@@ -96,6 +96,30 @@ textarea:focus{outline:2px solid var(--accent);border-color:transparent}
 .nf-tag{font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;background:rgba(124,58,237,.18);color:#c4b5fd}
 .nf-modo ol{margin:0 0 4px}
 .nf-modo .btn{margin-top:auto}
+/* v2.18.20: perfiles de Netflix */
+.nf-quien{margin-top:12px;padding:14px;border:1px solid var(--border);border-radius:12px;background:rgba(255,255,255,.02);display:none}
+.nf-quien.on{display:block}
+.nf-quien h3{margin:0 0 4px;font-size:14px}
+.nf-quien > p{margin:0 0 10px;font-size:12.5px;color:var(--muted);line-height:1.5}
+.nf-pf{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--border);flex-wrap:wrap}
+.nf-pf:first-of-type{border-top:0}
+.nf-pf .nom{flex:1;min-width:140px;font-weight:600;font-size:13.5px;overflow-wrap:anywhere}
+.nf-pf input[type=text]{flex:1;min-width:140px;padding:7px 10px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--fg);font:inherit;font-size:13px}
+.nf-pf .n{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.nf-seg{display:inline-flex;border:1px solid var(--border);border-radius:9px;overflow:hidden}
+.nf-seg button{border:0;background:transparent;color:var(--muted);font:600 12.5px inherit;padding:6px 11px;cursor:pointer}
+.nf-seg button[aria-pressed=true]{background:var(--accent);color:#fff}
+.nf-seg button:focus-visible{outline:2px solid var(--light);outline-offset:-2px}
+.nf-quien .acc{display:flex;gap:8px;margin-top:12px}
+.nf-perfiles{margin-top:12px;display:none}
+.nf-perfiles.on{display:block}
+.nf-perfiles h3{margin:0 0 6px;font-size:13px;color:var(--muted);font-weight:700}
+.nf-sobra{margin:2px 0 10px;padding:10px 12px;border-radius:10px;background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.3);font-size:12.5px}
+.nf-sobra p{margin:0 0 6px;color:var(--fg)}
+.nf-sobra ul{margin:0 0 8px;padding-left:18px;color:var(--muted);columns:2;column-gap:20px}
+.nf-sobra .btn{width:auto}
+.nf-perfiles .btn,.nf-quien .acc .btn{width:auto;flex:none;padding:6px 12px;font-size:12.5px}
+.nf-quien .acc .btn-p{padding:8px 16px}
 .btn-s{background:transparent;border:1px solid var(--border);color:var(--fg,#edecf4);width:100%;justify-content:center;cursor:pointer;text-decoration:none}
 .btn-s:hover{border-color:var(--accent)}
 .btn-p:hover{background:var(--accent2)}
@@ -160,14 +184,14 @@ textarea:focus{outline:2px solid var(--accent);border-color:transparent}
 <!-- Sistema visual unificado (theme.css) -->
 <link rel="stylesheet" href="/static/theme.css">
 <script src="/static/customize.js"></script>
-<script src="/static/selects.js?v=2.18.19" defer></script>
+<script src="/static/selects.js?v=2.18.20" defer></script>
 <script src="/static/i18n-dom.js" defer></script>
 <script src="/static/dialogos.js" defer></script>
 </head>
 <body>
 
 <header>
-  <img src="/static/logo.png?v=2.18.19" alt="logo" onerror="this.style.display='none'">
+  <a href="/" title="Menú de inicio" aria-label="Miraru: menú de inicio" style="display:contents"><img src="/static/logo.png?v=2.18.20" alt="" onerror="this.style.display='none'"></a>
   <h1 id="h-title">Importar animes</h1>
   <a href="/app" class="back" id="btn-back">← Volver</a>
 </header>
@@ -218,7 +242,9 @@ textarea:focus{outline:2px solid var(--accent);border-color:transparent}
           <label class="btn btn-s nf-archivo"><input type="file" id="nf-csv" accept=".csv,text/csv" hidden><span>Elegir archivo .csv</span></label>
         </div>
       </div>
+      <div class="nf-quien" id="nf-quien" aria-live="polite"></div>
       <div class="traer-res" id="nf-res" role="status"></div>
+      <div class="nf-perfiles" id="nf-perfiles"></div>
     </div>
   </section>
 
@@ -369,6 +395,13 @@ function _csvNetflix(texto) {
   }
   fila.push(campo);
   if (fila.some(x => x.trim())) filas.push(fila);
+  // v2.18.20: el CSV de toda la cuenta («Profile Name, Start Time, …, Title») trae el perfil de cada fila.
+  const cab = (filas[0] || []).map(x => (x || '').replace(/^\ufeff/, '').trim().toLowerCase());
+  const iPerfil = cab.indexOf('profile name'), iTit = cab.indexOf('title'), iFecha = cab.indexOf('start time');
+  if (iPerfil >= 0 && iTit >= 0) {
+    return filas.slice(1).filter(f => (f[iTit] || '').trim()).map(f => ({titulo: f[iTit].trim().slice(0, 400),
+      fecha: (f[iFecha] || '').trim().slice(0, 40), perfil: (f[iPerfil] || '').trim().slice(0, 60)}));
+  }
   if (filas.length && /^(title|t[íi]tulo|titre|titel)$/i.test((filas[0][0] || '').replace(/^\ufeff/, '').trim())) filas.shift();
   return filas.filter(f => (f[0] || '').trim()).map(f => ({titulo: f[0].trim().slice(0, 400), fecha: (f[1] || '').trim().slice(0, 40)}));
 }
@@ -386,7 +419,10 @@ async function _vigilarNetflix(id, res) {
     const r = (t && t.resultado) || {};
     const n = x => (Array.isArray(x) ? x.length : x || 0);
     res.className = 'traer-res ok';
-    res.textContent = '✓ ' + n(r.anime) + ' anime · ' + n(r.series) + ' ' + _nfTr('series') + ' · ' + n(r.peliculas) + ' ' + _nfTr('películas');
+    const ap = Object.entries(r.aparte || {});
+    res.textContent = '✓ ' + n(r.anime) + ' anime · ' + n(r.series) + ' ' + _nfTr('series') + ' · ' + n(r.peliculas) + ' ' + _nfTr('películas') +
+      (ap.length ? ' · ' + _nfTr('Guardado aparte') + ': ' + ap.map(([p, k]) => p + ' (' + k + ')').join(', ') : '');
+    _nfPerfiles();
     return;
   }
 }
@@ -398,16 +434,141 @@ document.getElementById('nf-csv')?.addEventListener('change', async ev => {
   const entradas = _csvNetflix(await f.text());
   ev.target.value = '';
   if (!entradas.length) { res.className = 'traer-res err'; res.textContent = _nfTr('Ese archivo no parece el historial de Netflix (NetflixViewingHistory.csv).'); return; }
-  res.className = 'traer-res ok';
-  res.textContent = _nfTr('Enviando {n} títulos…').replace('{n}', entradas.length);
-  try {
-    const r = await fetch('/api/importar/netflix', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Miraru-App': '1'},
-                                                   body: JSON.stringify({entradas: entradas.slice(0, 20000)})});
-    const d = await r.json();
-    if (!r.ok) throw new Error(d.detail || r.status);
-    _vigilarNetflix(d.trabajo, res);
-  } catch (e) { res.className = 'traer-res err'; res.textContent = _nfTr('No se pudo importar') + ': ' + e.message; }
+  res.className = 'traer-res'; res.textContent = '';
+  _nfQuien(entradas);
 });
+
+// v2.18.20: ¿de quién es cada perfil? Lo tuyo va a tu lista; lo de otros se guarda aparte.
+function _nfQuien(entradas) {
+  const caja = document.getElementById('nf-quien');
+  const cuenta = {};
+  entradas.forEach(e => { cuenta[e.perfil || ''] = (cuenta[e.perfil || ''] || 0) + 1; });
+  const perfiles = Object.keys(cuenta);
+  const sinNombre = perfiles.length === 1 && !perfiles[0];
+  const eleccion = {};
+  perfiles.forEach((p, i) => { eleccion[p] = i === 0 ? 'mio' : 'aparte'; });
+  caja.innerHTML = '';
+  const h = document.createElement('h3'); h.textContent = _nfTr(sinNombre ? '¿De qué perfil de Netflix es este historial?' : '¿Qué perfiles son tuyos?');
+  const ex = document.createElement('p');
+  ex.textContent = _nfTr('Lo tuyo va a tu lista, con el nombre del perfil para poder filtrarlo. Lo de otros perfiles se guarda aparte y no toca tu lista.');
+  caja.append(h, ex);
+  let inputNombre = null;
+  perfiles.forEach(p => {
+    const fila = document.createElement('div'); fila.className = 'nf-pf';
+    if (sinNombre) {
+      inputNombre = document.createElement('input'); inputNombre.type = 'text'; inputNombre.maxLength = 60;
+      inputNombre.placeholder = _nfTr('Nombre del perfil (p. ej. Lucas)'); inputNombre.setAttribute('aria-label', _nfTr('Nombre del perfil'));
+      fila.append(inputNombre);
+    } else {
+      const nom = document.createElement('span'); nom.className = 'nom'; nom.textContent = p || 'Netflix'; nom.setAttribute('data-no-i18n', '');
+      fila.append(nom);
+    }
+    const n = document.createElement('span'); n.className = 'n'; n.textContent = cuenta[p] + ' ' + _nfTr(cuenta[p] === 1 ? 'título' : 'títulos');
+    const seg = document.createElement('div'); seg.className = 'nf-seg'; seg.setAttribute('role', 'group');
+    [['mio', 'A mi lista'], ['aparte', 'Guardar aparte']].forEach(([v, t]) => {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = _nfTr(t);
+      b.setAttribute('aria-pressed', String(eleccion[p] === v));
+      b.onclick = () => { eleccion[p] = v; seg.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); };
+      seg.append(b);
+    });
+    fila.append(n, seg);
+    caja.append(fila);
+  });
+  const acc = document.createElement('div'); acc.className = 'acc';
+  const ir = document.createElement('button'); ir.type = 'button'; ir.className = 'btn btn-p'; ir.textContent = _nfTr('Importar');
+  const no = document.createElement('button'); no.type = 'button'; no.className = 'btn btn-s'; no.textContent = _nfTr('Cancelar');
+  no.onclick = () => { caja.classList.remove('on'); caja.innerHTML = ''; };
+  ir.onclick = async () => {
+    const res = document.getElementById('nf-res');
+    let perfil = '';
+    if (sinNombre) {
+      perfil = (inputNombre.value || '').trim();
+      if (!perfil) { inputNombre.focus(); inputNombre.style.borderColor = 'var(--danger)'; return; }
+    }
+    const mios = perfiles.filter(p => eleccion[p] === 'mio').map(p => sinNombre ? perfil : p);
+    ir.disabled = true;
+    caja.classList.remove('on');
+    res.className = 'traer-res ok';
+    res.textContent = _nfTr('Enviando {n} títulos…').replace('{n}', entradas.length);
+    try {
+      const r = await fetch('/api/importar/netflix', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Miraru-App': '1'},
+                                                     body: JSON.stringify({entradas: entradas.slice(0, 20000), perfil, mios})});
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.detail || r.status);
+      _vigilarNetflix(d.trabajo, res);
+    } catch (e) { res.className = 'traer-res err'; res.textContent = _nfTr('No se pudo importar') + ': ' + e.message; }
+  };
+  acc.append(ir, no);
+  caja.append(acc);
+  caja.classList.add('on');
+  (inputNombre || ir).focus();
+}
+
+// v2.18.20: tus perfiles de Netflix: qué hay de cada uno en tu lista y qué está aparte.
+async function _nfPerfiles() {
+  const caja = document.getElementById('nf-perfiles');
+  if (!caja) return;
+  let d = null;
+  try { d = await fetch('/api/netflix/perfiles').then(r => r.ok ? r.json() : null); } catch (_) {}
+  const ps = Object.entries((d && d.perfiles) || {});
+  caja.innerHTML = '';
+  caja.classList.toggle('on', ps.length > 0);
+  if (!ps.length) return;
+  const h = document.createElement('h3'); h.textContent = _nfTr('Perfiles de Netflix'); caja.append(h);
+  ps.forEach(([p, x]) => {
+    const fila = document.createElement('div'); fila.className = 'nf-pf';
+    const nom = document.createElement('span'); nom.className = 'nom'; nom.textContent = p; nom.setAttribute('data-no-i18n', '');
+    const n = document.createElement('span'); n.className = 'n';
+    const enLista = (x.anime || []).length + (x.media || []).length;
+    n.textContent = enLista + ' ' + _nfTr('en tu lista') + (x.aparte ? ' · ' + x.aparte + ' ' + _nfTr('guardados aparte') : '');
+    fila.append(nom, n);
+    if (x.aparte) {
+      const pasar = document.createElement('button'); pasar.type = 'button'; pasar.className = 'btn btn-s'; pasar.textContent = _nfTr('Pasar a mi lista');
+      pasar.onclick = async () => {
+        pasar.disabled = true;
+        const r = await fetch('/api/netflix/perfiles/a-mi-lista', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({perfil: p})});
+        const j = await r.json().catch(() => ({}));
+        if (r.ok) _vigilarNetflix(j.trabajo, document.getElementById('nf-res')); else pasar.disabled = false;
+      };
+      const borrar = document.createElement('button'); borrar.type = 'button'; borrar.className = 'btn btn-s'; borrar.textContent = _nfTr('Borrar lo guardado');
+      borrar.onclick = async () => {
+        if (borrar.dataset.seguro !== '1') { borrar.dataset.seguro = '1'; borrar.textContent = _nfTr('¿Seguro? Pulsa otra vez'); return; }
+        await fetch('/api/netflix/perfiles/borrar', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({perfil: p})});
+        _nfPerfiles();
+      };
+      fila.append(pasar, borrar);
+    }
+    caja.append(fila);
+    if (x.aparte) _nfSobrantes(p, caja, fila);
+  });
+}
+// Lo que una importación de antes (sin perfiles) metió en tu lista y solo vio ese perfil.
+async function _nfSobrantes(p, caja, despuesDe) {
+  let c = null;
+  try { c = await fetch('/api/netflix/perfiles/coincidencias?perfil=' + encodeURIComponent(p)).then(r => r.ok ? r.json() : null); } catch (_) {}
+  const lista = c ? [...(c.anime || []), ...(c.media || []).map(m => m.titulo)] : [];
+  if (!lista.length) return;
+  const d = document.createElement('div'); d.className = 'nf-sobra';
+  const t = document.createElement('p');
+  t.textContent = _nfTr('En tu lista hay {n} títulos que solo vio {p} (de una importación de antes):').replace('{n}', lista.length).replace('{p}', p);
+  const ul = document.createElement('ul'); ul.setAttribute('data-no-i18n', '');
+  lista.slice(0, 12).forEach(x => { const li = document.createElement('li'); li.textContent = x; ul.append(li); });
+  if (lista.length > 12) { const li = document.createElement('li'); li.textContent = '… +' + (lista.length - 12); ul.append(li); }
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn-s'; b.textContent = _nfTr('Quitarlos de mi lista');
+  b.onclick = async () => {
+    if (b.dataset.seguro !== '1') { b.dataset.seguro = '1'; b.textContent = _nfTr('¿Seguro? Pulsa otra vez (se hace una copia antes)'); return; }
+    b.disabled = true;
+    const r = await fetch('/api/netflix/perfiles/quitar', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({perfil: p})});
+    const j = await r.json().catch(() => ({}));
+    const res = document.getElementById('nf-res');
+    res.className = 'traer-res ok'; res.setAttribute('data-no-i18n', '');
+    res.textContent = '✓ ' + _nfTr('Quitados de tu lista') + ': ' + (j.quitados || 0) + (j.copia ? ' · ' + _nfTr('copia de seguridad hecha') : '');
+    _nfPerfiles();
+  };
+  d.append(t, ul, b);
+  despuesDe.after(d);
+}
+_nfPerfiles();
 
 // v2.18.10: ¿ya importaste tu historial de Netflix? Se dice aquí.
 fetch('/api/importar/netflix').then(r => r.ok ? r.json() : null).then(d => {

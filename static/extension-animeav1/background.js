@@ -356,7 +356,13 @@ chrome.runtime.onMessage.addListener((msg, sender, responder) => {
     return true;
   }
   if (msg && msg.tipo === 'netflix-historial' && Array.isArray(msg.entradas)) {
-    importarNetflix(msg.entradas).then(responder);
+    importarNetflix(msg.entradas, msg.perfil, msg.mios).then(responder);
+    return true;
+  }
+  // v1.14.2: el nombre del perfil de Netflix (para separar el historial por perfiles)
+  if (msg && msg.tipo === 'netflix-perfil' && sender.tab && chrome.scripting) {
+    chrome.scripting.executeScript({target: {tabId: sender.tab.id}, world: 'MAIN', func: perfilNetflix})
+      .then(r => responder({perfil: (r && r[0] && r[0].result) || ''})).catch(() => responder({perfil: ''}));
     return true;
   }
   if (msg && msg.tipo === 'streaming-ahora') { guardarAhora(msg, sender); return false; }
@@ -511,7 +517,7 @@ async function comprobarActualizacion() {
   }
 }
 comprobarActualizacion().then(buscarActualizacion);
-chrome.alarms.create('actualizacion', {periodInMinutes: 180, delayInMinutes: 2});
+chrome.alarms.create('actualizacion', {periodInMinutes: 30, delayInMinutes: 2});   // v1.14.2: antes cada 3 h
 chrome.alarms.onAlarm.addListener(a => { if (a.name === 'actualizacion') buscarActualizacion(); });
 chrome.runtime.onMessage.addListener((msg, _s, responder) => {
   if (msg === 'buscar-actualizacion') { buscarActualizacion().then(responder); return true; }
@@ -703,13 +709,32 @@ async function capturarCsvNetflix() {
   return /^Title,Date/i.test(csv) || /^\ufeff?"?[^\n]*,[^\n]*\n/.test(csv) ? csv : '';
 }
 
-async function importarNetflix(entradas) {
+// Se ejecuta DENTRO de la página de Netflix: el nombre del perfil que estás usando.
+function perfilNetflix() {
+  const limpio = t => String(t || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+  try {
+    const m = window.netflix && window.netflix.reactContext && window.netflix.reactContext.models;
+    const n = m && m.userInfo && m.userInfo.data && m.userInfo.data.name;
+    if (n) return limpio(n);
+  } catch (e) {}
+  for (const sel of ['[data-uia="profile-name"]', '[data-uia*="profile-name"]', '.profile-name', '[data-uia="account-profile-name"]']) {
+    const el = document.querySelector(sel);
+    if (el && limpio(el.textContent)) return limpio(el.textContent);
+  }
+  const h = [...document.querySelectorAll('h1,h2,h3')].map(x => x.textContent || '').find(t => /\b(de|for|von|pour)\s+\S/i.test(t) && /activ|visionado|viewing|historial/i.test(t));
+  const m2 = h && h.match(/\b(?:de|for|von|pour)\s+(.+)$/i);
+  return m2 ? limpio(m2[1]) : '';
+}
+
+async function importarNetflix(entradas, perfil, mios) {
   const base = `http://127.0.0.1:${await puerto()}`;
   try {
     const r = await fetch(base + '/api/importar/netflix', {
       method: 'POST', headers: {'Content-Type': 'application/json', 'X-Miraru-Extension': '1'},
       body: JSON.stringify({entradas: entradas.slice(0, 20000).map(e => ({titulo: String(e.titulo || '').slice(0, 400),
-                                                                          fecha: String(e.fecha || '').slice(0, 40)}))}),
+                                                                          fecha: String(e.fecha || '').slice(0, 40)})),
+                            perfil: String(perfil || '').slice(0, 60),
+                            ...(Array.isArray(mios) ? {mios: mios.map(x => String(x).slice(0, 60))} : {})}),
     });
     const d = await r.json().catch(() => ({}));
     return r.ok ? {ok: true, trabajo: d.trabajo, base} : {ok: false, error: d.detail || ('Error ' + r.status)};

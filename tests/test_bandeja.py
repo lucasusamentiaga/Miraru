@@ -39,3 +39,13 @@ def test_endpoint_segundo_plano(db):
     e = c.post("/api/sistema/segundo-plano", json={"avisos_windows": False}).json()
     assert e["avisos_windows"] is False
     assert c.get("/api/notif/check").json()["nativos"] is False
+
+
+def test_arranque_con_acceso_directo_en_inicio(monkeypatch, tmp_path):
+    """v2.18.20: acceso directo en la carpeta Inicio (Windows se saltaba la entrada Run)."""
+    monkeypatch.setenv("APPDATA", str(tmp_path))
+    assert bandeja._ruta_lnk() == tmp_path / "Microsoft" / "Windows" / "Start Menu" / "Programs" / "Startup" / "Miraru.lnk"
+    exe, args = bandeja._partes_arranque()
+    assert args.endswith(bandeja.ARG_FONDO) and "launcher.py" in args
+    assert bandeja.orden_arranque() == f'"{exe}" {args}'
+    assert bandeja.migrar_arranque() is False or sys.platform == "win32"

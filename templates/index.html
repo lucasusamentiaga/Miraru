@@ -254,6 +254,10 @@ body.sel-mode .ac.selected{opacity:1}
 
 /* Notif badge */
 #btn-notif-perm{position:relative}
+.h-home{display:contents;color:inherit;text-decoration:none}
+.h-home .logo,.h-home .app-title{cursor:pointer}
+.h-home:hover .app-title{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+.h-home:focus-visible .logo{outline:2px solid var(--accent);outline-offset:2px}
 .notif-badge{
   position:absolute;top:2px;right:2px;
   background:#dc2626;color:#fff;font-size:9px;font-weight:700;
@@ -959,14 +963,14 @@ body.sel-mode .ac .salir{display:none}
 <!-- Sistema visual unificado (theme.css) -->
 <link rel="stylesheet" href="/static/theme.css">
 <script src="/static/customize.js"></script>
-<script src="/static/retomar.js?v=2.18.19"></script>
-<script src="/static/novedades.js?v=2.18.19" defer></script>
-<script src="/static/selects.js?v=2.18.19" defer></script>
-<script src="/static/temporadas.js?v=2.18.19"></script>
-<script src="/static/primeros.js?v=2.18.19" defer></script>
-<script src="/static/tour.js?v=2.18.19" defer></script>
-<script src="/static/navegador.js?v=2.18.19" defer></script>
-<script src="/static/avisos.js?v=2.18.19" defer></script>
+<script src="/static/retomar.js?v=2.18.20"></script>
+<script src="/static/novedades.js?v=2.18.20" defer></script>
+<script src="/static/selects.js?v=2.18.20" defer></script>
+<script src="/static/temporadas.js?v=2.18.20"></script>
+<script src="/static/primeros.js?v=2.18.20" defer></script>
+<script src="/static/tour.js?v=2.18.20" defer></script>
+<script src="/static/navegador.js?v=2.18.20" defer></script>
+<script src="/static/avisos.js?v=2.18.20" defer></script>
 <script src="/static/i18n-dom.js" defer></script>
 <script src="/static/dialogos.js" defer></script>
 </head>
@@ -1207,7 +1211,7 @@ fetch('/api/version').then(r => r.json()).then(d => {
 <div class="modal-bg" id="modal-extension" onclick="if(event.target===this)cerrarModal('modal-extension')">
   <div class="modal ext" role="dialog" aria-modal="true" aria-labelledby="ext-tit">
     <button class="ext-x" type="button" aria-label="Cerrar" onclick="cerrarModal('modal-extension')">×</button>
-    <div class="ext-hero" aria-hidden="true"><span class="ext-av1">AV1</span><span class="ext-ola"><i></i><i></i><i></i></span><img src="/static/logo.svg?v=2.18.19" alt=""></div>
+    <div class="ext-hero" aria-hidden="true"><span class="ext-av1">AV1</span><span class="ext-ola"><i></i><i></i><i></i></span><img src="/static/logo.svg?v=2.18.20" alt=""></div>
     <h3 id="ext-tit">Lo que ves, apuntado solo</h3>
     <p class="ext-sub">Con la extensión del navegador, cada episodio se apunta en Miraru en ese mismo momento. Si no tenías el anime, se añade solo.</p>
     <ul class="ext-donde">
@@ -1422,8 +1426,10 @@ fetch('/api/version').then(r => r.json()).then(d => {
 
 <!-- Header -->
 <header>
-  <img class="logo" src="/static/logo.png?v=2.18.19" alt="logo" onerror="this.style.display='none'">
-  <span class="app-title" id="h-app-name">Miraru</span>
+  <!-- v2.18.20: el logo y el nombre llevan al menú de inicio -->
+  <a class="h-home" href="/" title="Menú de inicio" aria-label="Miraru: menú de inicio">
+  <img class="logo" src="/static/logo.png?v=2.18.20" alt="" onerror="this.style.display='none'">
+  <span class="app-title" id="h-app-name">Miraru</span></a>
   <span class="app-modo" data-solo="manga">Manga</span>
   <a id="update-badge" href="#" target="_blank" rel="noopener" style="display:none;text-decoration:none;background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#1a1a24;border-radius:99px;padding:3px 10px;font-size:11px;font-weight:700;margin-left:6px" title="Nueva versión disponible en GitHub">⬆ <span id="update-badge-txt">v?</span></a>
   <span id="sync-indicator" style="display:none;align-self:center;font-size:11px;padding:3px 9px;border-radius:99px;border:1px solid var(--border);background:var(--card2);color:var(--muted);margin-left:6px" title="Estado del último sync"></span>
@@ -1547,6 +1553,10 @@ fetch('/api/version').then(r => r.json()).then(d => {
       <option value="principal">📁 Principal</option>
       <option value="quiero_ver">👀 Quiero ver</option>
       <option value="completados">✅ Completados</option>
+    </select>
+    <!-- v2.18.20: de qué perfil de Netflix vino (solo si has importado alguno) -->
+    <select id="f-perfil" onchange="render()" title="Perfil de Netflix" aria-label="Perfil de Netflix" hidden>
+      <option value="">Todos los perfiles</option>
     </select>
     <button class="tbb" id="btn-favs-filter" type="button" onclick="toggleFavsFilter()" aria-pressed="false" title="Solo favoritos">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg><span>Favoritos</span></button>
@@ -2224,6 +2234,17 @@ function toggleFiltrosMovil() {
 // se vuelve a pintar para que no queden textos en español mezclados.
 window.addEventListener('miraru-i18n-listo', () => { try { if (typeof ANIMES !== 'undefined' && ANIMES.length) render(); } catch (_) {} });
 
+// v2.18.20: perfiles de Netflix (de quién vino cada anime): filtro solo si hay alguno
+window._PERFILES_NF = {};
+fetch('/api/netflix/perfiles').then(r => r.ok ? r.json() : null).then(d => {
+  const ps = Object.entries((d && d.perfiles) || {}).filter(([, x]) => (x.anime || []).length);
+  const sel = document.getElementById('f-perfil');
+  if (!sel || !ps.length) return;
+  window._PERFILES_NF = Object.fromEntries(ps);
+  ps.forEach(([p]) => { const o = document.createElement('option'); o.value = p; o.textContent = '🎬 ' + p; o.setAttribute('data-no-i18n', ''); sel.append(o); });
+  sel.hidden = false;
+}).catch(() => {});
+
 function render() {
   const rawQ   = document.getElementById('f-nombre').value;
   const parsed = _parseSearch(rawQ);
@@ -2232,9 +2253,11 @@ function render() {
   const fuente = document.getElementById('f-fuente').value;
   const sort   = document.getElementById('f-sort').value;
   const listaFiltro = document.getElementById('f-lista')?.value || '';
+  const perfilF = document.getElementById('f-perfil')?.value || '';
+  const nomPerfil = perfilF && (window._PERFILES_NF || {})[perfilF] ? new Set(window._PERFILES_NF[perfilF].anime || []) : null;
   const soloFavs = !!window._soloFavs;
   // Visual indicators on active filters (la búsqueda con operadores también cuenta)
-  ['f-estado','f-fuente','f-lista'].forEach(id => {
+  ['f-estado','f-fuente','f-lista','f-perfil'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.classList.toggle('filter-active', !!el.value);
   });
@@ -2245,6 +2268,7 @@ function render() {
     if (estado && a.estado_usuario !== estado)          return false;
     if (fuente && a.fuente !== fuente)                  return false;
     if (listaFiltro && a.lista_personalizada !== listaFiltro) return false;
+    if (nomPerfil && !nomPerfil.has(a.nombre)) return false;
     if (soloFavs && !a.favorito) return false;
     return true;
   });
@@ -2358,6 +2382,7 @@ function render() {
         document.getElementById('f-estado').value = '';
         document.getElementById('f-fuente').value = '';
         document.getElementById('f-lista').value = '';
+        if (document.getElementById('f-perfil')) document.getElementById('f-perfil').value = '';
         window._soloFavs = false;
         const fb = document.getElementById('btn-favs-filter');
         if (fb) fb.style.background = '';

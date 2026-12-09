@@ -54,7 +54,9 @@
 #miraru-nf button.sec{background:transparent;color:#b3abcf}
 #miraru-nf .barra{height:6px;border-radius:99px;background:#2f2847;overflow:hidden;margin:8px 0 6px}
 #miraru-nf .barra i{display:block;height:100%;width:0;background:#7c3aed;transition:width .3s}
-#miraru-nf .x{position:absolute;top:8px;right:10px;background:none;color:#8a82a8;padding:4px 6px;font-size:16px}`;
+#miraru-nf .x{position:absolute;top:8px;right:10px;background:none;color:#8a82a8;padding:4px 6px;font-size:16px}
+#miraru-nf input{width:100%;box-sizing:border-box;margin:0 0 10px;padding:8px 10px;border-radius:9px;border:1px solid #2f2847;background:#0f0d16;color:#edecf4;font:13px inherit}
+#miraru-nf .fila{display:flex;gap:8px;flex-wrap:wrap}`;
 
   function caja() {
     let c = document.getElementById('miraru-nf');
@@ -106,15 +108,45 @@
       pintar('Miraru', tr('No encuentro filas en esta página. Entra en tu perfil de Netflix y abre «Actividad de visionado».'), [], null);
       return;
     }
+    // v1.14.2: ¿de quién es este perfil? Lo tuyo va a tu lista; lo de otros, aparte.
+    let perfil = '';
+    try { perfil = ((await chrome.runtime.sendMessage({tipo: 'netflix-perfil'})) || {}).perfil || ''; } catch (_) {}
+    const eleccion = await preguntarPerfil(perfil, lista.length);
+    if (!eleccion) { const c = document.getElementById('miraru-nf'); if (c) c.remove(); return; }
     pintar('Miraru', tr('Enviando {n} títulos a Miraru…', {n: lista.length}), [], 0);
     let r;
-    try { r = await chrome.runtime.sendMessage({tipo: 'netflix-historial', entradas: lista}); } catch (_) { r = null; }
+    try { r = await chrome.runtime.sendMessage({tipo: 'netflix-historial', entradas: lista, perfil: eleccion.perfil,
+                                                mios: eleccion.mio ? [eleccion.perfil] : []}); } catch (_) { r = null; }
     if (!r || !r.ok) {
       pintar('Miraru', r && r.error === 'cerrado' ? tr('Miraru está cerrado: ábrelo y vuelve a intentarlo') : tr('No se pudo enviar: {e}', {e: (r && r.error) || 'error'}),
              [[tr('Reintentar'), importar]], null);
       return;
     }
     vigilar(r.trabajo);
+  }
+
+  function preguntarPerfil(perfil, n) {
+    return new Promise(listo => {
+      const c = caja(); c.innerHTML = '';
+      const x = document.createElement('button'); x.className = 'x'; x.textContent = '×'; x.title = 'Cerrar';
+      x.onclick = () => listo(null);
+      const b = document.createElement('b'); b.textContent = tr('¿De quién es este perfil?');
+      const p = document.createElement('p');
+      p.textContent = tr('{n} títulos. Lo tuyo va a tu lista con el nombre del perfil; lo de otra persona se guarda aparte y no toca tu lista.', {n});
+      const inp = document.createElement('input'); inp.type = 'text'; inp.maxLength = 60; inp.value = perfil;
+      inp.placeholder = tr('Nombre del perfil (p. ej. Lucas)'); inp.setAttribute('aria-label', tr('Nombre del perfil'));
+      const fila = document.createElement('div'); fila.className = 'fila';
+      const elegir = mio => () => {
+        const v = inp.value.trim();
+        if (!v) { inp.style.borderColor = '#f87171'; inp.focus(); return; }
+        listo({perfil: v, mio});
+      };
+      const b1 = document.createElement('button'); b1.textContent = tr('Es mío: a mi lista'); b1.onclick = elegir(true);
+      const b2 = document.createElement('button'); b2.className = 'sec'; b2.textContent = tr('Es de otra persona'); b2.onclick = elegir(false);
+      fila.append(b1, b2);
+      c.append(x, b, p, inp, fila);
+      (perfil ? b1 : inp).focus();
+    });
   }
 
   async function vigilar(id) {
@@ -130,8 +162,10 @@
       }
       const r = t.resultado || {};
       const n = x => (Array.isArray(x) ? x.length : x || 0);
+      const ap = Object.entries(r.aparte || {});
       pintar('✓ ' + tr('Historial importado'),
-        tr('{a} anime a tu lista · {s} series y {p} películas a «Series y pelis».', {a: n(r.anime), s: n(r.series), p: n(r.peliculas)}) +
+        (ap.length ? tr('Guardado aparte en Miraru: {p} ({n} títulos). Tu lista no se ha tocado.', {p: ap[0][0], n: ap[0][1]}) :
+        tr('{a} anime a tu lista · {s} series y {p} películas a «Series y pelis».', {a: n(r.anime), s: n(r.series), p: n(r.peliculas)})) +
         (r.fallos ? ' ' + tr('{f} no se pudieron leer.', {f: r.fallos}) : ''),
         [[tr('Abrir Miraru'), () => chrome.runtime.sendMessage({tipo: 'abrir-miraru'}).catch(() => {})], [tr('Cerrar'), () => document.getElementById('miraru-nf').remove(), true]], 1);
       return;

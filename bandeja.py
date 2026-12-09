@@ -10,7 +10,8 @@ sitio ni avisaba si no había una pestaña abierta. Ahora:
   uno se abre el panel de Avisos.
 - Abrir al encender el PC: con la versión de la Store lo gestiona Windows
   («Aplicaciones de arranque»: el paquete declara la tarea); con la de
-  siempre, una entrada en HKCU\\…\\Run con `--segundo-plano`.
+  siempre, un acceso directo en la carpeta Inicio con `--segundo-plano`
+  (v2.18.20; antes una entrada en HKCU\\…\\Run, que Windows a veces se saltaba).
 
 Todo con ctypes, sin dependencias. Fuera de Windows no hace nada.
 """
@@ -71,22 +72,51 @@ def en_paquete() -> bool:
         return False
 
 
-def orden_arranque() -> str:
-    """Lo que se apunta en Run: el .exe, o pythonw + launcher.py desde el código."""
+def _partes_arranque() -> tuple[str, str]:
+    """(programa, argumentos) para abrir Miraru en segundo plano."""
     if getattr(sys, "frozen", False):
-        return f'"{sys.executable}" {ARG_FONDO}'
+        return sys.executable, ARG_FONDO
     exe = Path(sys.executable)
     w = exe.with_name("pythonw.exe")
     lanz = Path(__file__).resolve().parent / "launcher.py"
-    return f'"{w if w.exists() else exe}" "{lanz}" {ARG_FONDO}'
+    return str(w if w.exists() else exe), f'"{lanz}" {ARG_FONDO}'
 
 
-def arranque_activo() -> Optional[bool]:
-    """True/False con la versión de siempre; None con la de la Store (lo lleva Windows)."""
-    if not ES_WINDOWS:
+def orden_arranque() -> str:
+    """La orden completa (la de la entrada Run de antes)."""
+    exe, args = _partes_arranque()
+    return f'"{exe}" {args}'
+
+
+# v2.18.20: un acceso directo en la carpeta Inicio en vez de la entrada Run.
+# En el PC de Lucas, Windows se saltaba la entrada Run de Miraru al encender
+# (el registro de Shell-Core no la lanzaba nunca, igual que otras sin aprobar),
+# y los avisos no llegaban hasta abrir Miraru a mano. La carpeta Inicio es el
+# mecanismo de siempre y Windows la respeta igual que el interruptor de «Inicio».
+def _ruta_lnk() -> Path:
+    base = os.environ.get("APPDATA") or str(Path.home() / "AppData" / "Roaming")
+    return Path(base) / "Microsoft" / "Windows" / "Start Menu" / "Programs" / "Startup" / "Miraru.lnk"
+
+
+def _crear_lnk() -> bool:
+    import subprocess
+    exe, args = _partes_arranque()
+    carpeta = str(Path(exe).parent if getattr(sys, "frozen", False) else Path(__file__).resolve().parent)
+    ico = _ruta_icono() or exe
+    esc = lambda t: str(t).replace("'", "''")   # noqa: E731 (comillas simples de PowerShell)
+    ps = ("$s=(New-Object -ComObject WScript.Shell).CreateShortcut('" + esc(_ruta_lnk()) + "');"
+          f"$s.TargetPath='{esc(exe)}';$s.Arguments='{esc(args)}';$s.WorkingDirectory='{esc(carpeta)}';"
+          f"$s.IconLocation='{esc(ico)}';$s.WindowStyle=7;$s.Description='Miraru: avisos de episodios nuevos';$s.Save()")
+    try:
+        _ruta_lnk().parent.mkdir(parents=True, exist_ok=True)
+        subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", ps],
+                       timeout=20, capture_output=True, creationflags=0x08000000)   # CREATE_NO_WINDOW
+    except Exception:  # noqa: BLE001
         return False
-    if en_paquete():
-        return None
+    return _ruta_lnk().is_file()
+
+
+def _run_existe() -> bool:
     try:
         import winreg
         with winreg.OpenKey(winreg.HKEY_CURRENT_USER, CLAVE_RUN) as k:
@@ -96,22 +126,54 @@ def arranque_activo() -> Optional[bool]:
         return False
 
 
+def _quitar_run() -> None:
+    try:
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, CLAVE_RUN, 0, winreg.KEY_SET_VALUE) as k:
+            winreg.DeleteValue(k, NOMBRE_RUN)
+    except OSError:
+        pass
+
+
+def arranque_activo() -> Optional[bool]:
+    """True/False con la versión de siempre; None con la de la Store (lo lleva Windows)."""
+    if not ES_WINDOWS:
+        return False
+    if en_paquete():
+        return None
+    return _ruta_lnk().is_file() or _run_existe()
+
+
 def poner_arranque(activar: bool) -> Optional[bool]:
     """Activa/quita «Abrir al encender el PC». None: hay que hacerlo en Windows (Store)."""
     if not ES_WINDOWS:
         return False
     if en_paquete():
         return None
-    import winreg
-    with winreg.CreateKey(winreg.HKEY_CURRENT_USER, CLAVE_RUN) as k:
-        if activar:
-            winreg.SetValueEx(k, NOMBRE_RUN, 0, winreg.REG_SZ, orden_arranque())
-        else:
-            try:
-                winreg.DeleteValue(k, NOMBRE_RUN)
-            except OSError:
-                pass
+    if activar:
+        if _crear_lnk():
+            _quitar_run()                 # uno solo: dos a la vez arrancarían Miraru dos veces
+        else:                             # sin PowerShell: la entrada Run de antes
+            import winreg
+            with winreg.CreateKey(winreg.HKEY_CURRENT_USER, CLAVE_RUN) as k:
+                winreg.SetValueEx(k, NOMBRE_RUN, 0, winreg.REG_SZ, orden_arranque())
+    else:
+        _quitar_run()
+        try:
+            _ruta_lnk().unlink()
+        except OSError:
+            pass
     return arranque_activo()
+
+
+def migrar_arranque() -> bool:
+    """v2.18.20: quien lo tenía con la entrada Run pasa al acceso directo (o el
+    acceso directo apunta a otra carpeta porque Miraru se movió). True si cambió algo."""
+    if not ES_WINDOWS or en_paquete():
+        return False
+    if _run_existe() and not _ruta_lnk().is_file():
+        return bool(_crear_lnk() and (_quitar_run() or True))
+    return False
 
 
 def abrir_ajustes_arranque() -> None:
@@ -194,7 +256,7 @@ def instalar(hwnd: int, abrir: Callable[[str], None], salir: Callable[[], None],
     if not ES_WINDOWS or os.environ.get("MIRARU_SIN_BANDEJA") == "1":
         return False
     try:
-        _estado.update(hwnd=hwnd, abrir=abrir, salir=salir)
+        _estado.update(hwnd=hwnd, abrir=abrir, salir=salir, log=log)
         ico = _ruta_icono()
         cx = _user.GetSystemMetrics(49) or 16                     # SM_CXSMICON
         _estado["icono"] = (_user.LoadImageW(None, ico, 1, cx, cx, 0x10) if ico else 0) or \
@@ -325,6 +387,8 @@ def _menu(x: int, y: int) -> None:
     _user.PostMessageW(hwnd, 0, 0, 0)
     _user.DestroyMenu(m)                                          # destruye también los submenús
     abrir = _estado["abrir"] or (lambda r: None)
+    if elegido:
+        (_estado.get("log") or (lambda t: None))(f"Bandeja: menú → {elegido}")   # v2.18.20: para ver qué llega
     if elegido == 1:
         abrir("")
     elif elegido == 2:
@@ -377,6 +441,6 @@ def manejar(msg: int, wparam: int, lparam: int) -> bool:
                 _user.GetCursorPos(ctypes.byref(pt))
                 x, y = pt.x, pt.y
             _menu(x, y)
-    except Exception:  # noqa: BLE001
-        pass
+    except Exception as e:  # noqa: BLE001
+        (_estado.get("log") or (lambda t: None))(f"Bandeja: {e!r}")
     return True

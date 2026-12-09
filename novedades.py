@@ -13,9 +13,13 @@ from __future__ import annotations
 # pasos (opcional): frases cortas → «Cómo empezar», numeradas.
 NOVEDADES: list[dict] = [
     {
-        "version": "2.18.19",
+        "version": "2.18.20",
         "titulo": "Logo nuevo y avisos que llegan siempre",
         "puntos": [
+            {"icono": "👥", "titulo": "Netflix, separado por perfiles",
+             "texto": "Al importar eliges qué perfil es tuyo: lo tuyo va a tu lista con su nombre y lo de otros se guarda aparte. Filtra por perfil en tu lista y en Series y pelis."},
+            {"icono": "🏠", "titulo": "El logo te lleva al inicio",
+             "texto": "Pulsa el logo o el nombre de Miraru, arriba a la izquierda, para volver al menú de inicio."},
             {"icono": "📅", "titulo": "Tu semana, el lunes en el móvil",
              "texto": "Cada lunes a las 9:00 te llega al móvil lo que sale esa semana de lo que sigues, día por día."},
             {"icono": "🦊", "titulo": "Un zorro te acompaña",

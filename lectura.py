@@ -200,7 +200,7 @@ def registrar_no_anime(serie: str, temporada: Optional[int], episodio: Optional[
     if pelicula:
         if m.get("estado_usuario") != "completado":
             db.actualizar_media(m["id"], {"estado_usuario": "completado"})
-        return {"ok": True, "accion": "pelicula", "nombre": m["titulo"], "seccion": "media"}
+        return {"ok": True, "accion": "pelicula", "nombre": m["titulo"], "seccion": "media", "id": m["id"]}
     vistos = _vistos_media()
     lista = set(vistos.get(str(m["id"])) or [])
     k = clave_ep or f"{int(temporada or 1)}x{int(episodio or 0)}"
@@ -212,7 +212,7 @@ def registrar_no_anime(serie: str, temporada: Optional[int], episodio: Optional[
     if m.get("estado_usuario") in ("pendiente", "", None):
         cambios["estado_usuario"] = "viendo"
     db.actualizar_media(m["id"], cambios)
-    return {"ok": True, "accion": "serie" if nuevo else "ya estaba", "nombre": m["titulo"],
+    return {"ok": True, "accion": "serie" if nuevo else "ya estaba", "nombre": m["titulo"], "id": m["id"],
             "episodios_vistos": len(lista), "seccion": "media"}
 
 
@@ -321,7 +321,7 @@ def agrupar(entradas: list[dict]) -> OrderedDict[str, dict]:
 
 
 def importar_netflix(entradas: list[dict], progreso: Callable = lambda *a: None,
-                     post: Callable = al._post, pausa: float = 0.8) -> dict:
+                     post: Callable = al._post, pausa: float = 0.8, perfil: str = "") -> dict:
     """Reparte tu historial de Netflix. Anime: a tu lista con los episodios que
     viste de cada temporada (Netflix no da el número, se cuentan). Lo demás:
     a «Series y pelis»."""
@@ -333,10 +333,10 @@ def importar_netflix(entradas: list[dict], progreso: Callable = lambda *a: None,
             if s["pelicula"]:
                 r = streaming.resolver(s["serie"], None, None, post=post)
                 if r["media"] is not None or r["local"] is not None:
-                    _anime_desde(r, 0, s["serie"])
+                    db.marcar_perfil("anime", _anime_desde(r, 0, s["serie"]), perfil)
                     res["anime"].append(s["serie"])
                 else:
-                    registrar_no_anime(s["serie"], None, None)
+                    db.marcar_perfil("media", registrar_no_anime(s["serie"], None, None).get("id"), perfil)
                     res["peliculas"].append(s["serie"])
             else:
                 temps = sorted(s["temporadas"])
@@ -344,12 +344,14 @@ def importar_netflix(entradas: list[dict], progreso: Callable = lambda *a: None,
                 eps = len(s["temporadas"][ult])
                 r = streaming.resolver(s["serie"], ult, eps, post=post)
                 if r["media"] is not None or r["local"] is not None:
-                    _anime_desde(r, int(r["episodio"] or eps), s["serie"])
+                    db.marcar_perfil("anime", _anime_desde(r, int(r["episodio"] or eps), s["serie"]), perfil)
                     res["anime"].append(s["serie"])
                 else:
+                    ult_r: dict = {}
                     for t in temps:
                         for ep in s["temporadas"][t]:
-                            registrar_no_anime(s["serie"], t, None, clave_ep=f"{t}:{ep}")
+                            ult_r = registrar_no_anime(s["serie"], t, None, clave_ep=f"{t}:{ep}")
+                    db.marcar_perfil("media", ult_r.get("id"), perfil)
                     res["series"].append(s["serie"])
         except Exception as e:  # noqa: BLE001
             log.warning("Netflix (%s): %s", s["serie"], e)
@@ -359,12 +361,13 @@ def importar_netflix(entradas: list[dict], progreso: Callable = lambda *a: None,
     return res
 
 
-def _anime_desde(r: dict, ep: int, serie: str) -> None:
+def _anime_desde(r: dict, ep: int, serie: str) -> str:
+    """Pasa el anime a tu lista. Devuelve su nombre en Miraru ("" si no se pudo)."""
     local, media = r["local"], r["media"]
     if local is None and media is not None:
         ficha = streaming.a_ficha(media)
         if ficha is None:
-            return
+            return ""
         datos = dict(ficha.__dict__)
         datos.pop("adulto", None)
         total = str(datos.get("capitulos") or "").strip()
@@ -373,7 +376,7 @@ def _anime_desde(r: dict, ep: int, serie: str) -> None:
         datos.update({"tipo": "anime", "estado_usuario": "completado" if completo else "viendo",
                       "episodios_vistos": 0 if es_peli else ep})
         db.guardar_anime(datos)
-        return
+        return datos.get("nombre") or ""
     if local is not None:
         actual = int(local.get("episodios_vistos") or 0)
         if str(local.get("capitulos") or "") == "película":
@@ -381,3 +384,26 @@ def _anime_desde(r: dict, ep: int, serie: str) -> None:
                 db.actualizar_anime(local["nombre"], {"estado_usuario": "completado"})
         elif ep > actual:
             db.actualizar_anime(local["nombre"], {"episodios_vistos": ep})
+    return (local or {}).get("nombre") or ""
+
+
+def coincidencias_aparte(perfil: str) -> dict:
+    """v2.18.20: lo que está en tu lista y solo aparece en el historial de OTRO
+    perfil (guardado aparte): seguramente lo trajo una importación de antes, cuando
+    no se separaba por perfiles. No cuenta nada que tenga la etiqueta de un perfil
+    (lo tuyo, al importarlo, la lleva) ni lo que no salga de su historial."""
+    filas = db.leer_aparte(perfil)
+    if not filas:
+        return {"media": [], "anime": []}
+    etiquetados = db.perfiles_origen()
+    con_media = {i for p in etiquetados.values() for i in p["media"]}
+    con_anime = {n for p in etiquetados.values() for n in p["anime"]}
+    media, anime = [], []
+    for s in agrupar(filas).values():
+        m = _buscar_media_local(s["serie"], "pelicula" if s["pelicula"] else "serie")
+        if m and m["id"] not in con_media and all(x["id"] != m["id"] for x in media):
+            media.append({"id": m["id"], "titulo": m["titulo"]})
+        a = db.obtener_anime(s["serie"])
+        if a and a["nombre"] not in con_anime and a["nombre"] not in anime:
+            anime.append(a["nombre"])
+    return {"media": media, "anime": anime}
