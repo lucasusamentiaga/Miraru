@@ -75,7 +75,7 @@ def nuevo_tema() -> dict:
 
 
 def enviar(titulo: str, texto: str, etiquetas: str = "tv", clic: str = "", sesion=None,
-           icono: str = "", cuando: float = 0, cola: bool = False) -> bool:
+           icono: str = "", cuando: float = 0, cola: bool = False, secuencia: str = "") -> bool:
     """Publica un aviso. Nunca lanza. True si ntfy lo aceptó.
 
     v2.18.18:
@@ -90,6 +90,10 @@ def enviar(titulo: str, texto: str, etiquetas: str = "tv", clic: str = "", sesio
               "tags": [t for t in etiquetas.split(",") if t], **({"click": clic} if clic else {}),
               # v2.18.1: la portada del anime como icono del aviso (solo URLs públicas https)
               **({"icon": icono} if icono.startswith("https://") else {})}
+    # v2.18.21: mismo id para el aviso programado y el del momento del mismo episodio:
+    # si llegan los dos, el móvil enseña uno solo (el segundo sustituye al primero).
+    if secuencia:
+        cuerpo["sequence_id"] = secuencia[:64]
     if cuando and cuando > time.time() + 60:
         cuerpo["delay"] = str(int(min(cuando, time.time() + MAX_RETRASO)))
     ok = _publicar(cuerpo, sesion)
@@ -173,3 +177,9 @@ def registro() -> list:
         return r if isinstance(r, list) else []
     except ValueError:
         return []
+
+
+def secuencia_ep(nombre: str, ep: int) -> str:
+    """Id del aviso de un episodio (solo letras, números y guiones)."""
+    import hashlib
+    return f"ep-{hashlib.sha1(nombre.encode('utf-8')).hexdigest()[:12]}-{int(ep)}"

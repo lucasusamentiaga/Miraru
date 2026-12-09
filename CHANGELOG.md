@@ -1,5 +1,15 @@
 # Changelog
 
+## v2.18.21 — Avisos: horas sin avisos y sin duplicados en el móvil
+
+- **Sin avisos de noche** (config `avisos_silencio`, de serie 0:00–8:00): en silencio el daemon no avisa ni marca
+  nada como avisado (sale en la primera pasada al acabar); lo programado en ntfy que caería de madrugada se mueve
+  al final («salió esta noche»); el resumen del lunes también. Interruptor y horas en el panel de Avisos.
+  `MIRARU_SIN_SILENCIO=1` lo quita (tests: fixture autouse).
+- **Sin duplicados en el móvil**: `sequence_id` por episodio (`avisos_movil.secuencia_ep`) en el aviso programado y en
+  el del momento: si llegan los dos, el móvil enseña uno. (ntfy no cancela un mensaje programado con DELETE: se probó.)
+- **Probar en el móvil** desde el panel de Avisos.
+
 ## v2.18.20 — Netflix por perfiles, géneros de series, la bandeja y el arranque
 
 - **Netflix por perfiles**: tablas `perfil_origen` (tipo, clave, perfil) y `netflix_aparte`. POST /api/importar/netflix

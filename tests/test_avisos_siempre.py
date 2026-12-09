@@ -132,3 +132,58 @@ def test_resumen_del_lunes_se_programa(main, db, monkeypatch):
     assert main._semana_movil(activos, info, ahora) is None          # no se repite
     # Sin nada que salga, no manda nada
     assert main._semana_en_emision([{"nombre": "X"}], {"X": {"next_ep": 0}}, 0, 1e12) == []
+
+
+def test_silencio_de_noche(main, db, monkeypatch):
+    monkeypatch.delenv("MIRARU_SIN_SILENCIO", raising=False)
+    import datetime
+    t = lambda h, m=0: datetime.datetime(2026, 12, 10, h, m).timestamp()   # noqa: E731
+    s = main._silencio()
+    assert s == {"activo": True, "desde": 0, "hasta": 8}
+    assert main._en_silencio(t(3)) and not main._en_silencio(t(9))
+    assert main._fin_silencio(t(3)) == t(8) and main._fin_silencio(t(12)) == t(12)
+    # Cruzando la medianoche (23 → 7)
+    s2 = {"activo": True, "desde": 23, "hasta": 7}
+    assert main._en_silencio(t(23, 30), s2) and main._en_silencio(t(2), s2) and not main._en_silencio(t(7), s2)
+    assert main._fin_silencio(t(23, 30), s2) == datetime.datetime(2026, 12, 11, 7).timestamp()
+    db.set_config("avisos_silencio", '{"activo": false}')
+    assert not main._en_silencio(t(3))
+
+
+def test_de_noche_no_avisa_y_no_lo_pierde(main, db, monkeypatch):
+    import avisos_movil
+    _frieren(db, vistos=3)
+    avisos_movil.activar()
+    enviados = []
+    monkeypatch.setattr(avisos_movil, "enviar", lambda t, x, **k: enviados.append((t, x, k)) or True)
+    monkeypatch.setattr(main, "_fetch_ultimos_episodios",
+                        lambda activos: {"Frieren": {"next_ep": 0, "next_at": 0, "total": 4}})
+    monkeypatch.setattr(main, "_en_silencio", lambda ts, s=None: True)
+    assert main._comprobar_nuevos_episodios() == [] and enviados == []
+    monkeypatch.setattr(main, "_en_silencio", lambda ts, s=None: False)
+    assert main._comprobar_nuevos_episodios() == [("Frieren", 4)]
+    assert enviados[0][2]["secuencia"] == avisos_movil.secuencia_ep("Frieren", 4)
+
+
+def test_programado_de_madrugada_llega_a_las_8(main, db, monkeypatch):
+    monkeypatch.delenv("MIRARU_SIN_SILENCIO", raising=False)
+    import datetime
+    import avisos_movil
+    _frieren(db, vistos=4)
+    avisos_movil.activar()
+    llamadas = []
+    monkeypatch.setattr(avisos_movil, "enviar", lambda t, x, **k: llamadas.append((x, k)) or True)
+    ahora = datetime.datetime(2026, 12, 10, 12, 0).timestamp()
+    sale = datetime.datetime(2026, 12, 11, 2, 0).timestamp()
+    main._programar_movil([{"nombre": "Frieren", "episodios_vistos": 4}], {"Frieren": {"next_ep": 5, "next_at": sale}}, {}, ahora)
+    texto, k = llamadas[0]
+    assert k["cuando"] == datetime.datetime(2026, 12, 11, 8, 0).timestamp() and "esta noche" in texto
+    assert k["secuencia"] == avisos_movil.secuencia_ep("Frieren", 5)
+
+
+def test_secuencia_va_en_el_cuerpo(db):
+    import avisos_movil
+    avisos_movil.activar()
+    s = _Ses()
+    avisos_movil.enviar("Frieren", "x", sesion=s, secuencia="ep-abc-5")
+    assert s.enviados[0]["sequence_id"] == "ep-abc-5"

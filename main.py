@@ -941,6 +941,41 @@ def _ultimo_emitido(meta: dict, now_ts: float) -> Optional[int]:
     return int(meta.get("total") or 0)
 
 
+_SILENCIO_DEF = {"activo": True, "desde": 0, "hasta": 8}
+
+
+def _silencio() -> dict:
+    """v2.18.21: horas sin avisos (de serie, de 0:00 a 8:00). No se pierde nada:
+    lo que salga en ese rato llega al acabar."""
+    try:
+        d = {**_SILENCIO_DEF, **json.loads(db.get_config("avisos_silencio") or "{}")}
+    except ValueError:
+        d = dict(_SILENCIO_DEF)
+    d["desde"], d["hasta"] = int(d["desde"]) % 24, int(d["hasta"]) % 24
+    d["activo"] = bool(d["activo"]) and d["desde"] != d["hasta"] and os.environ.get("MIRARU_SIN_SILENCIO") != "1"
+    return d
+
+
+def _en_silencio(ts: float, s: Optional[dict] = None) -> bool:
+    s = s or _silencio()
+    if not s["activo"]:
+        return False
+    h = datetime.datetime.fromtimestamp(ts).hour
+    return s["desde"] <= h < s["hasta"] if s["desde"] < s["hasta"] else (h >= s["desde"] or h < s["hasta"])
+
+
+def _fin_silencio(ts: float, s: Optional[dict] = None) -> float:
+    """Cuándo acaba el silencio en el que cae `ts` (o `ts` si no cae en ninguno)."""
+    s = s or _silencio()
+    if not _en_silencio(ts, s):
+        return ts
+    d = datetime.datetime.fromtimestamp(ts)
+    fin = d.replace(hour=s["hasta"], minute=0, second=0, microsecond=0)
+    if fin <= d:
+        fin += datetime.timedelta(days=1)
+    return fin.timestamp()
+
+
 def _comprobar_nuevos_episodios() -> list[tuple[str, int]]:
     """Una pasada del daemon. Devuelve [(nombre, ultimo_emitido)] avisados."""
     import avisos_movil
@@ -954,12 +989,19 @@ def _comprobar_nuevos_episodios() -> list[tuple[str, int]]:
     windows = _avisos_windows()
     if not activos or not (hay_push or movil or windows):
         return []
-    if movil:
+    now_ts = _time.time()
+    callado = _en_silencio(now_ts)
+    if movil and not callado:
         avisos_movil.reintentar_cola()       # v2.18.18: lo que falló la otra vez
     info = _fetch_ultimos_episodios(activos)
     visto = _notif_cargar_visto()
     programados = _movil_programados() if movil else {}
-    now_ts = _time.time()
+    if callado:
+        # v2.18.21: de noche no se avisa; lo nuevo queda sin marcar como avisado y
+        # sale en la primera pasada al acabar el silencio. Lo próximo sí se programa.
+        if movil:
+            _programar_movil(activos, info, programados, now_ts)
+        return []
     avisados: list[tuple[str, int]] = []
     para_windows: list[tuple[str, str, str]] = []
     for a in activos:
@@ -992,7 +1034,8 @@ def _comprobar_nuevos_episodios() -> list[tuple[str, int]]:
             if movil and int(programados.get(a["nombre"]) or 0) < ultimo_emitido:
                 # Al tocar el aviso: buscar el anime en AnimeAV1 para verlo ya.
                 avisos_movil.enviar(a["nombre"], texto, clic=_clic_movil(a["nombre"]),
-                                    icono=a.get("imagen") or "", cola=True)
+                                    icono=a.get("imagen") or "", cola=True,
+                                    secuencia=avisos_movil.secuencia_ep(a["nombre"], ultimo_emitido))
     if movil:
         _programar_movil(activos, info, programados, now_ts)
         try:
@@ -1057,7 +1100,7 @@ def _semana_movil(activos: list, info: dict, now_ts: float) -> Optional[str]:
             por_dia.setdefault(datetime.datetime.fromtimestamp(at).weekday(), []).append(f"{nombre} ({ep})")
         texto = "\n".join(f"{_DIAS_ES[d]}: " + ", ".join(n) for d, n in sorted(por_dia.items()))
         titulo = f"📅 Esta semana salen {len(salen)} episodio" + ("s" if len(salen) != 1 else "")
-        if avisos_movil.enviar(titulo, texto, etiquetas="calendar", clic="", cuando=t, cola=True):
+        if avisos_movil.enviar(titulo, texto, etiquetas="calendar", clic="", cuando=_fin_silencio(t), cola=True):
             db.set_config("movil_semana", ",".join([x for x in hechas if x][-3:] + [semana]))
             return semana
     return None
@@ -1093,8 +1136,14 @@ def _programar_movil(activos: list, info: dict, programados: dict, now_ts: float
             continue
         if int(limpio.get(a["nombre"]) or 0) >= ep or int(a.get("episodios_vistos") or 0) >= ep:
             continue
-        if avisos_movil.enviar(a["nombre"], f"Episodio {ep} recién salido", clic=_clic_movil(a["nombre"]),
-                               icono=a.get("imagen") or "", cuando=at + _MARGEN_MOVIL):
+        cuando = at + _MARGEN_MOVIL
+        texto = f"Episodio {ep} recién salido"
+        if _en_silencio(cuando):              # v2.18.21: de noche, a la hora de levantarte
+            cuando = _fin_silencio(cuando)
+            texto = f"Episodio {ep}: salió esta noche"
+        if avisos_movil.enviar(a["nombre"], texto, clic=_clic_movil(a["nombre"]),
+                               icono=a.get("imagen") or "", cuando=cuando,
+                               secuencia=avisos_movil.secuencia_ep(a["nombre"], ep)):
             limpio[a["nombre"]] = ep
             hechos.append((a["nombre"], ep))
     if limpio != programados or hechos:
@@ -4178,9 +4227,16 @@ async def continuar_viendo():
 _notif_cache: dict = {}
 
 
+class SilencioRequest(BaseModel):
+    activo: bool = True
+    desde: int = Field(0, ge=0, le=23)
+    hasta: int = Field(8, ge=0, le=23)
+
+
 class SegundoPlanoRequest(BaseModel):
     arranque: Optional[bool] = None
     avisos_windows: Optional[bool] = None
+    silencio: Optional[SilencioRequest] = None
 
 
 def _estado_segundo_plano() -> dict:
@@ -4191,6 +4247,7 @@ def _estado_segundo_plano() -> dict:
     return {"windows": bandeja.ES_WINDOWS, "bandeja": bandeja.activa(), "store": bandeja.en_paquete(),
             "arranque": bandeja.arranque_activo(), "avisos_windows": db.get_config("avisos_windows") != "0",
             "ultimo_arranque_windows": int(db.get_config("ultimo_arranque_windows") or 0),
+            "silencio": _silencio(),
             # v2.18.18: el móvil, de un vistazo (programados = ya esperan en ntfy con su hora)
             "movil": {"activo": bool(m["activo"] and plus.activo()), "plus": plus.activo(),
                       "programados": len(_movil_programados()), "en_cola": avisos_movil.pendientes_en_cola()}}
@@ -4232,6 +4289,9 @@ async def segundo_plano_cambiar(req: SegundoPlanoRequest):
     import bandeja
     if req.avisos_windows is not None:
         db.set_config("avisos_windows", "1" if req.avisos_windows else "0")
+    if req.silencio is not None:
+        db.set_config("avisos_silencio", json.dumps({"activo": req.silencio.activo, "desde": req.silencio.desde,
+                                                     "hasta": req.silencio.hasta}))
     abre_ajustes = False
     if req.arranque is not None:
         db.set_config("arranque_por_defecto", "1")

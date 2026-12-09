@@ -94,3 +94,10 @@ def _vaciar_pool_bd():
             except Exception:
                 pass
         database._conn_pool.clear()
+
+
+@pytest.fixture(autouse=True)
+def _sin_silencio_nocturno(monkeypatch):
+    """v2.18.21: las horas sin avisos (0:00–8:00 de serie) harían que los tests de
+    avisos fallasen según la hora a la que se pasan. Los que las prueban la quitan."""
+    monkeypatch.setenv("MIRARU_SIN_SILENCIO", "1")

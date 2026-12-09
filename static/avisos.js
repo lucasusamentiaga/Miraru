@@ -45,6 +45,7 @@
 .mav-win .ir{flex:none;height:28px;padding:0 10px;border-radius:8px;border:1px solid var(--border,#2b2542);background:transparent;color:inherit;font:600 12px inherit;cursor:pointer}
 .mav-win .ir:hover{border-color:var(--accent,#7c3aed)}
 .mav-win small.ult{color:var(--success,#34d399);margin-top:2px}
+.mav-h24{font:inherit;font-size:12px;color:var(--fg,#edecf4);background:var(--card,#181426);border:1px solid var(--border,#2b2542);border-radius:6px;padding:1px 4px;margin:0 2px;cursor:pointer}
 .mav-aldia{display:flex;align-items:center;gap:12px;text-align:left}
 .mav-aldia img{flex:none;width:44px;height:44px}
 .mav-reg{margin:6px 8px 10px;border-radius:12px;border:1px solid var(--border,#2b2542)}
@@ -240,8 +241,35 @@
     const ir3 = el('button', 'ir', m.activo ? 'Ajustes ›' : 'Conectar ›'); ir3.type = 'button';
     ir3.onclick = () => { cerrar(); if (window.MiraruPlus) window.MiraruPlus.abrir('movil'); };
     f3.append(t3, ir3);
-    caja.append(f1, f2, f3);
+    caja.append(f1, f2, f3, filaSilencio(cuerpo, p));
     return caja;
+  }
+
+  // v2.18.21: horas sin avisos (no se pierde nada: llega al acabar)
+  function filaSilencio(cuerpo, p) {
+    const s = _sis.silencio || {activo: false, desde: 0, hasta: 8};
+    const f = el('div', 'fila'), t = el('div', 't');
+    const hora = h => String(h).padStart(2, '0') + ':00';
+    t.append(el('b', '', 'Sin avisos de noche'));
+    const peq = el('small', '');
+    if (s.activo) {
+      const sel = (v, lbl, campo) => {
+        const x = document.createElement('select'); x.className = 'mav-h24'; x.setAttribute('data-nativo', ''); x.setAttribute('aria-label', tr(lbl));
+        for (let h = 0; h < 24; h++) { const o = document.createElement('option'); o.value = h; o.textContent = hora(h); if (h === v) o.selected = true; x.append(o); }
+        x.onchange = async () => { await cambiarSistema({silencio: {...s, [campo]: +x.value}}); pintar(cuerpo, p); };
+        return x;
+      };
+      peq.append(document.createTextNode(tr('De') + ' '), sel(s.desde, 'Desde', 'desde'), document.createTextNode(' ' + tr('a') + ' '),
+                 sel(s.hasta, 'Hasta', 'hasta'), document.createTextNode('. ' + tr('Lo que salga en ese rato te llega al acabar.')));
+    } else {
+      peq.textContent = tr('Te avisa a cualquier hora, también de madrugada.');
+    }
+    t.append(peq);
+    const sw = el('button', 'mav-sw'); sw.type = 'button';
+    sw.setAttribute('role', 'switch'); sw.setAttribute('aria-checked', String(!!s.activo)); sw.setAttribute('aria-label', tr('Sin avisos de noche'));
+    sw.onclick = async () => { sw.disabled = true; await cambiarSistema({silencio: {...s, activo: !s.activo}}); pintar(cuerpo, p); };
+    f.append(t, sw);
+    return f;
   }
 
   // v2.18.18: «Últimos avisos»: qué se mandó, por dónde y si salió bien
@@ -471,9 +499,23 @@
       pr.onclick = () => window.probarAvisoEscritorio && window.probarAvisoEscritorio();
       pie.append(pr);
     }
-    const mv = el('button', 'mav-btn', '📲 Avisos en el móvil'); mv.type = 'button';
-    mv.onclick = () => { cerrar(); if (window.MiraruPlus) window.MiraruPlus.abrir('movil'); };
-    pie.append(mv);
+    if (_sis && _sis.movil && _sis.movil.activo) {
+      // v2.18.21: probar el móvil sin salir del panel
+      const pm = el('button', 'mav-btn', '📲 Probar en el móvil'); pm.type = 'button';
+      pm.onclick = async () => {
+        pm.disabled = true;
+        let ok = false;
+        try { ok = (await fetch('/api/plus/movil/probar', {method: 'POST'})).ok; } catch (e) {}
+        if (window.toast) window.toast(ok ? tr('Mira el móvil: debería llegarte ahora') : tr('No se pudo enviar. ¿Hay internet?'), ok ? 'ok' : 'err');
+        pm.disabled = false;
+        bloqueRegistro(cuerpo);
+      };
+      pie.append(pm);
+    } else {
+      const mv = el('button', 'mav-btn', '📲 Avisos en el móvil'); mv.type = 'button';
+      mv.onclick = () => { cerrar(); if (window.MiraruPlus) window.MiraruPlus.abrir('movil'); };
+      pie.append(mv);
+    }
     p.append(pie);
   }
 
