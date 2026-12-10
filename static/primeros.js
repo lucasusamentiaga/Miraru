@@ -59,7 +59,9 @@
     };
     const esc = e => { if (e.key === 'Escape') { e.preventDefault(); cerrar(); } };
     caja.append(
-      opcion('📥', 'Traer mi lista', 'Desde AniList, MyAnimeList o tu historial de Netflix. En un minuto.', () => { cerrar(); location.href = '/import'; }, true),
+      // v2.18.25: Netflix va primero: en segundos tienes tu lista con lo que ya viste.
+      opcion('🎬', 'Importar lo que he visto en Netflix', 'En segundos: el anime va a tu lista y lo demás a «Series y pelis».', () => { cerrar(); location.href = '/import#netflix'; }, true),
+      opcion('📥', 'Traer mi lista de AniList o MyAnimeList', 'Si ya llevabas la cuenta en otra web.', () => { cerrar(); location.href = '/import'; }),
       opcion('🔍', 'Empezar de cero', 'Busca el primer anime que estás viendo y añádelo.', () => {
         cerrar();
         const q = document.getElementById('inp-nombre');
@@ -75,6 +77,16 @@
         const b = el('button', '', 'Activar'); b.type = 'button';
         const ya = s.avisos_windows && s.arranque === true;
         if (ya) { b.textContent = '✓ ' + tr('Activado'); b.disabled = true; }
+        if (s.notif_windows_apagadas) {   // v2.18.25: sin esto, ningún aviso se ve
+          t.querySelector('small').textContent = tr('Windows tiene los avisos apagados: enciéndelos para verlos.');
+          b.textContent = tr('Encender'); b.disabled = false;
+          b.onclick = async () => {
+            try { await fetch('/api/sistema/segundo-plano', {method: 'POST', headers: {'Content-Type': 'application/json'},
+                                                             body: JSON.stringify({avisos_windows: true, arranque: true})}); } catch (e) {}
+            try { await fetch('/api/sistema/abrir-ajustes-notificaciones', {method: 'POST'}); } catch (e) {}
+            b.textContent = '✓ ' + tr('Activado'); b.disabled = true;
+          };
+        }
         b.onclick = async () => {
           b.disabled = true;
           try {

@@ -152,3 +152,34 @@ def test_panel_dice_si_windows_tiene_los_avisos_apagados(cliente, monkeypatch):
     monkeypatch.setattr(tw, "notificaciones_apagadas", lambda: "todas")
     e = cliente.get("/api/sistema/segundo-plano").json()
     assert e["notif_windows_apagadas"] == "todas" and "avisos_modernos" in e
+
+
+def test_store_declara_el_protocolo_y_usa_su_identidad(db, monkeypatch):
+    """v2.18.25: la versión de la Store también tiene avisos modernos."""
+    import build_msix
+    import toast_windows as tw
+    xml = build_msix.generar_manifiesto("123Lucas.Miraru", "CN=ABC-123", "Lucas", "2.18.25.0")
+    assert 'Category="windows.protocol"' in xml and '<uap:Protocol Name="miraru">' in xml
+    from xml.dom import minidom
+    minidom.parseString(xml)
+    monkeypatch.setattr(tw, "_en_paquete", lambda: True)
+    assert tw.registrar() is (sys.platform == "win32")          # sin registro: lo da el paquete
+    assert tw.aumid() == tw.AUMID or tw.aumid().endswith("!Miraru")
+
+
+def test_el_exe_atiende_la_direccion_miraru(monkeypatch):
+    """En la Store, Windows abre el .exe con «miraru://…» como argumento."""
+    import os
+    for k in ("ANIME_APP_DIR", "ANIME_DB_PATH", "ANIME_FROZEN_DIR", "ANIME_EMPAQUETADO"):   # launcher las cambia al importarse
+        if k in os.environ:
+            monkeypatch.setenv(k, os.environ[k])
+        else:
+            monkeypatch.delenv(k, raising=False)
+    import launcher
+    import miraru_url
+    pedidos = []
+    monkeypatch.setattr(miraru_url, "main", lambda argv: pedidos.append(argv) or 0)
+    monkeypatch.setattr(sys, "argv", ["AnimeTracker.exe", "miraru://ping?k=abc"])
+    with pytest.raises(SystemExit):
+        launcher.main()
+    assert pedidos == [["miraru://ping?k=abc"]]

@@ -45,6 +45,18 @@ header{display:flex;align-items:center;gap:12px;padding:11px 20px;border-bottom:
 .btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px;box-shadow:0 0 0 4px rgba(124,58,237,.15)}
 .btn:active{opacity:.85}
 .btn-primary{background:var(--accent);color:#fff}
+.dup{margin:14px 20px 0;padding:14px 16px;border-radius:14px;display:flex;gap:16px;align-items:center;
+  background:rgba(124,58,237,.08);border:1px solid rgba(124,58,237,.35)}
+.dup[hidden]{display:none}
+.dup-txt{flex:1;min-width:0}
+.dup-txt b{display:block;font-size:14px}
+.dup-txt small{display:block;color:var(--muted);font-size:12.5px;line-height:1.45;margin-top:2px;max-width:70ch}
+.dup-lista{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.dup-ch{display:inline-flex;align-items:center;gap:6px;padding:3px 10px 3px 3px;border-radius:99px;font-size:12px;
+  background:var(--card);border:1px solid var(--border)}
+.dup-ch img{width:20px;height:28px;border-radius:4px;object-fit:cover;background:var(--card2)}
+.dup-ch .a{color:var(--muted)}
+@media (max-width:640px){.dup{flex-direction:column;align-items:stretch}}
 .btn-primary:hover{background:var(--accent2)}
 .btn-primary:disabled{opacity:.4;cursor:not-allowed;pointer-events:none}
 .btn-ghost{background:transparent;color:var(--muted);border:1px solid transparent}
@@ -117,8 +129,8 @@ select:focus,.modal input:focus{border-color:var(--accent)}
 <!-- Sistema visual unificado (theme.css) -->
 <link rel="stylesheet" href="/static/theme.css">
 <script src="/static/customize.js"></script>
-<script src="/static/tour.js?v=2.18.24" defer></script>
-<script src="/static/selects.js?v=2.18.24" defer></script>
+<script src="/static/tour.js?v=2.18.25" defer></script>
+<script src="/static/selects.js?v=2.18.25" defer></script>
 <script src="/static/i18n-dom.js" defer></script>
 <script src="/static/dialogos.js" defer></script>
 </head>
@@ -169,6 +181,16 @@ select:focus,.modal input:focus{border-color:var(--accent)}
     <button class="btn btn-ghost" onclick="abrirAjustesKey()" title="Configurar TMDB">⚙️</button>
   </div>
 </div>
+
+<!-- v2.18.25: anime que Netflix dejó aquí y ya está en tu lista de anime -->
+<section class="dup" id="dup" hidden aria-live="polite">
+  <div class="dup-txt">
+    <b id="dup-tit"></b>
+    <small id="dup-sub">Netflix los guardó como series antes de que Miraru los reconociera. Siguen en tu lista de anime.</small>
+    <div class="dup-lista" id="dup-lista"></div>
+  </div>
+  <button class="btn btn-primary" id="dup-btn" onclick="quitarDuplicados()">Quitarlos de aquí</button>
+</section>
 
 <div id="content"></div>
 
@@ -262,6 +284,44 @@ async function cargar(){
   }catch(e){ MEDIA = []; }
   render();
   cargarStats();
+  cargarDuplicados();
+}
+
+// v2.18.25: anime que quedó aquí al importar Netflix (ya está en tu lista de anime)
+let DUP = [];
+async function cargarDuplicados(){
+  const caja = document.getElementById('dup');
+  try { DUP = ((await (await fetch('/api/netflix/duplicados')).json()).duplicados) || []; } catch(e){ DUP = []; }
+  if (!DUP.length) { caja.hidden = true; return; }
+  const T = s => (window._tr ? window._tr(s) : s);
+  document.getElementById('dup-tit').textContent = DUP.length === 1
+    ? T('1 de estas series es un anime que ya tienes en tu lista')
+    : DUP.length + ' ' + T('de estas series y pelis son anime que ya tienes en tu lista');
+  const lista = document.getElementById('dup-lista');
+  lista.innerHTML = '';
+  DUP.slice(0, 12).forEach(d => {
+    const ch = document.createElement('span'); ch.className = 'dup-ch'; ch.setAttribute('data-no-i18n', '');
+    if (d.imagen) { const im = document.createElement('img'); im.src = d.imagen; im.alt = ''; im.loading = 'lazy'; ch.append(im); }
+    ch.append(document.createTextNode(d.titulo));
+    if (d.anime && d.anime !== d.titulo) { const a = document.createElement('span'); a.className = 'a'; a.textContent = '→ ' + d.anime; ch.append(a); }
+    lista.append(ch);
+  });
+  if (DUP.length > 12) { const m = document.createElement('span'); m.className = 'dup-ch'; m.textContent = '+' + (DUP.length - 12); lista.append(m); }
+  caja.hidden = false;
+}
+async function quitarDuplicados(){
+  if (!DUP.length) return;
+  const T = s => (window._tr ? window._tr(s) : s);
+  if (!(await miraruConfirmar(T('¿Quitarlos de «Series y pelis»? Siguen en tu lista de anime. Antes se hace una copia de seguridad.'), {ok: T('Quitarlos')}))) return;
+  const b = document.getElementById('dup-btn'); b.disabled = true;
+  try {
+    const r = await fetch('/api/netflix/duplicados/quitar', {method: 'POST', headers: {'Content-Type': 'application/json'},
+                                                            body: JSON.stringify({ids: DUP.map(d => d.id)})});
+    const d = await r.json();
+    toast('✓ ' + (d.quitados || 0) + ' ' + T('quitados de Series y pelis'));
+  } catch(e) { toast(T('No se pudo')); }
+  b.disabled = false;
+  cargar();
 }
 
 async function cargarStats(){
@@ -705,6 +765,7 @@ async function guardarKey(){
       document.getElementById('content').innerHTML = renderKeyBox();
       document.getElementById('collection-bar').style.display = 'none';
       cargarStats();
+      cargarDuplicados();
       return;
     }
   }catch(e){}

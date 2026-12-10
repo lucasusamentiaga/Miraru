@@ -21,9 +21,10 @@ Cómo, sin dependencias:
   que lanza `miraru_url.py`, que se lo pasa a Miraru (127.0.0.1) con una clave
   aleatoria: una web no puede marcar episodios abriendo un enlace miraru://.
 
-Solo en la versión de siempre (desde el código o el .exe). La de la Store se
-queda con los avisos de antes: un proceso de un paquete MSIX necesita su propia
-identidad para esto y no se ha podido probar aún.
+v2.18.25: también en la versión de la Store. Ahí la identidad es la del
+paquete (`<familia>!Miraru`, sin tocar el registro) y el protocolo miraru:// lo
+declara el manifiesto (build_msix.py); la portada no va (el paquete guarda los
+archivos en su carpeta virtual, que el Windows que dibuja el aviso no ve).
 Si algo falla, quien llama usa el aviso de antes.
 """
 from __future__ import annotations
@@ -80,9 +81,24 @@ def _en_paquete() -> bool:
         return False
 
 
+def aumid() -> str:
+    """La identidad de los avisos: la del paquete en la Store; la nuestra si no."""
+    if _en_paquete():
+        try:
+            import ctypes
+            n = ctypes.c_uint32(0)
+            ctypes.windll.kernel32.GetCurrentPackageFamilyName(ctypes.byref(n), None)
+            buf = ctypes.create_unicode_buffer(n.value + 1)
+            if ctypes.windll.kernel32.GetCurrentPackageFamilyName(ctypes.byref(n), buf) == 0 and buf.value:
+                return f"{buf.value}!Miraru"
+        except Exception:  # noqa: BLE001
+            pass
+    return AUMID
+
+
 def disponible() -> bool:
-    """¿Se usan los avisos modernos? (Windows, versión de siempre, sin apagarlos a mano)."""
-    if not ES_WINDOWS or _en_paquete() or os.environ.get("MIRARU_SIN_TOAST") == "1":
+    """¿Se usan los avisos modernos? (Windows, sin apagarlos a mano)."""
+    if not ES_WINDOWS or os.environ.get("MIRARU_SIN_TOAST") == "1":
         return False
     try:
         return _db().get_config("avisos_modernos") != "0"
@@ -106,7 +122,7 @@ def notificaciones_apagadas() -> Optional[str]:
             pass
         try:
             with winreg.OpenKey(winreg.HKEY_CURRENT_USER,
-                                r"Software\Microsoft\Windows\CurrentVersion\Notifications\Settings" + "\\" + AUMID) as k:
+                                r"Software\Microsoft\Windows\CurrentVersion\Notifications\Settings" + "\\" + aumid()) as k:
                 if int(winreg.QueryValueEx(k, "Enabled")[0]) == 0:
                     return "miraru"
         except OSError:
@@ -139,6 +155,10 @@ def registrar(puerto: int = 8765) -> bool:
     """Nombre e icono de los avisos y el protocolo miraru:// (solo este usuario)."""
     if not disponible():
         return False
+    if _en_paquete():                 # la Store: identidad y protocolo los da el paquete
+        clave()
+        _estado["registrado"] = True
+        return True
     try:
         import winreg
         with winreg.CreateKey(winreg.HKEY_CURRENT_USER, r"Software\Classes\AppUserModelId" + "\\" + AUMID) as k:
@@ -199,7 +219,7 @@ def _script(xml: str, etiqueta: str) -> str:
         "[Windows.Data.Xml.Dom.XmlDocument, Windows.Data.Xml.Dom.XmlDocument, ContentType = WindowsRuntime] | Out-Null;"
         f"$x = New-Object Windows.Data.Xml.Dom.XmlDocument; $x.LoadXml([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('{b64}')));"
         f"$t = New-Object Windows.UI.Notifications.ToastNotification $x; $t.Tag='{et}'; $t.Group='miraru';"
-        f"$n = [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('{AUMID}');"
+        f"$n = [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('{aumid()}');"
         "if ($n.Setting -ne 'Enabled') { Write-Output ('apagado:' + $n.Setting); exit 3 };"
         "$n.Show($t); Write-Output 'ok'"
     )
@@ -212,7 +232,7 @@ def mostrar(titulo: str, texto: str, al_pulsar: str, botones: list[tuple[str, st
         return False
     if not _estado["registrado"]:
         registrar(int(os.environ.get("MIRARU_PUERTO") or 8765))
-    xml = xml_aviso(titulo, texto, al_pulsar, botones, imagen)
+    xml = xml_aviso(titulo, texto, al_pulsar, botones, "" if _en_paquete() else imagen)
     orden = ["powershell.exe", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
              "-EncodedCommand", base64.b64encode(_script(xml, etiqueta).encode("utf-16-le")).decode()]
     try:

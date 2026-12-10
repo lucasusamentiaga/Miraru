@@ -833,6 +833,13 @@ def quitar_eps_recientes(nombre: str, mayor_que: int, horas: int = 24) -> int:
         return cur.rowcount
 
 
+def ultimas_vistas() -> dict:
+    """v2.18.25: {nombre: fecha del último episodio que marcaste} (para «¿Qué veo hoy?»)."""
+    with get_conn() as conn:
+        return {r["nombre"]: r["f"] for r in conn.execute(
+            "SELECT nombre, MAX(fecha) AS f FROM ep_log GROUP BY nombre").fetchall()}
+
+
 def ep_log_heatmap(dias: int = 365) -> list[dict]:
     """Devuelve [{fecha: 'YYYY-MM-DD', count: N}, ...] para los últimos N días.
     Solo días con actividad — el frontend rellena los huecos. `dias<=0` → []."""

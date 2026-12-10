@@ -711,3 +711,41 @@ def coincidencias_aparte(perfil: str) -> dict:
         if a and a["nombre"] not in con_anime and a["nombre"] not in anime:
             anime.append(a["nombre"])
     return {"media": media, "anime": anime}
+
+
+# ── v2.18.25: anime que acabó en «Series y pelis» ───────────────────────────
+def duplicados_anime() -> list[dict]:
+    """Fichas de «Series y pelis» que en realidad son un anime de tu lista: o
+    TMDB y AniList dicen que son la misma obra (lista de equivalencias), o se
+    llaman igual, o Netflix ya la reconoció como ese anime. Pasaba con lo que
+    Netflix llama en español (Beastars, Las Quintillizas…) antes de la 2.18.22.
+    [{id, titulo, tipo, anime}]"""
+    animes = db.listar_animes()
+    por_aid = {int(a.get("anilist_id") or 0): a["nombre"] for a in animes if int(a.get("anilist_id") or 0) > 0}
+    por_nombre = {streaming.norm(a["nombre"]): a["nombre"] for a in animes if streaming.norm(a["nombre"])}
+    cadenas = streaming._guardadas()
+    try:
+        mapa = equivalencias.cargar()
+    except Exception:  # noqa: BLE001
+        mapa = {}
+    out = []
+    for m in db.listar_media():
+        tipo = m.get("tipo") or ""
+        anime = None
+        tid = int(m.get("tmdb_id") or 0)
+        if tid and mapa:
+            for aid, temp in equivalencias.anilist_de(tid, tipo, mapa):
+                if aid in por_aid and temp != 0:
+                    anime = por_aid[aid]
+                    break
+        if not anime:
+            anime = por_nombre.get(streaming.norm(m.get("titulo") or ""))
+        if not anime:
+            for c in cadenas.get(streaming.clave_cache(m.get("titulo") or "", tipo == "pelicula")) or []:
+                if int((c or {}).get("id") or 0) in por_aid:
+                    anime = por_aid[int(c["id"])]
+                    break
+        if anime:
+            out.append({"id": int(m["id"]), "titulo": m.get("titulo") or "", "tipo": tipo, "anime": anime,
+                        "imagen": m.get("imagen") or ""})
+    return out

@@ -90,12 +90,15 @@ main{max-width:1480px;margin:0 auto;padding:26px 20px 90px}
 <!-- Sistema visual unificado (theme.css) -->
 <link rel="stylesheet" href="/static/theme.css">
 <script src="/static/customize.js"></script>
-<script src="/static/tour.js?v=2.18.24" defer></script>
+<script src="/static/tour.js?v=2.18.25" defer></script>
 <script src="/static/i18n-dom.js" defer></script>
 </head>
 <body>
 <header>
   <h1>📅 Calendario semanal</h1>
+  <!-- v2.18.25: tus estrenos en el calendario del móvil, Google u Outlook -->
+  <a href="/api/calendario.ics" class="back cal-exp" download="miraru-estrenos.ics"
+     title="Descarga tus estrenos de las próximas 4 semanas e impórtalos en tu calendario">⬇ Añadir a mi calendario</a>
   <a href="/app" class="back">← Volver</a>
 </header>
 <main id="container">

@@ -135,7 +135,7 @@
   vertical-align:1px;animation:mmvLatido 1.4s ease-in-out infinite}
 @keyframes mmvLatido{50%{opacity:.25}}
 @media (prefers-reduced-motion:reduce){.mmv-espera::before{animation:none}}
-.mmv-enlace{border:0;background:none;padding:0;color:var(--accent-light,#a78bfa);font:inherit;font-weight:600;cursor:pointer;text-decoration:underline}
+.mmv-enlace{border:0;background:none;padding:0;color:var(--accent-light,#a78bfa);font-family:inherit;font-size:inherit;font-weight:600;cursor:pointer;text-decoration:underline}
 .mplus-sub{margin:0 0 16px;padding:14px 16px;border-radius:14px;background:var(--card2,#110e1c);border:1px solid var(--border,#2b2542)}
 .mplus-sub h3{margin:0 0 10px;font-size:13px;font-weight:700;color:var(--muted,#a49dc0)}
 .mplus-sub dl{margin:0 0 12px;display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:13.5px}

@@ -1,5 +1,24 @@
 # Changelog
 
+## v2.18.25 — Bot de Telegram de mando a distancia, «lo que toca hoy», duplicados y Store
+
+- **Bot de Telegram**: `/pendientes` (con botón por anime), `/queveo`, `/semana`, `/buscar X` (con «➕ Añadir a mi
+  lista», callback `a|<anilist_id>`), `/calendario` (.ics por sendDocument), `/ayuda`; menú con `setMyCommands`.
+  Funciones en `main._ordenes_telegram()`.
+- **Respaldo ntfy**: con Telegram activo, ntfy ya no manda ni programa en cada pasada; solo al **apagar o suspender**
+  (WM_QUERYENDSESSION / PBT_APMSUSPEND → `ventana_windows.antes_de_apagar` → `_respaldo_movil`) programa los
+  próximos 3 días; Telegram no repite lo que llegó por ese respaldo.
+- **Lo que toca hoy** (`que_veo.py`, GET `/api/que-veo/hoy`): integrado arriba de la ventana «¿Qué veo esta noche?»
+  (la de ánimo/tiempo sigue debajo). Motivos: te quedan N, ya salió el siguiente, la estás viendo, hace N semanas.
+- **Duplicados de Netflix** (`lectura.duplicados_anime`, `/api/netflix/duplicados` + `/quitar` con copia): aviso en
+  «Series y pelis» y en /import tras importar.
+- **Calendario .ics** (`calendario_ics.py`, GET `/api/calendario.ics`, botón en /calendario).
+- **Historiales de otras plataformas**: el lector de CSV de /import reconoce columnas serie/temporada/episodio/fecha
+  (Prime Video y otras).
+- **Store**: protocolo `miraru` en el manifiesto y avisos modernos con la identidad del paquete (`toast_windows.aumid()`);
+  el .exe atiende `miraru://…`. Primeros pasos: «Importar lo que he visto en Netflix» primero (/import#netflix) y
+  aviso si Windows tiene las notificaciones apagadas.
+
 ## v2.18.24 — Avisos del móvil en Telegram (portada, progreso y botones)
 
 - **Telegram** (`avisos_telegram.py`, Plus): bot propio del usuario (token de @BotFather; se conecta con

@@ -97,6 +97,7 @@ textarea:focus{outline:2px solid var(--accent);border-color:transparent}
 .nf-modo h3{margin:0;font-size:14px;font-weight:700;display:flex;align-items:center;gap:8px}
 .nf-tag{font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;background:rgba(124,58,237,.18);color:#c4b5fd}
 .nf-modo ol{margin:0 0 4px}
+.nf-otras{margin:6px 0 0;font-size:12px;line-height:1.45;color:var(--muted);max-width:60ch}
 .nf-modo .btn{margin-top:auto}
 /* v2.18.20: perfiles de Netflix */
 .nf-quien{margin-top:12px;padding:14px;border:1px solid var(--border);border-radius:12px;background:rgba(255,255,255,.02);display:none}
@@ -186,14 +187,14 @@ textarea:focus{outline:2px solid var(--accent);border-color:transparent}
 <!-- Sistema visual unificado (theme.css) -->
 <link rel="stylesheet" href="/static/theme.css">
 <script src="/static/customize.js"></script>
-<script src="/static/selects.js?v=2.18.24" defer></script>
+<script src="/static/selects.js?v=2.18.25" defer></script>
 <script src="/static/i18n-dom.js" defer></script>
 <script src="/static/dialogos.js" defer></script>
 </head>
 <body>
 
 <header>
-  <a href="/" title="Menú de inicio" aria-label="Miraru: menú de inicio" style="display:contents"><img src="/static/logo.png?v=2.18.24" alt="" onerror="this.style.display='none'"></a>
+  <a href="/" title="Menú de inicio" aria-label="Miraru: menú de inicio" style="display:contents"><img src="/static/logo.png?v=2.18.25" alt="" onerror="this.style.display='none'"></a>
   <h1 id="h-title">Importar animes</h1>
   <a href="/app" class="back" id="btn-back">← Volver</a>
 </header>
@@ -223,7 +224,7 @@ textarea:focus{outline:2px solid var(--accent);border-color:transparent}
       <div class="traer-res" id="mal-res" role="status"></div>
     </div>
     <!-- v2.18.12: lo que has visto en Netflix: con la extensión o con su archivo -->
-    <div class="panel fuente nf">
+    <div class="panel fuente nf" id="netflix">
       <div class="p-cab"><span class="p-ico" aria-hidden="true">🎬</span><h2>Desde tu historial de Netflix</h2></div>
       <p class="nf-intro">El anime va a tu lista y las series y pelis a «Series y pelis». Elige cómo:</p>
       <div class="nf-modos">
@@ -242,6 +243,7 @@ textarea:focus{outline:2px solid var(--accent);border-color:transparent}
             <li>Elige aquí el archivo que se descarga (NetflixViewingHistory.csv).</li>
           </ol>
           <label class="btn btn-s nf-archivo"><input type="file" id="nf-csv" accept=".csv,text/csv" hidden><span>Elegir archivo .csv</span></label>
+          <p class="nf-otras">¿Prime Video u otra plataforma? Elige aquí su archivo de historial (.csv): Miraru reconoce sus columnas de título, temporada y episodio. En Prime Video se pide en amazon.es › Cuenta › «Solicitar mis datos» › Prime Video, y viene dentro del .zip.</p>
         </div>
       </div>
       <div class="nf-quien" id="nf-quien" aria-live="polite"></div>
@@ -404,6 +406,23 @@ function _csvNetflix(texto) {
     return filas.slice(1).filter(f => (f[iTit] || '').trim()).map(f => ({titulo: f[iTit].trim().slice(0, 400),
       fecha: (f[iFecha] || '').trim().slice(0, 40), perfil: (f[iPerfil] || '').trim().slice(0, 60)}));
   }
+  // v2.18.25: historiales de otras plataformas (Prime Video y otras): columnas de serie,
+  // temporada, episodio y fecha, con el nombre que traigan. Se escriben como en Netflix
+  // («Serie: Temporada 2: Episodio») y el resto del camino es el mismo.
+  const busca = nombres => { for (const n of nombres) { const i = cab.findIndex(c => c === n); if (i >= 0) return i; }
+                             for (const n of nombres) { const i = cab.findIndex(c => c.includes(n)); if (i >= 0) return i; } return -1; };
+  const iEp = busca(['episode title', 'episode name', 'título del episodio', 'titulo del episodio', 'episodio', 'episode']);
+  const iTemp = busca(['season number', 'temporada', 'season']);
+  const iSerie = busca(['series title', 'series name', 'show title', 'show name', 'nombre de la serie', 'serie', 'series', 'show', 'title', 'título', 'titulo', 'name', 'nombre']);
+  const iF = busca(['playback start', 'date watched', 'watched at', 'viewed at', 'start time', 'fecha', 'date']);
+  if (iSerie >= 0 && (iEp >= 0 || iTemp >= 0) && iSerie !== iEp) {
+    return filas.slice(1).filter(f => (f[iSerie] || '').trim()).map(f => {
+      const serie = f[iSerie].trim(), ep = iEp >= 0 ? (f[iEp] || '').trim() : '';
+      const temp = iTemp >= 0 ? parseInt((f[iTemp] || '').replace(/\D+/g, ''), 10) : NaN;
+      const titulo = ep ? serie + ': Temporada ' + (temp > 0 ? temp : 1) + ': ' + ep : serie;
+      return {titulo: titulo.slice(0, 400), fecha: iF >= 0 ? (f[iF] || '').trim().slice(0, 40) : ''};
+    });
+  }
   if (filas.length && /^(title|t[íi]tulo|titre|titel)$/i.test((filas[0][0] || '').replace(/^\ufeff/, '').trim())) filas.shift();
   return filas.filter(f => (f[0] || '').trim()).map(f => ({titulo: f[0].trim().slice(0, 400), fecha: (f[1] || '').trim().slice(0, 40)}));
 }
@@ -436,9 +455,24 @@ async function _vigilarNetflix(id, res) {
     res.textContent = '✓ ' + n(r.anime) + ' anime · ' + n(r.series) + ' ' + _nfTr('series') + ' · ' + n(r.peliculas) + ' ' + _nfTr('películas') +
       (ap.length ? ' · ' + _nfTr('Guardado aparte') + ': ' + ap.map(([p, k]) => p + ' (' + k + ')').join(', ') : '');
     _nfPerfiles();
+    // v2.18.25: anime que una importación vieja dejó en «Series y pelis»
+    try {
+      const dup = ((await (await fetch('/api/netflix/duplicados')).json()).duplicados) || [];
+      if (dup.length) {
+        const a = document.createElement('a'); a.href = '/peliculas';
+        a.textContent = dup.length + ' ' + _nfTr('anime siguen también en Series y pelis: revisarlos ›');
+        const det = document.createElement('span'); det.className = 'traer-detalle'; det.append(a);
+        res.append(det);
+      }
+    } catch (e) {}
     return;
   }
 }
+// v2.18.25: /import#netflix (desde los primeros pasos) lleva directo a Netflix
+if (location.hash === '#netflix') setTimeout(() => {
+  const p = document.getElementById('netflix');
+  if (p) { p.scrollIntoView({block: 'center'}); p.querySelector('#btn-nf')?.focus({preventScroll: true}); }
+}, 200);
 document.getElementById('nf-csv')?.addEventListener('change', async ev => {
   const f = ev.target.files && ev.target.files[0];
   const res = document.getElementById('nf-res');
@@ -446,7 +480,7 @@ document.getElementById('nf-csv')?.addEventListener('change', async ev => {
   res.setAttribute('data-no-i18n', '');
   const entradas = _csvNetflix(await f.text());
   ev.target.value = '';
-  if (!entradas.length) { res.className = 'traer-res err'; res.textContent = _nfTr('Ese archivo no parece el historial de Netflix (NetflixViewingHistory.csv).'); return; }
+  if (!entradas.length) { res.className = 'traer-res err'; res.textContent = _nfTr('Ese archivo no parece un historial (de Netflix, NetflixViewingHistory.csv, o de otra plataforma).'); return; }
   res.className = 'traer-res'; res.textContent = '';
   _nfQuien(entradas);
 });

@@ -241,6 +241,23 @@ WM_QUERYENDSESSION = 0x0011
 WM_ENDSESSION = 0x0016
 WM_TIMER = 0x0113
 WM_DESTROY = 0x0002
+WM_POWERBROADCAST = 0x0218
+PBT_APMSUSPEND = 0x0004
+
+# v2.18.25: lo que hay que hacer justo antes de apagar o suspender el PC (por
+# ejemplo, dejar programados en ntfy los avisos de los próximos días). Cada
+# función tiene como mucho 4 s: Windows no espera más.
+antes_de_apagar: list = []
+
+
+def avisar_apagado(log: Callable[[str], None] = lambda s: None) -> None:
+    import threading
+    for f in list(antes_de_apagar):
+        h = threading.Thread(target=f, daemon=True, name="miraru-antes-de-apagar")
+        h.start()
+        h.join(4)
+        if h.is_alive():
+            log("Antes de apagar: no dio tiempo a terminar")
 
 
 def decidir(msg: int, wparam: int) -> str:
@@ -286,9 +303,14 @@ def bucle_de_mensajes(sigue_vivo: Callable[[], bool], al_cerrar: Callable[[str],
                     return 0
             except Exception:  # noqa: BLE001
                 pass
+            if msg == WM_POWERBROADCAST and wparam == PBT_APMSUSPEND:
+                log("El PC se va a suspender")
+                avisar_apagado(log)
+                return 1
             accion = decidir(msg, wparam)
             if accion == "si":
                 log("Windows pregunta si Miraru puede cerrarse (apagar, reiniciar o actualizar): sí")
+                avisar_apagado(log)
                 return 1
             if accion == "cerrar":
                 motivo = "fin de sesión" if msg == WM_ENDSESSION else "cierre pedido por Windows"

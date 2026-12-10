@@ -239,3 +239,26 @@ def test_busqueda_de_la_persona_no_se_queda_un_minuto_esperando(monkeypatch):
     t0 = time.perf_counter()
     assert al.AniListScraper().buscar("Frieren") is None
     assert time.perf_counter() - t0 < 1
+
+
+def test_duplicados_de_netflix_y_quitarlos(db, monkeypatch):
+    """v2.18.25: anime que quedó en «Series y pelis» (por equivalencia o por nombre)."""
+    from fastapi.testclient import TestClient
+
+    import equivalencias
+    import main
+    monkeypatch.setattr(equivalencias, "cargar", lambda descargar=True: {"tv": {"777": [[16498, 1]]}, "movie": {}})
+    db.guardar_anime({"nombre": "Shingeki no Kyojin", "anilist_id": 16498})
+    db.guardar_anime({"nombre": "Beastars", "anilist_id": 0})
+    db.guardar_media({"titulo": "Ataque a los titanes", "tipo": "serie", "tmdb_id": 777})
+    db.guardar_media({"titulo": "BEASTARS", "tipo": "serie", "tmdb_id": 1})
+    db.guardar_media({"titulo": "Stranger Things", "tipo": "serie", "tmdb_id": 66732})
+    c = TestClient(main.app, client=("127.0.0.1", 1))
+    dup = c.get("/api/netflix/duplicados").json()["duplicados"]
+    assert {(d["titulo"], d["anime"]) for d in dup} == {("Ataque a los titanes", "Shingeki no Kyojin"), ("BEASTARS", "Beastars")}
+    monkeypatch.setattr(main, "_crear_backup_disco", lambda: "copia.zip")
+    otro = next(m["id"] for m in db.listar_media() if m["titulo"] == "Stranger Things")
+    r = c.post("/api/netflix/duplicados/quitar", json={"ids": [d["id"] for d in dup] + [otro]}).json()
+    assert r == {"quitados": 2, "copia": "copia.zip"}
+    assert [m["titulo"] for m in db.listar_media()] == ["Stranger Things"]      # lo que no es duplicado no se toca
+    assert len(db.listar_animes()) == 2

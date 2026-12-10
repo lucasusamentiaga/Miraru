@@ -450,7 +450,8 @@ def main():
 
     # v2.18.23: el .exe también atiende los botones de los avisos (miraru://…),
     # antes de tocar el log del Miraru que ya está abierto.
-    if "--url" in sys.argv[1:]:
+    # (v2.18.25: en la Store, Windows abre el .exe con la dirección miraru://… tal cual.)
+    if "--url" in sys.argv[1:] or any(a.lower().startswith("miraru:") for a in sys.argv[1:]):
         import miraru_url
         sys.exit(miraru_url.main(sys.argv[1:]))
 

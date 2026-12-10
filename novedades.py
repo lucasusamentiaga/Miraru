@@ -13,6 +13,23 @@ from __future__ import annotations
 # pasos (opcional): frases cortas → «Cómo empezar», numeradas.
 NOVEDADES: list[dict] = [
     {
+        "version": "2.18.25",
+        "titulo": "Tu bot de Telegram, ahora de mando a distancia",
+        "puntos": [
+            {"icono": "✈️", "titulo": "Pídele cosas a tu bot",
+             "texto": "/pendientes, /queveo, /semana, /buscar y /calendario: lo que tienes por ver, qué toca hoy y añadir animes desde el móvil."},
+            {"icono": "🎲", "titulo": "Lo que toca hoy",
+             "texto": "En «¿Qué veo?», Miraru te propone de lo que estás viendo y te dice por qué: te quedan 2, ya salió el siguiente…",
+             "accion": {"texto": "Probarlo", "url": "/app#queveo"}},
+            {"icono": "🧹", "titulo": "Fuera los duplicados de Netflix",
+             "texto": "El anime que se quedó en «Series y pelis» de una importación vieja se quita de un clic."},
+            {"icono": "📅", "titulo": "Tus estrenos en tu calendario",
+             "texto": "En el Calendario, «Añadir a mi calendario» te da tus próximos episodios para Google, Outlook o el móvil."},
+            {"icono": "📥", "titulo": "Historiales de otras plataformas",
+             "texto": "Además de Netflix, el archivo de historial de Prime Video y otras plataformas."},
+        ],
+    },
+    {
         "version": "2.18.24",
         "titulo": "Avisos del móvil, mucho más bonitos",
         "puntos": [

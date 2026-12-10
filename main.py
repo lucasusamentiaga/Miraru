@@ -142,7 +142,7 @@ async def _lifespan(app: FastAPI):
             import avisos_telegram
             _bucle_ppal = asyncio.get_running_loop()
             avisos_telegram.iniciar(lambda n, e: asyncio.run_coroutine_threadsafe(
-                _marcar_desde_aviso(n, e), _bucle_ppal).result(60))
+                _marcar_desde_aviso(n, e), _bucle_ppal).result(60), ordenes=_ordenes_telegram())
         except Exception as e:  # noqa: BLE001
             _sync_log.warning("telegram: %s", e)
         copia_nube.iniciar_hilo()
@@ -168,6 +168,12 @@ async def _lifespan(app: FastAPI):
             import bandeja as _bandeja
             if _bandeja.arrancado_con_windows():   # v2.18.20: para ver que de verdad se abre solo
                 db.set_config("ultimo_arranque_windows", str(int(_time.time())))
+        except Exception:  # noqa: BLE001
+            pass
+        try:   # v2.18.25: respaldo de avisos al apagar/suspender (ver _respaldo_movil)
+            import ventana_windows as _vw
+            if _respaldo_movil not in _vw.antes_de_apagar:
+                _vw.antes_de_apagar.append(_respaldo_movil)
         except Exception:  # noqa: BLE001
             pass
         try:   # v2.18.23: nombre/icono de los avisos modernos y el protocolo miraru://
@@ -1010,6 +1016,7 @@ def _comprobar_nuevos_episodios() -> list[tuple[str, int]]:
     if movil and not callado:
         avisos_movil.reintentar_cola()       # v2.18.18: lo que falló la otra vez
     info = _fetch_ultimos_episodios(activos)
+    _ULTIMA_INFO.update(info)                # v2.18.25: para el respaldo al apagar
     visto = _notif_cargar_visto()
     programados = _movil_programados() if movil else {}
     if tg:   # v2.18.24: Telegram no programa mensajes: Miraru los manda a su hora
@@ -1017,7 +1024,7 @@ def _comprobar_nuevos_episodios() -> list[tuple[str, int]]:
     if callado:
         # v2.18.21: de noche no se avisa; lo nuevo queda sin marcar como avisado y
         # sale en la primera pasada al acabar el silencio. Lo próximo sí se programa.
-        if movil:
+        if movil and not tg:
             _programar_movil(activos, info, programados, now_ts)
         return []
     avisados: list[tuple[str, int]] = []
@@ -1040,7 +1047,7 @@ def _comprobar_nuevos_episodios() -> list[tuple[str, int]]:
                      else f"{pendientes} episodios sin ver (hasta el {ultimo_emitido})")
             if windows:
                 para_windows.append((titulo, texto, a["nombre"], vistos + 1, a.get("imagen") or ""))
-            if tg:
+            if tg and int(programados.get(a["nombre"]) or 0) < ultimo_emitido:   # si no, llegó por el respaldo
                 _telegram_episodio(a, vistos + 1, ultimo_emitido)
             if hay_push and not windows:   # si avisa Windows, el Web Push repetiría el aviso
                 try:
@@ -1050,13 +1057,14 @@ def _comprobar_nuevos_episodios() -> list[tuple[str, int]]:
                 except Exception as e:
                     _sync_log.warning("push: %s", e)
             # v2.18.18: si ya iba programado en ntfy (le llegó aunque el PC estuviera
-            # apagado), no se repite.
-            if movil and int(programados.get(a["nombre"]) or 0) < ultimo_emitido:
+            # apagado), no se repite. v2.18.25: con Telegram, ntfy solo es el respaldo
+            # de cuando el PC está apagado (lo programa _respaldo_movil al apagar).
+            if movil and not tg and int(programados.get(a["nombre"]) or 0) < ultimo_emitido:
                 # Al tocar el aviso: buscar el anime en AnimeAV1 para verlo ya.
                 avisos_movil.enviar(a["nombre"], texto, clic=_clic_movil(a["nombre"]),
                                     icono=a.get("imagen") or "", cola=True,
                                     secuencia=avisos_movil.secuencia_ep(a["nombre"], ultimo_emitido))
-    if movil:
+    if movil and not tg:
         _programar_movil(activos, info, programados, now_ts)
         try:
             _semana_movil(activos, info, now_ts)
@@ -1135,6 +1143,104 @@ def _semana_movil(activos: list, info: dict, now_ts: float) -> Optional[str]:
 _CFG_TG_ENVIADOS = "telegram_enviados"      # {nombre: último episodio mandado}
 _tg_lock = threading.Lock()
 _tg_timers: dict = {}                       # {nombre: ep} con un temporizador en marcha
+
+
+def _proximos_estrenos(dias: int = 7) -> list[tuple[float, str, int]]:
+    """v2.18.25: [(cuando, nombre, ep)] de lo que sigues (avisos o «viendo») en los próximos días."""
+    animes = [a for a in db.listar_animes()
+              if (int(a.get("notif_activa") or 0) or a.get("estado_usuario") == "viendo")
+              and (a.get("tipo") or "anime") != "manga"]
+    if not animes:
+        return []
+    info = _fetch_ultimos_episodios(animes)
+    ahora = _time.time()
+    return _semana_en_emision(animes, info, ahora, ahora + dias * 86400)
+
+
+def _pendientes_por_ver() -> list[dict]:
+    """Lo que estás viendo con episodios ya disponibles, lo más nuevo primero."""
+    import emision
+    out = []
+    for a in db.listar_animes():
+        if a.get("estado_usuario") != "viendo" or (a.get("tipo") or "anime") == "manga":
+            continue
+        vistos, tope = int(a.get("episodios_vistos") or 0), emision.tope(a)
+        if tope > vistos:
+            out.append({"nombre": a["nombre"], "id": a.get("id"), "ep": vistos + 1, "quedan": tope - vistos,
+                        "emision": emision.en_emision(a)})
+    out.sort(key=lambda x: (not x["emision"], x["quedan"], x["nombre"].lower()))
+    return out
+
+
+def _buscar_para_telegram(q: str) -> Optional[dict]:
+    r = SCRAPERS["anilist"].buscar(q) if "anilist" in SCRAPERS else None
+    if not r or not getattr(r, "anilist_id", 0):
+        return None
+    locales = db.listar_animes()
+    en_lista = any(int(a.get("anilist_id") or 0) == int(r.anilist_id) for a in locales) or \
+        any(db.clave_nombre(a["nombre"]) == db.clave_nombre(r.nombre) for a in locales)
+    partes = [p for p in (getattr(r, "estado_anime", "") or "", f"{r.capitulos} eps" if r.capitulos else "") if p]
+    return {"nombre": r.nombre, "anilist_id": int(r.anilist_id), "imagen": r.imagen or "",
+            "sinopsis": re.sub(r"<[^>]+>", "", r.sinopsis or ""), "detalle": " · ".join(partes), "en_lista": en_lista}
+
+
+def _anadir_desde_telegram(anilist_id: int) -> str:
+    r = SCRAPERS["anilist"].buscar_por_ids([int(anilist_id)]) if "anilist" in SCRAPERS else {}
+    ficha = (r or {}).get(int(anilist_id)) if isinstance(r, dict) else None
+    if not ficha:
+        raise RuntimeError("No se encontró")
+    datos = ficha.__dict__.copy()
+    ok, msg = db.guardar_anime(datos)
+    if not ok and msg != "duplicado":
+        raise RuntimeError(msg)
+    return ficha.nombre
+
+
+def _ordenes_telegram() -> dict:
+    import animeav1_sync
+    import calendario_ics
+    import que_veo
+    return {"pendientes": _pendientes_por_ver,
+            "queveo": lambda: que_veo.recomendar(3),
+            "semana": lambda: _proximos_estrenos(7),
+            "buscar": _buscar_para_telegram,
+            "anadir": _anadir_desde_telegram,
+            "calendario": lambda: (lambda salen: calendario_ics.generar(salen, url_de=animeav1_sync.url_ver)
+                                   if salen else b"")(_proximos_estrenos(28))}
+
+
+@app.get("/api/que-veo/hoy")
+async def que_veo_hoy():
+    """v2.18.25: «¿Qué veo hoy?» — de lo que estás viendo, qué toca y por qué."""
+    import que_veo
+    return {"recomendaciones": await asyncio.get_running_loop().run_in_executor(executor, que_veo.recomendar, 3)}
+
+
+@app.get("/api/calendario.ics")
+async def calendario_ics_descargar():
+    """v2.18.25: tus estrenos de las próximas 4 semanas para importarlos en tu calendario."""
+    import animeav1_sync
+    import calendario_ics
+    salen = await asyncio.get_running_loop().run_in_executor(executor, _proximos_estrenos, 28)
+    return Response(calendario_ics.generar(salen, url_de=animeav1_sync.url_ver), media_type="text/calendar; charset=utf-8",
+                    headers={"Content-Disposition": 'attachment; filename="miraru-estrenos.ics"'})
+
+
+_ULTIMA_INFO: dict = {}
+
+
+def _respaldo_movil() -> int:
+    """v2.18.25: con Telegram activo, justo antes de apagar o suspender el PC se dejan
+    programados en ntfy los episodios de los próximos 3 días: Telegram no puede
+    programar y, con el PC apagado, no avisaría. Si vuelves a encender antes, ese
+    episodio llega por ntfy y Telegram no lo repite."""
+    import avisos_movil
+    import plus
+    if not (_telegram_activo() and avisos_movil.estado()["activo"] and plus.activo() and _ULTIMA_INFO):
+        return 0
+    activos = db.listar_con_notif()
+    programados = _movil_programados()
+    return len(_programar_movil(activos, dict(_ULTIMA_INFO), programados, _time.time()))
 
 
 def _telegram_estado() -> dict:
@@ -6075,6 +6181,34 @@ async def netflix_perfil_quitar(req: PerfilNetflixRequest):
         n += 1 if db.eliminar_media(int(m["id"]))[0] else 0
     for nombre in c["anime"]:
         n += 1 if db.eliminar_anime(nombre)[0] else 0
+    return {"quitados": n, "copia": copia}
+
+
+@app.get("/api/netflix/duplicados")
+async def netflix_duplicados():
+    """v2.18.25: anime que quedó en «Series y pelis» (y ya está en tu lista de anime)."""
+    import lectura
+    return {"duplicados": await asyncio.get_running_loop().run_in_executor(executor, lectura.duplicados_anime)}
+
+
+class QuitarDuplicadosRequest(BaseModel):
+    ids: list[int] = Field(default_factory=list)
+
+
+@app.post("/api/netflix/duplicados/quitar")
+async def netflix_duplicados_quitar(req: QuitarDuplicadosRequest):
+    """Quita de «Series y pelis» esas fichas (solo las que de verdad son duplicadas). Antes, copia."""
+    import lectura
+    validos = {d["id"] for d in await asyncio.get_running_loop().run_in_executor(executor, lectura.duplicados_anime)}
+    ids = [i for i in req.ids if i in validos]
+    if not ids:
+        return {"quitados": 0, "copia": None}
+    copia = None
+    try:
+        copia = _crear_backup_disco()
+    except Exception:  # noqa: BLE001
+        pass
+    n = sum(1 for i in ids if db.eliminar_media(int(i))[0])
     return {"quitados": n, "copia": copia}
 
 

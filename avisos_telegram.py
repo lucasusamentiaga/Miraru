@@ -43,6 +43,7 @@ _RE_TOKEN = re.compile(r"^\d{5,15}:[A-Za-z0-9_-]{30,60}$")
 _lock = threading.Lock()
 _hilo: dict = {"t": None, "parar": threading.Event(), "despertar": threading.Event()}
 _marcar: dict = {"f": None}
+_ordenes: dict = {}               # v2.18.25: lo que el bot sabe hacer (lo pone main.py)
 _sesion = requests.Session()
 
 TEXTOS = {
@@ -51,20 +52,44 @@ TEXTOS = {
            "visto": "✅ Visto", "hecho": "✓ Episodio {n} marcado como visto", "ya": "Ya lo tenías marcado",
            "otro": "Vas por el episodio {v}: márcalo en Miraru", "mal": "No se pudo marcar: {e}",
            "hola": "✨ <b>¡Conectado!</b>\nAquí te avisaré de cada episodio nuevo de lo que sigues. "
-                   "Desde cada aviso podrás marcarlo como visto o ir a verlo.",
+                   "Desde cada aviso podrás marcarlo como visto o ir a verlo.\n\nEscribe /ayuda para ver lo que puedo hacer.",
            "privado": "Este bot es de Miraru y solo habla con quien lo conectó.",
            "semana": "📅 <b>Tu semana en anime</b>", "dias": ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"],
            "corta": "Avisos de Miraru: los episodios nuevos de lo que sigues.",
+           "cmd": {"pendientes": "Lo que tienes por ver", "queveo": "¿Qué veo hoy?", "semana": "Lo que sale esta semana",
+                   "buscar": "Busca un anime para añadirlo", "calendario": "Tus estrenos para el calendario", "ayuda": "Qué puedo hacer"},
+           "ayuda": "<b>Lo que puedo hacer</b>\n/pendientes — lo que tienes por ver, con botón para marcarlo\n/queveo — te elijo qué ver hoy\n"
+                    "/semana — lo que sale estos 7 días\n/buscar <i>nombre</i> — busca un anime y añádelo a tu lista\n"
+                    "/calendario — tus estrenos en un archivo para el calendario",
+           "nada_pend": "Estás al día: no tienes episodios por ver. 🎉", "pend": "📋 <b>Tienes por ver</b>",
+           "nada_sem": "Esta semana no sale nada de lo que sigues.", "busca_que": "Dime qué buscar: /buscar Frieren",
+           "no_hay": "No he encontrado «{q}».", "anadir": "➕ Añadir a mi lista", "en_lista": "✅ Ya en tu lista",
+           "anadido": "✓ «{n}» añadido a tu lista", "queveo": "🎲 <b>Hoy te propongo</b>", "otras": "También: {x}",
+           "cal": "📅 Tus estrenos de las próximas 4 semanas. Ábrelo para añadirlos a tu calendario.",
+           "nada_cal": "No hay estrenos próximos de lo que sigues.", "pensando": "Un momento…",
+           "eps": "{n} eps", "ep1": "1 ep",
            "larga": "Tu bot de avisos de Miraru. Pulsa Iniciar desde el enlace que te da Miraru para conectarlo."},
     "en": {"ep": "Episode {n} is out", "quedan": "{n} left to watch (up to {u})",
            "llevas": "You've watched {v} of {t}", "marcar": "✅ Mark ep {n} watched", "ver": "▶️ Watch now",
            "visto": "✅ Watched", "hecho": "✓ Episode {n} marked as watched", "ya": "It was already marked",
            "otro": "You're on episode {v}: mark it in Miraru", "mal": "Couldn't mark it: {e}",
            "hola": "✨ <b>Connected!</b>\nI'll tell you here about every new episode of what you follow. "
-                   "From each alert you can mark it as watched or go watch it.",
+                   "From each alert you can mark it as watched or go watch it.\n\nType /ayuda to see what I can do.",
            "privado": "This Miraru bot only talks to whoever connected it.",
            "semana": "📅 <b>Your anime week</b>", "dias": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
            "corta": "Miraru alerts: new episodes of what you follow.",
+           "cmd": {"pendientes": "What you have left to watch", "queveo": "What should I watch today?", "semana": "What's out this week",
+                   "buscar": "Search an anime to add it", "calendario": "Your releases for the calendar", "ayuda": "What I can do"},
+           "ayuda": "<b>What I can do</b>\n/pendientes — what you have left, with a button to mark it\n/queveo — I pick what to watch today\n"
+                    "/semana — what's out in the next 7 days\n/buscar <i>name</i> — search an anime and add it\n"
+                    "/calendario — your releases as a calendar file",
+           "nada_pend": "You're all caught up. 🎉", "pend": "📋 <b>Left to watch</b>",
+           "nada_sem": "Nothing you follow comes out this week.", "busca_que": "Tell me what to search: /buscar Frieren",
+           "no_hay": "I couldn't find “{q}”.", "anadir": "➕ Add to my list", "en_lista": "✅ Already in your list",
+           "anadido": "✓ “{n}” added to your list", "queveo": "🎲 <b>Today I suggest</b>", "otras": "Also: {x}",
+           "cal": "📅 Your releases for the next 4 weeks. Open it to add them to your calendar.",
+           "nada_cal": "No upcoming releases of what you follow.", "pensando": "One moment…",
+           "eps": "{n} eps", "ep1": "1 ep",
            "larga": "Your Miraru alerts bot. Press Start from the link Miraru gives you to connect it."},
     "fr": {"ep": "Épisode {n} disponible", "quedan": "{n} à voir (jusqu’au {u})",
            "llevas": "Tu en as vu {v} sur {t}", "marcar": "✅ Marquer l’ép. {n} vu", "ver": "▶️ Regarder",
@@ -89,9 +114,10 @@ TEXTOS = {
 
 def _t() -> dict:
     try:
-        return TEXTOS.get((db.get_config("lang") or "es")[:2], TEXTOS["es"])
+        t = TEXTOS.get((db.get_config("lang") or "es")[:2], TEXTOS["es"])
     except Exception:  # noqa: BLE001
-        return TEXTOS["es"]
+        t = TEXTOS["es"]
+    return {**TEXTOS["es"], **t}
 
 
 # ── Configuración ───────────────────────────────────────────────────────────
@@ -152,6 +178,7 @@ def configurar(token: str) -> dict:
             _api(token, metodo, **{campo: texto})
         except Exception:  # noqa: BLE001 — opcional
             pass
+    _poner_comandos(token)
     _guardar({"token": token, "bot": yo.get("username") or "", "nombre_bot": yo.get("first_name") or "",
               "codigo": secrets.token_urlsafe(9).replace("-", "x").replace("_", "y"), "chat": 0,
               "activo": True, "offset": 0})
@@ -288,6 +315,14 @@ def procesar(u: dict) -> None:
                 _api(token, "sendMessage", chat_id=chat, text=t["hola"], parse_mode="HTML")
             elif chat:
                 _api(token, "sendMessage", chat_id=chat, text=t["privado"])
+        elif chat and chat == d.get("chat"):
+            try:
+                responder_orden(chat, texto if texto.startswith("/") else "/ayuda")
+            except Exception as e:  # noqa: BLE001
+                log.warning("Telegram (orden %s): %s", texto[:30], e)
+                _api(token, "sendMessage", chat_id=chat, text=t["mal"].format(e=str(e)[:150]))
+        elif chat:
+            _api(token, "sendMessage", chat_id=chat, text=t["privado"])
         return
     cb = u.get("callback_query") or {}
     if not cb:
@@ -297,6 +332,16 @@ def procesar(u: dict) -> None:
         _api(token, "answerCallbackQuery", callback_query_id=cb.get("id"), text=t["privado"])
         return
     partes = str(cb.get("data") or "").split("|")
+    if len(partes) == 2 and partes[0] == "a":         # v2.18.25: añadir desde /buscar
+        try:
+            nombre = _orden("anadir", int(partes[1]))
+            aviso_ = t["anadido"].format(n=nombre)
+            _api(token, "editMessageReplyMarkup", chat_id=chat, message_id=(cb.get("message") or {}).get("message_id"),
+                 reply_markup={"inline_keyboard": [[{"text": t["en_lista"], "callback_data": "x"}]]})
+        except Exception as e:  # noqa: BLE001
+            aviso_ = t["mal"].format(e=str(e)[:120])
+        _api(token, "answerCallbackQuery", callback_query_id=cb.get("id"), text=aviso_[:190])
+        return
     if len(partes) != 3 or partes[0] != "v":
         _api(token, "answerCallbackQuery", callback_query_id=cb.get("id"))
         return
@@ -325,6 +370,97 @@ def procesar(u: dict) -> None:
                  reply_markup={"inline_keyboard": [fila]})
         except Exception:  # noqa: BLE001
             pass
+
+
+# ── v2.18.25: el bot como mando a distancia ────────────────────────────────
+def _poner_comandos(token: str) -> None:
+    """El menú «/» del chat con las órdenes del bot."""
+    try:
+        cmd = _t()["cmd"]
+        _api(token, "setMyCommands", commands=[{"command": k, "description": v} for k, v in cmd.items()])
+    except Exception:  # noqa: BLE001
+        pass
+
+
+def _mandar(chat, texto: str, teclado_: Optional[dict] = None, foto: str = "") -> None:
+    d = _leer()
+    extra = {"reply_markup": teclado_} if teclado_ else {}
+    if foto.startswith("https://"):
+        try:
+            _api(d["token"], "sendPhoto", chat_id=chat, photo=foto, caption=texto[:1024], parse_mode="HTML", **extra)
+            return
+        except RuntimeError:
+            pass
+    _api(d["token"], "sendMessage", chat_id=chat, text=texto[:4096], parse_mode="HTML",
+         link_preview_options={"is_disabled": True}, **extra)
+
+
+def _mandar_archivo(chat, nombre: str, datos: bytes, texto: str) -> None:
+    d = _leer()
+    r = _sesion.post(f"{API}/bot{d['token']}/sendDocument", timeout=30,
+                     data={"chat_id": str(chat), "caption": texto[:1024]},
+                     files={"document": (nombre, datos, "text/calendar")})
+    if not (r.json() or {}).get("ok"):
+        raise RuntimeError(f"{r.status_code}: {(r.json() or {}).get('description')}")
+
+
+def _orden(nombre: str, *a):
+    f = _ordenes.get(nombre)
+    if not f:
+        raise RuntimeError("Miraru no está listo")
+    return f(*a)
+
+
+def responder_orden(chat, texto: str) -> None:
+    """/pendientes, /queveo, /semana, /buscar X, /calendario, /ayuda."""
+    t = _t()
+    partes = texto.strip().split(maxsplit=1)
+    cmd = partes[0].split("@")[0].lstrip("/").lower()
+    arg = partes[1].strip() if len(partes) > 1 else ""
+    if cmd == "pendientes":
+        lista = _orden("pendientes")
+        if not lista:
+            return _mandar(chat, t["nada_pend"])
+        lineas, filas = [t["pend"]], []
+        for x in lista[:10]:
+            q = x["quedan"]
+            lineas.append(f"• {html.escape(x['nombre'])} — ep {x['ep']} · " + (t["ep1"] if q == 1 else t["eps"].format(n=q)))
+            if x.get("id"):
+                filas.append([{"text": f"✅ {x['nombre'][:28]} · ep {x['ep']}", "callback_data": f"v|{int(x['id'])}|{int(x['ep'])}"}])
+        return _mandar(chat, "\n".join(lineas), {"inline_keyboard": filas[:10]} if filas else None)
+    if cmd == "queveo":
+        recs = _orden("queveo")
+        if not recs:
+            return _mandar(chat, t["nada_pend"])
+        x = recs[0]
+        texto_ = (f"{t['queveo']}\n\n<b>{html.escape(x['nombre'])}</b> · ep {x['ep']}\n"
+                  + "\n".join("· " + html.escape(m) for m in x.get("motivos") or []))
+        if len(recs) > 1:
+            texto_ += "\n\n" + html.escape(t["otras"].format(x=", ".join(r["nombre"] for r in recs[1:])))
+        return _mandar(chat, texto_, teclado(int(x.get("id") or 0), x["ep"], x.get("url_ver") or ""), x.get("imagen") or "")
+    if cmd == "semana":
+        salen = _orden("semana")
+        return _mandar(chat, texto_semana(salen) if salen else t["nada_sem"])
+    if cmd == "buscar":
+        if not arg:
+            return _mandar(chat, t["busca_que"])
+        r = _orden("buscar", arg[:100])
+        if not r:
+            return _mandar(chat, t["no_hay"].format(q=html.escape(arg[:100])))
+        cap = f"<b>{html.escape(r['nombre'])}</b>"
+        if r.get("detalle"):
+            cap += "\n" + html.escape(r["detalle"])
+        if r.get("sinopsis"):
+            cap += "\n\n" + html.escape(r["sinopsis"][:400]) + ("…" if len(r["sinopsis"]) > 400 else "")
+        boton = ({"text": t["en_lista"], "callback_data": "x"} if r.get("en_lista")
+                 else {"text": t["anadir"], "callback_data": f"a|{int(r['anilist_id'])}"})
+        return _mandar(chat, cap, {"inline_keyboard": [[boton]]}, r.get("imagen") or "")
+    if cmd == "calendario":
+        datos = _orden("calendario")
+        if not datos:
+            return _mandar(chat, t["nada_cal"])
+        return _mandar_archivo(chat, "miraru-estrenos.ics", datos, t["cal"])
+    return _mandar(chat, t["ayuda"])
 
 
 def _bucle() -> None:
@@ -364,10 +500,16 @@ def _bucle() -> None:
                 _guardar(d2)
 
 
-def iniciar(marcar: Optional[Callable[[str, int], dict]] = None) -> None:
-    """Arranca la escucha (una sola vez). `marcar(nombre, ep)` → dict como /api/toast/accion."""
+def iniciar(marcar: Optional[Callable[[str, int], dict]] = None, ordenes: Optional[dict] = None) -> None:
+    """Arranca la escucha (una sola vez). `marcar(nombre, ep)` → dict como /api/toast/accion;
+    `ordenes`: {"pendientes", "queveo", "semana", "buscar", "anadir", "calendario"} → funciones."""
     if marcar is not None:
         _marcar["f"] = marcar
+    if ordenes:
+        _ordenes.update(ordenes)
+        tok = _leer().get("token")
+        if tok:
+            threading.Thread(target=_poner_comandos, args=(tok,), daemon=True).start()
     with _lock:
         if _hilo["t"] and _hilo["t"].is_alive():
             return

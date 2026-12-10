@@ -963,14 +963,15 @@ body.sel-mode .ac .salir{display:none}
 <!-- Sistema visual unificado (theme.css) -->
 <link rel="stylesheet" href="/static/theme.css">
 <script src="/static/customize.js"></script>
-<script src="/static/retomar.js?v=2.18.24"></script>
-<script src="/static/novedades.js?v=2.18.24" defer></script>
-<script src="/static/selects.js?v=2.18.24" defer></script>
-<script src="/static/temporadas.js?v=2.18.24"></script>
-<script src="/static/primeros.js?v=2.18.24" defer></script>
-<script src="/static/tour.js?v=2.18.24" defer></script>
-<script src="/static/navegador.js?v=2.18.24" defer></script>
-<script src="/static/avisos.js?v=2.18.24" defer></script>
+<script src="/static/retomar.js?v=2.18.25"></script>
+<script src="/static/novedades.js?v=2.18.25" defer></script>
+<script src="/static/selects.js?v=2.18.25" defer></script>
+<script src="/static/temporadas.js?v=2.18.25"></script>
+<script src="/static/primeros.js?v=2.18.25" defer></script>
+<script src="/static/tour.js?v=2.18.25" defer></script>
+<script src="/static/navegador.js?v=2.18.25" defer></script>
+<script src="/static/avisos.js?v=2.18.25" defer></script>
+<script src="/static/queveo.js?v=2.18.25" defer></script>
 <script src="/static/i18n-dom.js" defer></script>
 <script src="/static/dialogos.js" defer></script>
 </head>
@@ -1182,6 +1183,9 @@ fetch('/api/version').then(r => r.json()).then(d => {
 <div class="modal-bg" id="modal-queveo" onclick="if(event.target===this)cerrarModal('modal-queveo')">
   <div class="modal" style="max-width:420px">
     <h3>🎲 ¿Qué veo esta noche?</h3>
+    <!-- v2.18.25: lo que toca de lo que estás viendo, con el motivo (static/queveo.js) -->
+    <div id="qv-hoy" aria-live="polite"></div>
+    <p class="qv-o" id="qv-o">¿O te apetece algo concreto?</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">
       <select id="qv-animo" style="flex:1;min-width:120px">
         <option value="">Cualquier ánimo</option>
@@ -1211,7 +1215,7 @@ fetch('/api/version').then(r => r.json()).then(d => {
 <div class="modal-bg" id="modal-extension" onclick="if(event.target===this)cerrarModal('modal-extension')">
   <div class="modal ext" role="dialog" aria-modal="true" aria-labelledby="ext-tit">
     <button class="ext-x" type="button" aria-label="Cerrar" onclick="cerrarModal('modal-extension')">×</button>
-    <div class="ext-hero" aria-hidden="true"><span class="ext-av1">AV1</span><span class="ext-ola"><i></i><i></i><i></i></span><img src="/static/logo.svg?v=2.18.24" alt=""></div>
+    <div class="ext-hero" aria-hidden="true"><span class="ext-av1">AV1</span><span class="ext-ola"><i></i><i></i><i></i></span><img src="/static/logo.svg?v=2.18.25" alt=""></div>
     <h3 id="ext-tit">Lo que ves, apuntado solo</h3>
     <p class="ext-sub">Con la extensión del navegador, cada episodio se apunta en Miraru en ese mismo momento. Si no tenías el anime, se añade solo.</p>
     <ul class="ext-donde">
@@ -1428,7 +1432,7 @@ fetch('/api/version').then(r => r.json()).then(d => {
 <header>
   <!-- v2.18.20: el logo y el nombre llevan al menú de inicio -->
   <a class="h-home" href="/" title="Menú de inicio" aria-label="Miraru: menú de inicio">
-  <img class="logo" src="/static/logo.png?v=2.18.24" alt="" onerror="this.style.display='none'">
+  <img class="logo" src="/static/logo.png?v=2.18.25" alt="" onerror="this.style.display='none'">
   <span class="app-title" id="h-app-name">Miraru</span></a>
   <span class="app-modo" data-solo="manga">Manga</span>
   <a id="update-badge" href="#" target="_blank" rel="noopener" style="display:none;text-decoration:none;background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#1a1a24;border-radius:99px;padding:3px 10px;font-size:11px;font-weight:700;margin-left:6px" title="Nueva versión disponible en GitHub">⬆ <span id="update-badge-txt">v?</span></a>
@@ -4381,6 +4385,7 @@ async function abrirQueVeo() {
   document.getElementById('qv-resultado').style.display = 'none';
   document.getElementById('qv-empty').style.display = 'none';
   abrirModalEl('modal-queveo');
+  if (window.MiraruQueVeo) MiraruQueVeo.pintarEn(document.getElementById('qv-hoy'));   // v2.18.25
 }
 
 async function pedirQueVeo() {
@@ -6399,7 +6404,8 @@ function _abrirPorHash() {
   }
   const acciones = {semana: () => pintarSemana(true), avisos: () => window.MiraruAvisos && MiraruAvisos.abrir(), copia: () => abrirCopia(), animeav1: () => abrirExtension(), extension: () => abrirExtension(),
                     anilist: () => abrirAniList(), recorrido: () => window.miraruTour && window.miraruTour.empezar(true),
-                    'plus-movil': () => window.MiraruPlus && MiraruPlus.abrir('movil')};   // v2.18.24
+                    'plus-movil': () => window.MiraruPlus && MiraruPlus.abrir('movil'),   // v2.18.24
+                    queveo: () => abrirQueVeo()};                                            // v2.18.25
   if (!acciones[h]) return;
   history.replaceState(null, '', location.pathname + location.search);
   setTimeout(acciones[h], 300);
