@@ -2516,6 +2516,43 @@ async def buscar_franquicia(req: BuscarRequest):
     return dict(resp, entradas=entradas, resumen=resumen_saga(entradas))
 
 
+class OrdenRequest(BaseModel):
+    nombre: str = Field(..., min_length=1, max_length=300)
+
+
+@app.post("/api/orden")
+async def orden_visionado_api(req: OrdenRequest):
+    """v2.18.30: «¿En qué orden lo veo?»: la saga entera en orden, qué es
+    imprescindible y qué opcional, y por dónde vas tú."""
+    import orden_visionado as ov
+    d = await buscar_franquicia(BuscarRequest(nombre=req.nombre))
+    if not d.get("ok") or not d.get("entradas"):
+        return {"ok": False, "pasos": []}
+    animes = db.listar_animes_slim()
+    por_id = {int(a.get("anilist_id") or 0): a for a in animes if a.get("anilist_id")}
+    por_clave = {db.clave_nombre(a.get("nombre", "")): a for a in animes}
+
+    def _mio(e):
+        a = por_id.get(int(e.get("anilist_id") or 0))
+        if not a:
+            a = next((por_clave[k] for k in (db.clave_nombre(t) for t in [e["nombre"], *(e.get("titulos") or [])])
+                      if k in por_clave), None)
+        return a
+
+    pasos = []
+    for p in ov.ordenar(d["entradas"]):
+        a = _mio(p)
+        pasos.append({k: p.get(k) for k in ("anilist_id", "nombre", "formato", "capitulos", "imagen", "anio",
+                                            "estado_anime", "tipo", "motivo", "tras", "minutos", "url")}
+                     | {"anio": p.get("anio") or None,
+                        "mio": ({"nombre": a["nombre"], "estado": a.get("estado_usuario") or "pendiente",
+                                 "vistos": int(a.get("episodios_vistos") or 0)} if a else None)})
+    # Por dónde vas: lo primero de la historia principal que no has terminado.
+    sig = next((i for i, p in enumerate(pasos) if p["tipo"] == "principal"
+                and not (p["mio"] and p["mio"]["estado"] == "completado")), None)
+    return {"ok": True, "nombre": d["nombre"], "pasos": pasos, "siguiente": sig, "resumen": ov.resumen(pasos)}
+
+
 def saga_casa_con(q: str, entradas: list[dict]) -> bool:
     """¿La saga tiene algo que ver con lo buscado? Kitsu devuelve lo más popular
     aunque la búsqueda sea basura ("%%%<>" → Attack on Titan). Basta con que una

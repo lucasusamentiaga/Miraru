@@ -13,6 +13,18 @@ from __future__ import annotations
 # pasos (opcional): frases cortas → «Cómo empezar», numeradas.
 NOVEDADES: list[dict] = [
     {
+        "version": "2.18.30",
+        "titulo": "¿En qué orden lo veo?",
+        "puntos": [
+            {"icono": "🧭", "titulo": "El orden exacto de cada saga",
+             "texto": "Temporadas y películas numeradas en orden, qué es imprescindible, qué es un extra opcional y qué te puedes saltar (resúmenes y otras versiones). Con lo que ya has visto marcado y «Vas por aquí».",
+             "donde": ["Ficha de un anime", "¿En qué orden lo veo?"],
+             "pasos": ["Abre la ficha de un anime y pulsa «¿En qué orden lo veo?».",
+                       "O pulsa la brújula 🧭 en la cabecera de un grupo.",
+                       "Al buscar una saga para añadirla, «Ver orden» te la enseña antes de añadir nada."]},
+        ],
+    },
+    {
         "version": "2.18.29",
         "titulo": "AnimeFenix, y el zorro por todas partes",
         "puntos": [

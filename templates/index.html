@@ -693,6 +693,15 @@ body.sel-mode .ac .salir{display:none}
 
 /* Preview modal */
 .preview-header{display:flex;gap:14px;margin-bottom:16px}
+.btn-orden{display:flex;align-items:center;gap:9px;width:100%;margin:-4px 0 16px;padding:10px 13px;border-radius:11px;cursor:pointer;
+  border:1px solid color-mix(in srgb,var(--accent) 40%,var(--border));background:color-mix(in srgb,var(--accent) 9%,transparent);
+  color:var(--fg);font:600 13.5px/1.2 inherit;font-family:inherit;text-align:left;transition:background-color .18s,border-color .18s}
+.btn-orden svg{color:var(--light);flex:none}
+.btn-orden:hover{background:color-mix(in srgb,var(--accent) 16%,transparent);border-color:var(--accent)}
+.btn-orden-fl{margin-left:auto;color:var(--muted);transition:transform .2s cubic-bezier(.22,1,.36,1)}
+.btn-orden:hover .btn-orden-fl{transform:translateX(3px)}
+.btn-orden:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.btn-orden-fl{transition:none}}
 .preview-header img{width:80px;height:110px;object-fit:cover;border-radius:10px;flex-shrink:0;box-shadow:0 4px 12px rgba(0,0,0,.3)}
 .preview-header .meta h4{font-size:15px;font-weight:700;line-height:1.3;margin-bottom:6px}
 .preview-header .meta p{font-size:12px;color:var(--muted);line-height:1.5}
@@ -968,16 +977,17 @@ body.sel-mode .ac .salir{display:none}
 <!-- Sistema visual unificado (theme.css) -->
 <link rel="stylesheet" href="/static/theme.css">
 <script src="/static/customize.js"></script>
-<script src="/static/retomar.js?v=2.18.29"></script>
-<script src="/static/novedades.js?v=2.18.29" defer></script>
-<script src="/static/selects.js?v=2.18.29" defer></script>
-<script src="/static/temporadas.js?v=2.18.29"></script>
-<script src="/static/primeros.js?v=2.18.29" defer></script>
-<script src="/static/tour.js?v=2.18.29" defer></script>
-<script src="/static/navegador.js?v=2.18.29" defer></script>
-<script src="/static/avisos.js?v=2.18.29" defer></script>
-<script src="/static/queveo.js?v=2.18.29" defer></script>
-<script src="/static/mascota.js?v=2.18.29" defer></script>
+<script src="/static/retomar.js?v=2.18.30"></script>
+<script src="/static/novedades.js?v=2.18.30" defer></script>
+<script src="/static/selects.js?v=2.18.30" defer></script>
+<script src="/static/temporadas.js?v=2.18.30"></script>
+<script src="/static/primeros.js?v=2.18.30" defer></script>
+<script src="/static/tour.js?v=2.18.30" defer></script>
+<script src="/static/navegador.js?v=2.18.30" defer></script>
+<script src="/static/avisos.js?v=2.18.30" defer></script>
+<script src="/static/queveo.js?v=2.18.30" defer></script>
+<script src="/static/mascota.js?v=2.18.30" defer></script>
+<script src="/static/orden.js?v=2.18.30" defer></script>
 <script src="/static/i18n-dom.js" defer></script>
 <script src="/static/dialogos.js" defer></script>
 </head>
@@ -1005,6 +1015,11 @@ fetch('/api/version').then(r => r.json()).then(d => {
         <div class="genres-wrap" id="edit-genres"></div>
       </div>
     </div>
+    <!-- v2.18.30: la pregunta de siempre al ver una ficha: ¿y después qué? -->
+    <button type="button" class="btn-orden" id="edit-orden" onclick="abrirOrden()">
+      <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M15.5 8.5l-2 5-5 2 2-5z" fill="currentColor"/></svg>
+      <span>¿En qué orden lo veo?</span><span class="btn-orden-fl" aria-hidden="true">→</span>
+    </button>
     <input type="hidden" id="edit-nombre">
     <div class="field">
       <label id="lbl-state">Estado</label>
@@ -1221,7 +1236,7 @@ fetch('/api/version').then(r => r.json()).then(d => {
 <div class="modal-bg" id="modal-extension" onclick="if(event.target===this)cerrarModal('modal-extension')">
   <div class="modal ext" role="dialog" aria-modal="true" aria-labelledby="ext-tit">
     <button class="ext-x" type="button" aria-label="Cerrar" onclick="cerrarModal('modal-extension')">×</button>
-    <div class="ext-hero" aria-hidden="true"><span class="ext-av1">AV1</span><span class="ext-ola"><i></i><i></i><i></i></span><img src="/static/logo.svg?v=2.18.29" alt=""></div>
+    <div class="ext-hero" aria-hidden="true"><span class="ext-av1">AV1</span><span class="ext-ola"><i></i><i></i><i></i></span><img src="/static/logo.svg?v=2.18.30" alt=""></div>
     <h3 id="ext-tit">Lo que ves, apuntado solo</h3>
     <p class="ext-sub">Con la extensión del navegador, cada episodio se apunta en Miraru en ese mismo momento. Si no tenías el anime, se añade solo.</p>
     <ul class="ext-donde">
@@ -1438,7 +1453,7 @@ fetch('/api/version').then(r => r.json()).then(d => {
 <header>
   <!-- v2.18.20: el logo y el nombre llevan al menú de inicio -->
   <a class="h-home" href="/" title="Menú de inicio" aria-label="Miraru: menú de inicio">
-  <img class="logo" src="/static/logo.png?v=2.18.29" alt="" onerror="this.style.display='none'">
+  <img class="logo" src="/static/logo.png?v=2.18.30" alt="" onerror="this.style.display='none'">
   <span class="app-title" id="h-app-name">Miraru</span></a>
   <span class="app-modo" data-solo="manga">Manga</span>
   <a id="update-badge" href="#" target="_blank" rel="noopener" style="display:none;text-decoration:none;background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#1a1a24;border-radius:99px;padding:3px 10px;font-size:11px;font-weight:700;margin-left:6px" title="Nueva versión disponible en GitHub">⬆ <span id="update-badge-txt">v?</span></a>
@@ -2684,6 +2699,12 @@ function render() {
       bTodo.addEventListener('click', e => { e.stopPropagation(); completarGrupo(fq, bTodo); });
       acc.appendChild(bTodo);
     }
+    const bOrden = document.createElement('button');
+    bOrden.type = 'button'; bOrden.className = 'fq-btn';
+    bOrden.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M15.5 8.5l-2 5-5 2 2-5z" fill="currentColor"/></svg>';
+    bOrden.title = _tr('¿En qué orden lo veo?'); bOrden.setAttribute('aria-label', bOrden.title);
+    bOrden.addEventListener('click', e => { e.stopPropagation(); window.MiraruOrden && MiraruOrden.abrir(fq.nombre); });
+    acc.appendChild(bOrden);
     acc.appendChild(bSaga); acc.appendChild(bRen); acc.appendChild(bSep);
     header.appendChild(acc);
 
@@ -3026,6 +3047,8 @@ function abrirModal(enc) {
   if (!a) return;
 
   const _isMangaEdit = (a.tipo || 'anime') === 'manga';
+  const _bOrden = document.getElementById('edit-orden');
+  if (_bOrden) _bOrden.hidden = _isMangaEdit;
   document.getElementById('edit-title').textContent  = _isMangaEdit ? '📖 Editar manga' : T('edit_anime');
   document.getElementById('edit-nombre').value       = nombre;
   const _editImg = document.getElementById('edit-img');
@@ -3774,6 +3797,15 @@ async function renombrarGrupo(fq) {
   if (!nuevo || (nuevo === fq.nombre && fq.manual)) return;
   await _cambiarGrupo(miembros, nuevo, '✏️ ' + _tr('Grupo renombrado'), _franquiciasAbiertas[fq.nombre] ? nuevo : null);
 }
+
+// v2.18.30: «¿En qué orden lo veo?» (static/orden.js). Desde la ficha.
+function abrirOrden(nombre) {
+  const n = nombre || (document.getElementById('edit-nombre') || {}).value;
+  if (!n || !window.MiraruOrden) return;
+  if (!nombre) cerrarModal('modal-edit');
+  window.MiraruOrden.abrir(n);
+}
+window.addEventListener('miraru-lista-cambio', () => { try { cargar(); } catch (_) {} });
 
 // v2.18.28: «Marcar todo el grupo como visto». Sin preguntar (como deshacer el
 // grupo): se hace al momento y el aviso deja deshacerlo. Lo que sigue en emisión
@@ -5661,6 +5693,13 @@ function _pintarSaga(cont, d, {abierta = false, grupo = null, alTerminar = null}
   const ver = document.createElement('button');
   ver.type = 'button'; ver.className = 'sp-saga-btn';
   if (!abierta) bar.appendChild(ver);
+  // v2.18.30: antes de añadir, ver en qué orden se ve la saga.
+  const bOrd = document.createElement('button');
+  bOrd.type = 'button'; bOrd.className = 'sp-saga-btn';
+  bOrd.textContent = '🧭 ' + _tr('Ver orden');
+  bOrd.title = _tr('¿En qué orden lo veo?');
+  bOrd.onclick = (e) => { e.stopPropagation(); if (!window.MiraruOrden) return; if (abierta) cerrarModal('modal-saga'); else cerrarPreview(); MiraruOrden.abrir(d.nombre); };
+  bar.appendChild(bOrd);
   cont.appendChild(bar);
 
   // Una ficha por temporada y película: «T1 · 25 eps · 2013». Verde si ya la tienes.

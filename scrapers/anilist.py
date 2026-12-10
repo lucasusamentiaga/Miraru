@@ -663,6 +663,12 @@ def franquicia(nombre: str, post=_post, max_saltos: int = 5) -> list[dict]:
             "raiz": i == raiz,
             "url": f"https://anilist.co/anime/{i}",
             "titulos": [t for t in (m.get("title") or {}).values() if t],
+            # v2.18.30: para «¿En qué orden lo veo?» (orden_visionado.py)
+            "popularidad": m.get("popularity") or 0,
+            "rel": [[e.get("relationType"), int((e.get("node") or {})["id"])]
+                    for e in ((m.get("relations") or {}).get("edges") or [])
+                    if e.get("relationType") in RELACIONES_SAGA and (e.get("node") or {}).get("id")
+                    and int(e["node"]["id"]) in visto],
         })
     out.sort(key=lambda e: (e["anio"] or 9999, e["mes"] or 99, e["dia"] or 99, e["anilist_id"]))
     return out

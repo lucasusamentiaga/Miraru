@@ -1,5 +1,16 @@
 # Changelog
 
+## v2.18.30 — ¿En qué orden lo veo?
+
+- **Orden de visionado** (`orden_visionado.py`, `POST /api/orden`, `static/orden.js`): la saga de AniList ahora guarda
+  relaciones y popularidad (`rel`, `popularidad`). Historia principal = cadena de secuelas/precuelas desde la serie más
+  vista (series, películas y OVAs largas); extras (OVA, especial, spin-off) colgados de su origen; resúmenes (SUMMARY /
+  COMPILATION) y otras versiones (ALTERNATIVE, la menos vista) se marcan como saltables. Orden de estreno.
+- **Ventana**: raíl numerado, extras en rama, «Todo / Solo lo imprescindible» (se recuerda), horas, lo visto con ✓,
+  «Vas por aquí / Empieza aquí», «+ Añadir» por ID y «Abrir» la ficha. Enlace `#orden=<nombre>`.
+- **Dónde**: botón en la ficha de cada anime, brújula 🧭 en la cabecera de los grupos y «Ver orden» en la saga del buscador
+  (y en «Completar saga»).
+
 ## v2.18.29 — AnimeFenix y la mascota en todas las pantallas (extensión 1.15.0)
 
 - **AnimeFenix** (`ww1.animefenix.vip`, también `.tv`): `animeflv.js` lee `/ver/<anime>-<ep>-<código>` (nombre del `h1`,
