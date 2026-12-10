@@ -162,6 +162,12 @@ async def _lifespan(app: FastAPI):
                 db.set_config("ultimo_arranque_windows", str(int(_time.time())))
         except Exception:  # noqa: BLE001
             pass
+        try:   # v2.18.23: nombre/icono de los avisos modernos y el protocolo miraru://
+            import toast_windows as _tw
+            threading.Thread(target=_tw.registrar, args=(int(os.environ["MIRARU_PUERTO"]),),
+                             daemon=True, name="miraru-avisos-registro").start()
+        except Exception:  # noqa: BLE001
+            pass
         try:
             _arranque_por_defecto()
         except Exception:  # noqa: BLE001
@@ -1022,7 +1028,7 @@ def _comprobar_nuevos_episodios() -> list[tuple[str, int]]:
             texto = (f"Episodio {vistos + 1} disponible" if pendientes == 1
                      else f"{pendientes} episodios sin ver (hasta el {ultimo_emitido})")
             if windows:
-                para_windows.append((titulo, texto, a["nombre"]))
+                para_windows.append((titulo, texto, a["nombre"], vistos + 1, a.get("imagen") or ""))
             if hay_push and not windows:   # si avisa Windows, el Web Push repetiría el aviso
                 try:
                     push_web.enviar(titulo, texto, url="/app",
@@ -1153,18 +1159,18 @@ def _programar_movil(activos: list, info: dict, programados: dict, now_ts: float
     return hechos
 
 
-def _avisar_windows(lista: list[tuple[str, str, str]]) -> None:
+def _avisar_windows(lista: list[tuple]) -> None:
     """Avisos de Windows: uno por anime, como mucho 3; el resto, en uno solo
-    (la primera vez podrían ser muchos y no se trata de llenar la pantalla)."""
+    (la primera vez podrían ser muchos y no se trata de llenar la pantalla).
+    v2.18.23: avisos modernos con botón «Marcar ep N como visto» (ver toast_windows)."""
     import bandeja
     try:
-        for titulo, texto, nombre in lista[:3] if len(lista) <= 4 else lista[:2]:
-            # Al pulsarlo: «¿Ya lo has visto?» con el botón para marcarlo (v2.18.17)
-            ok = bandeja.avisar(titulo, texto + " · Pulsa para marcarlo", url="/app#mas1=" + urllib.parse.quote(nombre, safe=""))
+        for titulo, texto, nombre, ep, imagen in lista[:3] if len(lista) <= 4 else lista[:2]:
+            ok = bandeja.avisar_episodio(nombre, ep, titulo, texto, imagen)
             _registrar_aviso("windows", titulo, texto, ok)
-            _time.sleep(6)          # Windows enseña uno detrás de otro
+            _time.sleep(1.5)        # que no salgan todos en el mismo instante
         if len(lista) > 4:
-            resto = [n for _, _, n in lista[2:]]
+            resto = [x[2] for x in lista[2:]]
             bandeja.avisar(f"📺 {len(resto)} animes con episodios nuevos",
                            ", ".join(resto[:4]) + ("…" if len(resto) > 4 else ""), url="/app#avisos")
     except Exception as e:  # noqa: BLE001
@@ -4254,10 +4260,108 @@ def _estado_segundo_plano() -> dict:
     return {"windows": bandeja.ES_WINDOWS, "bandeja": bandeja.activa(), "store": bandeja.en_paquete(),
             "arranque": bandeja.arranque_activo(), "avisos_windows": db.get_config("avisos_windows") != "0",
             "ultimo_arranque_windows": int(db.get_config("ultimo_arranque_windows") or 0),
+            # v2.18.23: si Windows tiene las notificaciones apagadas, ningún aviso se ve
+            "notif_windows_apagadas": _notif_apagadas(),
+            "avisos_modernos": _toast_disponible(),
             "silencio": _silencio(),
             # v2.18.18: el móvil, de un vistazo (programados = ya esperan en ntfy con su hora)
             "movil": {"activo": bool(m["activo"] and plus.activo()), "plus": plus.activo(),
                       "programados": len(_movil_programados()), "en_cola": avisos_movil.pendientes_en_cola()}}
+
+
+def _notif_apagadas():
+    try:
+        import toast_windows
+        return toast_windows.notificaciones_apagadas()
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _toast_disponible() -> bool:
+    try:
+        import toast_windows
+        return toast_windows.disponible()
+    except Exception:  # noqa: BLE001
+        return False
+
+
+@app.post("/api/sistema/abrir-ajustes-notificaciones")
+async def abrir_ajustes_notificaciones():
+    """v2.18.23: Configuración › Sistema › Notificaciones (ahí se encienden)."""
+    import bandeja
+    if not bandeja.ES_WINDOWS:
+        return {"ok": False}
+    try:
+        os.startfile("ms-settings:notifications")  # noqa: S606
+        return {"ok": True}
+    except Exception:  # noqa: BLE001
+        return {"ok": False}
+
+
+class ToastAccion(BaseModel):
+    accion: str
+    k: str = ""
+    nombre: str = ""
+    ep: str = ""
+    u: str = ""
+
+
+@app.post("/api/toast/accion")
+async def toast_accion(req: ToastAccion, request: Request):
+    """v2.18.23: lo que piden los botones de los avisos modernos (miraru_url.py).
+    Solo desde este PC y con la clave de los enlaces (una web no puede usarlo)."""
+    import bandeja
+    import toast_windows
+    host = (request.client.host if request.client else "") or ""
+    if host not in ("127.0.0.1", "::1", "localhost", "testclient"):
+        raise HTTPException(403, "Solo desde este PC")
+    if not toast_windows.clave_valida(req.k):
+        raise HTTPException(403, "Clave no válida")
+    if req.accion == "ping":
+        db.set_config("toast_ultimo_ping", str(int(_time.time())))
+        return {"ok": True}
+    if req.accion == "abrir":
+        u = req.u if req.u.startswith("/") and not req.u.startswith("//") else "/app"
+        abrir = bandeja._estado.get("abrir")
+        try:
+            if abrir:
+                abrir(u)
+            else:
+                import webbrowser
+                webbrowser.open(f"http://127.0.0.1:{os.environ.get('MIRARU_PUERTO') or 8765}{u}")
+        except Exception as e:  # noqa: BLE001
+            _sync_log.warning("toast abrir: %s", e)
+        return {"ok": True}
+    if req.accion != "visto":
+        raise HTTPException(400, "Acción desconocida")
+    try:
+        ep = int(req.ep)
+    except (TypeError, ValueError):
+        raise HTTPException(400, "Episodio no válido") from None
+    anime = db.obtener_anime(req.nombre)
+    if not anime:
+        raise HTTPException(404, "No encontrado")
+    vistos = int(anime.get("episodios_vistos") or 0)
+    q = urllib.parse.quote(req.nombre, safe="")
+    if vistos >= ep:                  # ya estaba (lo marcaste en otro sitio o pulsaste dos veces)
+        return {"ok": True, "ya": True, "episodios_vistos": vistos}
+    if vistos != ep - 1:              # vas por otro episodio: mejor que lo veas tú
+        _hilo_aviso(f"✓ {req.nombre}"[:63], f"Vas por el episodio {vistos}: ábrelo para marcar el que toque.",
+                    "/app#anime=" + q)
+        return {"ok": False, "episodios_vistos": vistos}
+    try:
+        await plus_episodio(req.nombre)
+    except HTTPException as e:
+        _hilo_aviso(req.nombre[:63], str(e.detail)[:200], "/app#anime=" + q)
+        return {"ok": False, "detalle": e.detail}
+    _hilo_aviso(f"✓ {req.nombre}"[:63], f"Episodio {ep} marcado como visto.", "/app#anime=" + q)
+    return {"ok": True, "episodios_vistos": ep}
+
+
+def _hilo_aviso(titulo: str, texto: str, url: str) -> None:
+    """Confirmación tras pulsar un botón (sin bloquear la respuesta)."""
+    import bandeja
+    threading.Thread(target=bandeja.avisar, args=(titulo, texto, url), daemon=True).start()
 
 
 @app.get("/api/notif/registro")
@@ -4311,7 +4415,10 @@ async def segundo_plano_cambiar(req: SegundoPlanoRequest):
 @app.post("/api/sistema/aviso-prueba")
 async def segundo_plano_prueba():
     import bandeja
-    return {"ok": bandeja.avisar("🔔 Miraru", "Así te avisaré cuando salga un episodio, aunque Miraru esté cerrado.")}
+    # v2.18.23: el aviso moderno tarda ~1 s (PowerShell): fuera del bucle de eventos.
+    ok = await asyncio.get_running_loop().run_in_executor(
+        executor, lambda: bandeja.avisar("🔔 Miraru", "Así te avisaré cuando salga un episodio, aunque Miraru esté cerrado."))
+    return {"ok": ok, "notif_windows_apagadas": _notif_apagadas()}
 
 
 @app.get("/api/resumen/semana")

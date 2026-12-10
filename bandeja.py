@@ -26,6 +26,9 @@ from typing import Optional
 
 ES_WINDOWS = sys.platform == "win32"
 ARG_FONDO = "--segundo-plano"
+# v2.18.23: solo lo lleva el acceso directo de Inicio. Así «Se abrió solo» no se
+# confunde con un reinicio a mano en segundo plano (el despliegue lo hace).
+ARG_ARRANQUE = "--arranque-windows"
 WM_BANDEJA = 0x8000 + 21            # WM_APP + 21
 CLAVE_RUN = r"Software\Microsoft\Windows\CurrentVersion\Run"
 NOMBRE_RUN = "Miraru"
@@ -75,11 +78,11 @@ def en_paquete() -> bool:
 def _partes_arranque() -> tuple[str, str]:
     """(programa, argumentos) para abrir Miraru en segundo plano."""
     if getattr(sys, "frozen", False):
-        return sys.executable, ARG_FONDO
+        return sys.executable, f"{ARG_FONDO} {ARG_ARRANQUE}"
     exe = Path(sys.executable)
     w = exe.with_name("pythonw.exe")
     lanz = Path(__file__).resolve().parent / "launcher.py"
-    return str(w if w.exists() else exe), f'"{lanz}" {ARG_FONDO}'
+    return str(w if w.exists() else exe), f'"{lanz}" {ARG_FONDO} {ARG_ARRANQUE}'
 
 
 def orden_arranque() -> str:
@@ -166,13 +169,26 @@ def poner_arranque(activar: bool) -> Optional[bool]:
     return arranque_activo()
 
 
+def _lnk_al_dia() -> bool:
+    """¿El acceso directo ya lleva ARG_ARRANQUE y apunta a esta carpeta? (Lo busca
+    en los bytes del .lnk, que guarda los argumentos en UTF-16: sin PowerShell.)"""
+    try:
+        datos = _ruta_lnk().read_bytes()
+    except OSError:
+        return False
+    exe, args = _partes_arranque()
+    return ARG_ARRANQUE.encode("utf-16-le") in datos and Path(exe).name.encode("utf-16-le") in datos
+
+
 def migrar_arranque() -> bool:
-    """v2.18.20: quien lo tenía con la entrada Run pasa al acceso directo (o el
-    acceso directo apunta a otra carpeta porque Miraru se movió). True si cambió algo."""
+    """v2.18.20: quien lo tenía con la entrada Run pasa al acceso directo.
+    v2.18.23: el acceso directo de antes (sin ARG_ARRANQUE) se rehace. True si cambió algo."""
     if not ES_WINDOWS or en_paquete():
         return False
     if _run_existe() and not _ruta_lnk().is_file():
         return bool(_crear_lnk() and (_quitar_run() or True))
+    if _ruta_lnk().is_file() and not _lnk_al_dia():
+        return _crear_lnk()
     return False
 
 
@@ -182,19 +198,27 @@ def abrir_ajustes_arranque() -> None:
         os.startfile("ms-settings:startupapps")  # noqa: S606
 
 
-def arrancado_con_windows() -> bool:
-    """¿Se ha abierto solo al encender el PC? (`--segundo-plano`, o la tarea de
-    arranque de la Store, que no lleva argumentos: el PC lleva < 4 min encendido)."""
-    if ARG_FONDO in sys.argv[1:]:
-        return True
-    if not (ES_WINDOWS and en_paquete()):
-        return False
+def _recien_encendido(minutos: int = 4) -> bool:
     try:
         import ctypes
         ctypes.windll.kernel32.GetTickCount64.restype = ctypes.c_ulonglong
-        return ctypes.windll.kernel32.GetTickCount64() < 4 * 60 * 1000
+        return ctypes.windll.kernel32.GetTickCount64() < minutos * 60 * 1000
     except Exception:  # noqa: BLE001
         return False
+
+
+def arrancado_con_windows() -> bool:
+    """¿Se ha abierto solo al encender el PC? (el acceso directo de Inicio lleva
+    ARG_ARRANQUE; la tarea de arranque de la Store no lleva argumentos: el PC
+    lleva < 4 min encendido). v2.18.23: `--segundo-plano` solo ya no cuenta."""
+    if ARG_ARRANQUE in sys.argv[1:]:
+        return True
+    return bool(ES_WINDOWS and en_paquete() and _recien_encendido())
+
+
+def en_segundo_plano() -> bool:
+    """Sin navegador ni pantalla de arranque: al encender el PC o con `--segundo-plano`."""
+    return ARG_FONDO in sys.argv[1:] or arrancado_con_windows()
 
 
 # ── Win32 ────────────────────────────────────────────────────────────────────
@@ -281,12 +305,32 @@ def quitar() -> None:
         _estado["activa"] = False
 
 
-def avisar(titulo: str, texto: str, url: str = "/app#avisos") -> bool:
-    """Aviso de Windows (sale en la esquina y queda en el centro de notificaciones)."""
+def _moderno(titulo: str, texto: str, url: str, botones=(), imagen: str = "", etiqueta: str = "") -> bool:
+    """v2.18.23: aviso moderno de Windows (ver toast_windows.py). False → el globo de antes."""
+    try:
+        import toast_windows as tw
+        if not tw.disponible():
+            return False
+        return tw.mostrar(titulo, texto, tw.enlace("abrir", u=url), botones=botones,
+                          imagen=tw.portada(imagen) if imagen else "", etiqueta=etiqueta)
+    except Exception as e:  # noqa: BLE001
+        try:
+            _estado.get("log", lambda s: None)(f"Aviso moderno: {e}")
+        except Exception:  # noqa: BLE001
+            pass
+        return False
+
+
+def avisar(titulo: str, texto: str, url: str = "/app#avisos", imagen: str = "") -> bool:
+    """Aviso de Windows (sale en la esquina y queda en el centro de notificaciones).
+    v2.18.23: primero el aviso moderno; si no se puede, el globo del icono del reloj."""
+    url = url if url.startswith("/") and not url.startswith("//") else "/app#avisos"
+    if ES_WINDOWS and _moderno(titulo, texto, url, imagen=imagen):
+        return True
     if not (ES_WINDOWS and _estado["activa"]):
         return False
     with _cerrojo:
-        _estado["url_aviso"] = url if url.startswith("/") else "/app#avisos"
+        _estado["url_aviso"] = url
         d = _datos(0x10)                                          # NIF_INFO
         d.szInfoTitle = (titulo or "Miraru")[:63]
         d.szInfo = (texto or " ")[:255]
@@ -300,6 +344,37 @@ def avisar(titulo: str, texto: str, url: str = "/app#avisos") -> bool:
         d.dwInfoFlags = 0x1                                       # NIIF_INFO
         d.hBalloonIcon = None
         return bool(_shell.Shell_NotifyIconW(1, ctypes.byref(d)))
+
+
+TEXTOS_AVISO = {
+    "es": {"marcar": "Marcar ep {n} como visto", "ficha": "Abrir su ficha"},
+    "en": {"marcar": "Mark ep {n} as watched", "ficha": "Open details"},
+    "fr": {"marcar": "Marquer l’ép. {n} comme vu", "ficha": "Ouvrir la fiche"},
+    "de": {"marcar": "Folge {n} als gesehen markieren", "ficha": "Details öffnen"},
+}
+
+
+def avisar_episodio(nombre: str, ep: int, titulo: str, texto: str, imagen: str = "") -> bool:
+    """v2.18.23: episodio nuevo con botones «Marcar ep N como visto» y «Abrir su
+    ficha». Pulsar el aviso pregunta «¿Ya lo has visto?» en Miraru, como antes."""
+    import urllib.parse
+    q = urllib.parse.quote(nombre, safe="")
+    try:
+        import database as db
+        t = TEXTOS_AVISO.get((db.get_config("lang") or "es")[:2], TEXTOS_AVISO["es"])
+    except Exception:  # noqa: BLE001
+        t = TEXTOS_AVISO["es"]
+    try:
+        import toast_windows as tw
+        if ES_WINDOWS and tw.disponible():
+            botones = [(t["marcar"].format(n=ep), tw.enlace("visto", nombre=nombre, ep=ep)),
+                       (t["ficha"], tw.enlace("abrir", u="/app#anime=" + q))]
+            if _moderno(titulo, texto, "/app#mas1=" + q, botones=botones, imagen=imagen,
+                        etiqueta="ep" + __import__("hashlib").md5(nombre.encode()).hexdigest()[:12]):
+                return True
+    except Exception:  # noqa: BLE001
+        pass
+    return avisar(titulo, texto + " · Pulsa para marcarlo", url="/app#mas1=" + q)
 
 
 def _pendientes() -> int:

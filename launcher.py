@@ -319,9 +319,9 @@ def _en_segundo_plano() -> bool:
     """v2.18.12: abierto solo al encender el PC → ni navegador ni pantalla de arranque."""
     try:
         import bandeja
-        return bandeja.arrancado_con_windows()
+        return bandeja.en_segundo_plano()
     except Exception:  # noqa: BLE001
-        return False
+        return "--segundo-plano" in sys.argv[1:]
 
 
 def _abrir_navegador(ruta: str | None = None, forzar: bool = False):
@@ -447,6 +447,12 @@ def _uninstall():
 # ── Main ──────────────────────────────────────────────────────────────────────
 def main():
     global HOST   # debe declararse antes de cualquier lectura o escritura
+
+    # v2.18.23: el .exe también atiende los botones de los avisos (miraru://…),
+    # antes de tocar el log del Miraru que ya está abierto.
+    if "--url" in sys.argv[1:]:
+        import miraru_url
+        sys.exit(miraru_url.main(sys.argv[1:]))
 
     try:
         LOG_FILE.write_text("", encoding="utf-8")

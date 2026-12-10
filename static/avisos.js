@@ -63,6 +63,10 @@
 .mav-pausa{flex:none;border:1px solid var(--border,#2b2542);background:transparent;color:var(--muted,#a49dc0);border-radius:8px;height:28px;padding:0 9px;font:600 12px inherit;cursor:pointer}
 .mav-pausa:hover{color:inherit;border-color:var(--accent,#7c3aed)}
 .mav-esc.mal{border-color:rgba(245,158,11,.45);background:rgba(245,158,11,.08)}
+.mav-win .fila.mav-apagadas{background:rgba(245,158,11,.09);border-radius:11px 11px 0 0}
+.mav-win .fila.mav-apagadas b{color:#fbbf24}
+.mav-win .fila.mav-apagadas .ir{border-color:rgba(245,158,11,.5)}
+.mav-win .fila.mav-apagadas .ir:hover{border-color:#fbbf24}
 .mav-sw{position:relative;width:40px;height:22px;flex:none;border-radius:99px;border:0;cursor:pointer;background:var(--border,#2b2542);transition:background .2s}
 .mav-sw::after{content:'';position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .2s cubic-bezier(.25,1,.5,1)}
 .mav-sw[aria-checked="true"]{background:var(--accent,#7c3aed)}
@@ -145,7 +149,7 @@
     // v2.18.20: la campana tachada solo si de verdad no te llega nada: los avisos de
     // Windows (icono del reloj), el móvil o los del navegador cuentan como «activados».
     const activos = esc === 'on' || (_datos && _datos.nativos) ||
-      !!(_sis && ((_sis.bandeja && _sis.avisos_windows) || (_sis.movil && _sis.movil.activo)));
+      !!(_sis && ((_sis.bandeja && _sis.avisos_windows && !_sis.notif_windows_apagadas) || (_sis.movil && _sis.movil.activo)));
     const ico = activos ? '🔔' : '🔕';
     btn.innerHTML = '';
     btn.append(document.createTextNode(ico + ' '), el('span', '', 'Avisos'));
@@ -199,6 +203,21 @@
 
   function bloqueWindows(cuerpo, p) {
     const caja = el('div', 'mav-win');
+    // v2.18.23: con las notificaciones de Windows apagadas no se ve ningún aviso:
+    // se dice arriba del todo, con el camino para encenderlas.
+    if (_sis.notif_windows_apagadas) {
+      const f0 = el('div', 'fila mav-apagadas'), t0 = el('div', 't');
+      const soloMiraru = _sis.notif_windows_apagadas === 'miraru';
+      t0.append(el('b', '', soloMiraru ? 'Windows tiene apagados los avisos de Miraru' : 'Windows tiene los avisos apagados'),
+                el('small', '', 'No verás ningún aviso de Windows hasta que los enciendas en Configuración › Notificaciones.'));
+      const ir0 = el('button', 'ir', 'Encender ›'); ir0.type = 'button';
+      ir0.onclick = async () => {
+        try { await fetch('/api/sistema/abrir-ajustes-notificaciones', {method: 'POST'}); } catch (e) {}
+        if (window.toast) window.toast(tr(soloMiraru ? 'Enciende «Miraru» en la ventana que se ha abierto' : 'Enciende «Notificaciones» en la ventana que se ha abierto'), 'ok');
+      };
+      f0.append(t0, ir0);
+      caja.append(f0);
+    }
     const f1 = el('div', 'fila'), t1 = el('div', 't');
     const on = !!_sis.avisos_windows;
     t1.append(el('b', '', on ? 'Avisos de Windows: activados' : 'Avisos de Windows: desactivados'),
@@ -490,7 +509,8 @@
       pr.onclick = async () => {
         pr.disabled = true;
         try { const r = await fetch('/api/sistema/aviso-prueba', {method: 'POST'}); const d = await r.json();
-              if (window.toast) window.toast(d.ok ? tr('Mira la esquina de la pantalla') : tr('Windows no dejó enseñar el aviso'), d.ok ? 'ok' : 'err'); } catch (e) {}
+              if (window.toast) window.toast(d.notif_windows_apagadas ? tr('Windows tiene los avisos apagados')
+                                             : d.ok ? tr('Mira la esquina de la pantalla') : tr('Windows no dejó enseñar el aviso'), d.ok && !d.notif_windows_apagadas ? 'ok' : 'err'); } catch (e) {}
         pr.disabled = false;
       };
       pie.append(pr);

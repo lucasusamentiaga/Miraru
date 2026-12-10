@@ -13,6 +13,16 @@ from __future__ import annotations
 # pasos (opcional): frases cortas → «Cómo empezar», numeradas.
 NOVEDADES: list[dict] = [
     {
+        "version": "2.18.23",
+        "titulo": "Avisos con botones y sin sorpresas",
+        "puntos": [
+            {"icono": "✅", "titulo": "Avisos de Windows con botones",
+             "texto": "Marca el episodio desde el propio aviso de Windows, sin abrir Miraru, y verás la portada del anime."},
+            {"icono": "🔕", "titulo": "Te avisa si Windows tiene los avisos apagados",
+             "texto": "Si las notificaciones de Windows están apagadas, el panel de Avisos te lo dice y te lleva a encenderlas."},
+        ],
+    },
+    {
         "version": "2.18.22",
         "titulo": "Tu historial de Netflix, en segundos",
         "puntos": [

@@ -1,5 +1,20 @@
 # Changelog
 
+## v2.18.23 — Avisos modernos de Windows con «Marcar ep N como visto»
+
+- **Avisos modernos** (`toast_windows.py`, solo versión de siempre; la Store sigue con globos): notificación de
+  Windows 10/11 con la portada del anime (descargada a `cache/avisos`), logo y nombre «Miraru» (AUMID
+  `Miraru.Avisos` en HKCU\Software\Classes\AppUserModelId) y botones «Marcar ep N como visto» / «Abrir su ficha».
+  Se enseñan con PowerShell 5.1 + WinRT (sin dependencias, sin ventana). Si Windows no lo enseña, el globo de antes.
+- **Botones** → `miraru://visto|abrir|ping?…&k=<clave>` (protocolo en HKCU) → `miraru_url.py` (o el .exe con `--url`)
+  → POST `/api/toast/accion` (solo 127.0.0.1 y con `toast_clave`). «Visto» solo suma si vas justo por el episodio
+  anterior (pulsar dos veces o un aviso viejo no suman); si Miraru estaba cerrado, lo abre en segundo plano.
+- **Notificaciones de Windows apagadas**: `toast_windows.notificaciones_apagadas()` (PushNotifications\ToastEnabled y
+  la de Miraru); el panel de Avisos lo dice arriba con «Encender ›» (abre ms-settings:notifications), la campana no
+  cuenta Windows y «Probar un aviso» lo explica. En el PC de Lucas estaban apagadas para todo el sistema.
+- **«Se abrió solo» fiable**: el acceso directo de Inicio lleva `--arranque-windows` (se rehace solo); `--segundo-plano`
+  a mano ya no cuenta como arranque con Windows (`bandeja.en_segundo_plano()` para el lanzador).
+
 ## v2.18.22 — Importar el historial de Netflix en segundos
 
 - **Netflix, de >5 min a segundos**: banco reproducible (`tests/banco_importar.py` + `tests/red_falsa.py`, 142 títulos,
