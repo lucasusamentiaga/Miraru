@@ -5572,76 +5572,74 @@ async def api_calendario():
               and (a.get("tipo") or "anime") != "manga"]
     if not viendo:
         return {"dias": {}, "total": 0}
-    nombres = [a["nombre"] for a in viendo[:25]]
     loop = asyncio.get_running_loop()
-    result = await loop.run_in_executor(executor, _fetch_calendario, nombres)
-    return result
+    return await loop.run_in_executor(executor, _fetch_calendario, viendo)
 
 
-def _fetch_calendario(nombres: list) -> dict:
-    """v2: una sola query con aliases — antes hacía N+1 con sleep(0.4) (10s+ bloqueando)."""
-    if not nombres:
+_Q_CAL_IDS = """query($ids:[Int]){ Page(page:1, perPage:50){
+  media(id_in:$ids, type:ANIME){ id title{romaji english} nextAiringEpisode{airingAt episode}
+                                 coverImage{medium} episodes } } }"""
+
+
+def _fetch_calendario(animes: list) -> dict:
+    """v2.18.31: por ID, de 50 en 50 (1 punto de cupo de AniList por cada 50).
+    Antes era una búsqueda por nombre y anime con alias: 25 animes = 25 de los 30
+    puntos por minuto, y desde que todo AniList respeta el cupo (2.18.26) casi
+    nunca había sitio para mandarla: el calendario salía vacío («esta semana no
+    sale nada») sin serlo. Los pocos sin ID se buscan por nombre (como mucho 8).
+    Si AniList falla se devuelve `error` (la página lo dice), nunca un falso vacío."""
+    if not animes:
         return {"dias": {}, "total": 0}
-    try:
-        # AniList GraphQL permite alias múltiples en una sola petición.
-        # Sanitizamos el alias (debe matchear /^[A-Za-z_][A-Za-z0-9_]*$/).
-        partes = []
-        variables: dict = {}
-        for i, nombre in enumerate(nombres):
-            alias = f"a{i}"
-            var = f"s{i}"
-            variables[var] = nombre
-            partes.append(
-                f"{alias}: Media(search: ${var}, type: ANIME) {{"
-                f"  title {{ romaji english }}"
-                f"  nextAiringEpisode {{ airingAt episode }}"
-                f"  coverImage {{ medium }}"
-                f"  episodes"
-                f"}}"
-            )
-        var_decls = ", ".join(f"${v}: String" for v in variables)
-        query = f"query ({var_decls}) {{ {' '.join(partes)} }}"
+    con_id = [a for a in animes if int(a.get("anilist_id") or 0)]
+    sin_id = [a for a in animes if not int(a.get("anilist_id") or 0)][:8]
+    medias: list = []          # (anime de tu lista, media de AniList)
+    fallos = 0
+    for k in range(0, len(con_id), 50):
+        trozo = con_id[k:k + 50]
+        data, err = _anilist_con_error(_Q_CAL_IDS, {"ids": [int(a["anilist_id"]) for a in trozo]}, timeout=20)
+        if err:
+            fallos += 1
+            continue
+        por_id = {int(m["id"]): m for m in ((data.get("Page") or {}).get("media") or []) if m.get("id")}
+        medias += [(a, por_id[int(a["anilist_id"])]) for a in trozo if int(a["anilist_id"]) in por_id]
+    if sin_id:
+        partes, variables = [], {}
+        for i, a in enumerate(sin_id):
+            variables[f"s{i}"] = a["nombre"]
+            partes.append(f"a{i}: Media(search: $s{i}, type: ANIME) {{ title {{ romaji english }} "
+                          f"nextAiringEpisode {{ airingAt episode }} coverImage {{ medium }} episodes }}")
+        q = f"query ({', '.join(f'$s{i}: String' for i in range(len(sin_id)))}) {{ {' '.join(partes)} }}"
+        data, err = _anilist_con_error(q, variables, timeout=20)
+        if err:
+            fallos += 1
+        else:
+            medias += [(a, data.get(f"a{i}")) for i, a in enumerate(sin_id) if data.get(f"a{i}")]
+    if fallos and not medias:
+        return {"dias": {}, "total": 0, "error": "Ahora mismo no se puede cargar el calendario. Inténtalo en un rato."}
 
-        data = _anilist(query, variables, timeout=20)
-        if not data:
-            return {"dias": {}, "total": 0}
-
-        now_ts = _time.time()
-        horizon = now_ts + 7 * 86400
-        dias: dict = {}
-        for i, nombre in enumerate(nombres):
-            media = data.get(f"a{i}")
-            if not media or not media.get("nextAiringEpisode"):
-                continue
-            nae = media["nextAiringEpisode"]
-            air_ts = nae.get("airingAt") or 0
-            # v2: descartar episodios pasados (antes solo verificaba el límite superior)
-            if not air_ts or air_ts < now_ts or air_ts >= horizon:
-                continue
-            ep_num = nae.get("episode", "?")
-            dt = datetime.datetime.fromtimestamp(air_ts)
-            day_key = dt.strftime("%Y-%m-%d")
-            titulo = (
-                (media.get("title") or {}).get("english")
-                or (media.get("title") or {}).get("romaji")
-                or nombre
-            )
-            dias.setdefault(day_key, []).append({
-                "nombre":    titulo,
-                "episodio":  ep_num,
-                "hora":      dt.strftime("%H:%M"),
-                "imagen":    (media.get("coverImage") or {}).get("medium") or "",
-                "total_eps": media.get("episodes") or "?",
-            })
-        # Ordenar episodios de cada día por hora
-        for k in dias:
-            dias[k].sort(key=lambda e: e["hora"])
-        total = sum(len(v) for v in dias.values())
-        return {"dias": dict(sorted(dias.items())), "total": total}
-    except Exception as e:
-        return {"dias": {}, "total": 0, "error": str(e)[:200]}
-
-
+    now_ts = _time.time()
+    horizon = now_ts + 7 * 86400
+    dias: dict = {}
+    for a, media in medias:
+        nae = media.get("nextAiringEpisode") or {}
+        air_ts = nae.get("airingAt") or 0
+        if not air_ts or air_ts < now_ts or air_ts >= horizon:
+            continue
+        dt = datetime.datetime.fromtimestamp(air_ts)
+        dias.setdefault(dt.strftime("%Y-%m-%d"), []).append({
+            # El nombre de TU lista (el que reconoces), no el de AniList.
+            "nombre":    a.get("nombre") or (media.get("title") or {}).get("english") or (media.get("title") or {}).get("romaji"),
+            "episodio":  nae.get("episode", "?"),
+            "hora":      dt.strftime("%H:%M"),
+            "imagen":    (media.get("coverImage") or {}).get("medium") or a.get("imagen") or "",
+            "total_eps": media.get("episodes") or "?",
+        })
+    for k in dias:
+        dias[k].sort(key=lambda e: e["hora"])
+    out = {"dias": dict(sorted(dias.items())), "total": sum(len(v) for v in dias.values())}
+    if fallos:
+        out["aviso"] = "Puede que falte algún anime: ahora mismo no se han podido consultar todos."
+    return out
 
 
 # ── Perfil compartible ────────────────────────────────────────────────────────
@@ -6811,6 +6809,13 @@ async def actualizar_anime(nombre: str, req: ActualizarRequest, estricto: bool =
                 em = await _refrescar_emitidos(prev)
                 if em and vistos_n > em:
                     raise HTTPException(409, f"Aún no ha salido el episodio {em + 1}: van {em} emitidos.")
+            # v2.18.31: terminado de emitir: no más episodios de los que tiene (antes se
+            # podía guardar 23/12 a mano; el +1 sí lo paraba).
+            total = emision.total(prev)
+            if ("episodios_vistos" in campos and not emision.en_emision(prev) and total
+                    and vistos_n > total and vistos_n > int(prev.get("episodios_vistos") or 0)):
+                raise HTTPException(409, f"Solo tiene {total} episodios. Si has seguido con la siguiente "
+                                         "temporada, márcala en su propia ficha.")
             if campos.get("estado_usuario") == "completado" and not emision.puede_completar(prev, vistos_n):
                 t = emision.total(prev)
                 raise HTTPException(409, "Aún está en emisión" + (f" ({em or '?'} de {t} episodios)" if t else "")

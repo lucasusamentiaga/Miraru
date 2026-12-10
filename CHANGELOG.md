@@ -1,5 +1,18 @@
 # Changelog
 
+## v2.18.31 — Depuración con los datos reales
+
+- **Calendario vacío** (regresión de 2.18.26): era una búsqueda con alias por anime (25 de los 30 puntos/min de
+  AniList); con el control de ritmo casi nunca cabía y devolvía `{"dias":{}}` → «esta semana no sale nada». Ahora
+  `id_in` de 50 en 50 (1 punto), los sin ID por nombre (máx. 8), nombre de tu lista, y si falla `error` (la página lo
+  dice y deja reintentar). De 12 s (y luego vacío) a 0,2 s.
+- **Episodios de más**: `PATCH /api/animes` dejaba guardar 23/12 en un anime terminado (el +1 sí lo paraba) → 409.
+  La ficha pone el tope en el campo.
+- **IDs repetidos**: `database.id_ocupado`; `actualizar_anime` no asigna un ID que ya tiene otro anime del mismo tipo y
+  `refrescar_metadata_anime` no aplica nada si casó con uno ocupado (las fichas viejas de Kitsu/AnimeFLV acababan con
+  la ficha de otro: «Kimi no Na wa.» → un anuncio de Suntory).
+- `launcher`: el registro ya no dice «abierto al encender el PC» en un reinicio a mano.
+
 ## v2.18.30 — ¿En qué orden lo veo?
 
 - **Orden de visionado** (`orden_visionado.py`, `POST /api/orden`, `static/orden.js`): la saga de AniList ahora guarda

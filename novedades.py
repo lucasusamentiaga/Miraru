@@ -13,6 +13,19 @@ from __future__ import annotations
 # pasos (opcional): frases cortas → «Cómo empezar», numeradas.
 NOVEDADES: list[dict] = [
     {
+        "version": "2.18.31",
+        "titulo": "Arreglos tras una revisión a fondo",
+        "puntos": [
+            {"icono": "📅", "titulo": "El calendario vuelve a funcionar",
+             "texto": "Salía vacío («esta semana no sale nada») aunque sí saliera algo. Ahora carga en un momento y, si no puede, te lo dice con un botón para reintentar.",
+             "accion": {"texto": "Ver calendario", "url": "/calendario"}},
+            {"icono": "🔢", "titulo": "Episodios que cuadran",
+             "texto": "Ya no se pueden apuntar más episodios de los que tiene un anime terminado: si sigues con la siguiente temporada, se marca en su ficha."},
+            {"icono": "🪪", "titulo": "Cada anime con su ficha correcta",
+             "texto": "Al completar los datos de animes antiguos, nunca más se le pone a uno la ficha de otro que ya tienes."},
+        ],
+    },
+    {
         "version": "2.18.30",
         "titulo": "¿En qué orden lo veo?",
         "puntos": [

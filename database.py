@@ -551,9 +551,31 @@ def guardar_anime(data: dict) -> tuple[bool, str]:
         return False, str(e)
 
 
+def id_ocupado(nombre: str, anilist_id, tipo: Optional[str] = None) -> Optional[str]:
+    """v2.18.31: ¿otro anime de tu lista (del mismo tipo) ya tiene ese ID de AniList?
+    Devuelve su nombre, o None. Al dar ID a fichas viejas (de Kitsu o AnimeFLV) se
+    buscaba por nombre sin mirar esto, y «Kimi no Na wa.» acabó con el ID de un
+    anuncio y «Boku no Hero Academia 2nd Season» con el de Vigilantes."""
+    try:
+        aid = int(anilist_id or 0)
+    except (TypeError, ValueError):
+        return None
+    if aid <= 0:
+        return None
+    with get_conn() as conn:
+        if tipo is None:
+            fila = conn.execute("SELECT COALESCE(tipo,'anime') FROM animes WHERE nombre=?", (nombre,)).fetchone()
+            tipo = fila[0] if fila else "anime"
+        otro = conn.execute("SELECT nombre FROM animes WHERE anilist_id=? AND nombre<>? AND COALESCE(tipo,'anime')=?",
+                            (aid, nombre, tipo or "anime")).fetchone()
+    return otro[0] if otro else None
+
+
 def actualizar_anime(nombre: str, campos: dict) -> tuple[bool, str]:
     allowed = {"estado_usuario","puntuacion","fecha_inicio","fecha_fin","episodios_vistos","notas","temporada","lista_personalizada","favorito","notif_activa","anilist_id","tipo","volumenes_leidos","volumenes_totales","grupo","revisionados","eps_emitidos"}
     campos  = {k: v for k, v in campos.items() if k in allowed}
+    if "anilist_id" in campos and id_ocupado(nombre, campos["anilist_id"], campos.get("tipo")):
+        campos.pop("anilist_id")            # nunca dos animes con el mismo ID
     # v2.17.3: en emisión no se puede completar con episodios por salir, y si
     # se ven más de los «emitidos» se sube ese dato (ver emision.py).
     if "estado_usuario" in campos or "episodios_vistos" in campos:
@@ -601,6 +623,9 @@ def refrescar_metadata_anime(nombre: str, campos: dict) -> tuple[bool, str]:
     el progreso del usuario (estado_usuario, puntuacion, episodios_vistos, etc.)."""
     allowed = {"capitulos", "imagen", "sinopsis", "genero", "estado_anime", "fuente", "anilist_id", "volumenes_totales", "eps_emitidos"}
     campos = {k: v for k, v in campos.items() if k in allowed}
+    if "anilist_id" in campos and id_ocupado(nombre, campos["anilist_id"]):
+        # Los datos vienen de ese otro anime (casó mal por nombre): no se aplica nada.
+        return False, "ese ID ya es de otro anime de tu lista"
     if not campos:
         return False, "sin campos válidos"
     sets   = ", ".join(f"{k}=?" for k in campos)

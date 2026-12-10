@@ -90,8 +90,8 @@ main{max-width:1480px;margin:0 auto;padding:26px 20px 90px}
 <!-- Sistema visual unificado (theme.css) -->
 <link rel="stylesheet" href="/static/theme.css">
 <script src="/static/customize.js"></script>
-<script src="/static/mascota.js?v=2.18.30" defer></script>
-<script src="/static/tour.js?v=2.18.30" defer></script>
+<script src="/static/mascota.js?v=2.18.31" defer></script>
+<script src="/static/tour.js?v=2.18.31" defer></script>
 <script src="/static/i18n-dom.js" defer></script>
 </head>
 <body>
@@ -115,19 +115,19 @@ const TX = {
   es: {sem: 'Esta semana', res: (e, a) => `<b>${e}</b> ${e === 1 ? 'episodio' : 'episodios'} de lo que estás viendo`, hoy: 'Hoy', man: 'Mañana',
        nada: 'Nada', ep: (n, t) => `Episodio ${n}` + (t && t !== '?' ? ` de ${t}` : ''), en: (h, m) => h ? `en ${h} h` : `en ${m} min`,
        pie: 'Salen los animes que tienes en «Viendo». La hora es la de tu PC.', vacio: 'Esta semana no sale nada de lo que ves',
-       vacioTx: 'Aquí salen los episodios nuevos de los animes que tienes en «Viendo» durante los próximos 7 días.', ir: 'Ir a mi lista', err: 'No se pudo cargar el calendario'},
+       vacioTx: 'Aquí salen los episodios nuevos de los animes que tienes en «Viendo» durante los próximos 7 días.', ir: 'Ir a mi lista', err: 'No se pudo cargar el calendario', reintentar: 'Reintentar'},
   en: {sem: 'This week', res: (e) => `<b>${e}</b> ${e === 1 ? 'episode' : 'episodes'} of what you're watching`, hoy: 'Today', man: 'Tomorrow',
        nada: 'Nothing', ep: (n, t) => `Episode ${n}` + (t && t !== '?' ? ` of ${t}` : ''), en: (h, m) => h ? `in ${h} h` : `in ${m} min`,
        pie: 'Shows the anime you have in «Watching». Times are your PC\'s.', vacio: 'Nothing you watch airs this week',
-       vacioTx: 'New episodes of the anime you have in «Watching» show up here for the next 7 days.', ir: 'Go to my list', err: 'Could not load the calendar'},
+       vacioTx: 'New episodes of the anime you have in «Watching» show up here for the next 7 days.', ir: 'Go to my list', err: 'Could not load the calendar', reintentar: 'Retry'},
   fr: {sem: 'Cette semaine', res: (e) => `<b>${e}</b> ${e === 1 ? 'épisode' : 'épisodes'} de ce que tu regardes`, hoy: "Aujourd'hui", man: 'Demain',
        nada: 'Rien', ep: (n, t) => `Épisode ${n}` + (t && t !== '?' ? ` sur ${t}` : ''), en: (h, m) => h ? `dans ${h} h` : `dans ${m} min`,
        pie: "Affiche les anime que tu as dans «En cours». L'heure est celle de ton PC.", vacio: 'Rien de ce que tu regardes ne sort cette semaine',
-       vacioTx: 'Les nouveaux épisodes des anime que tu as dans «En cours» apparaissent ici pour les 7 prochains jours.', ir: 'Aller à ma liste', err: 'Impossible de charger le calendrier'},
+       vacioTx: 'Les nouveaux épisodes des anime que tu as dans «En cours» apparaissent ici pour les 7 prochains jours.', ir: 'Aller à ma liste', err: 'Impossible de charger le calendrier', reintentar: 'Réessayer'},
   de: {sem: 'Diese Woche', res: (e) => `<b>${e}</b> ${e === 1 ? 'Folge' : 'Folgen'} von dem, was du schaust`, hoy: 'Heute', man: 'Morgen',
        nada: 'Nichts', ep: (n, t) => `Folge ${n}` + (t && t !== '?' ? ` von ${t}` : ''), en: (h, m) => h ? `in ${h} Std.` : `in ${m} Min.`,
        pie: 'Zeigt die Anime, die du unter «Am Schauen» hast. Uhrzeit deines PCs.', vacio: 'Diese Woche kommt nichts von dem, was du schaust',
-       vacioTx: 'Neue Folgen der Anime unter «Am Schauen» erscheinen hier für die nächsten 7 Tage.', ir: 'Zu meiner Liste', err: 'Kalender konnte nicht geladen werden'},
+       vacioTx: 'Neue Folgen der Anime unter «Am Schauen» erscheinen hier für die nächsten 7 Tage.', ir: 'Zu meiner Liste', err: 'Kalender konnte nicht geladen werden', reintentar: 'Erneut versuchen'},
 };
 const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 function el(tag, cls, txt) { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
@@ -142,6 +142,8 @@ async function cargar() {
     const r = await fetch('/api/calendario');
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const d = await r.json();
+    // v2.18.31: si no se pudo consultar, decirlo (antes salía «no sale nada» sin ser verdad).
+    if (d.error && !d.total) throw new Error('');
     cont.innerHTML = '';
     if (!d.total) {
       const e = el('div', 'empty');
@@ -203,7 +205,11 @@ async function cargar() {
   } catch (e) {
     cont.innerHTML = '';
     const eb = el('div', 'empty');
-    eb.append(el('div', 'icon', '⚠️'), el('h3', null, T.err), el('p', null, e.message || ''));
+    eb.insertAdjacentHTML('beforeend', '<img class="mascota-pant" src="/static/mascota-curioso.svg" alt="" width="88" height="88">');
+    eb.append(el('h3', null, T.err));
+    const re = el('a', null, T.reintentar || 'Reintentar'); re.href = '#';
+    re.onclick = ev => { ev.preventDefault(); cont.innerHTML = ''; cargar(); };
+    eb.appendChild(re);
     cont.appendChild(eb);
   }
 }

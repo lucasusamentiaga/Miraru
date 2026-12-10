@@ -495,7 +495,13 @@ def main():
     try:
         import ventana_windows
         if segundo_plano:
-            log("Abierto al encender el PC: en segundo plano (icono junto al reloj)")
+            # v2.18.31: antes decía «al encender el PC» también en un reinicio a mano.
+            try:
+                import bandeja as _b
+                al_encender = _b.arrancado_con_windows()
+            except Exception:  # noqa: BLE001
+                al_encender = False
+            log("En segundo plano (icono junto al reloj)" + (" · abierto al encender el PC" if al_encender else ""))
             raise _SinPantalla
         ventana_windows.pantalla_de_arranque(
             listo, FROZEN_DIR / "static" / "extension-animeav1" / "iconos" / "48.png", log=log)
