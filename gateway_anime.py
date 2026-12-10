@@ -10,6 +10,9 @@ tiene historial, se mantiene el orden curado (FMA:B primero = mejor primer anime
 from __future__ import annotations
 
 # `id` = AniList media id (para enriquecer con portada/sinopsis en un solo query).
+# v2.18.26: comprobados uno a uno contra AniList (tests/test_gateway_ids.py). Dos
+# estaban mal: «A Silent Voice» apuntaba a KINMOZA! (21753) y «Haikyu!!» a Rail
+# Wars! (20583); por eso se recomendaba A Silent Voice a quien ya la tenía.
 GATEWAY = [
     {"id": 5114,   "titulo": "Fullmetal Alchemist: Brotherhood",
      "generos": ["Action", "Adventure", "Drama", "Fantasy"],
@@ -50,10 +53,10 @@ GATEWAY = [
     {"id": 154587, "titulo": "Frieren: Beyond Journey's End",
      "generos": ["Adventure", "Drama", "Fantasy"],
      "motivo": "Fantasía pausada y emotiva; reciente y muy aclamada."},
-    {"id": 21753,  "titulo": "A Silent Voice",
+    {"id": 20954,  "titulo": "A Silent Voice",
      "generos": ["Drama", "Romance"],
      "motivo": "Película; drama humano sobre la culpa, la sordera y la redención."},
-    {"id": 20583,  "titulo": "Haikyu!!",
+    {"id": 20464,  "titulo": "Haikyu!!",
      "generos": ["Sports", "Comedy", "Drama"],
      "motivo": "Deporte (voleibol) trepidante; no hace falta saber del deporte para disfrutarlo."},
     {"id": 113415, "titulo": "Jujutsu Kaisen",

@@ -607,7 +607,7 @@
         var intentos = 0;
         (function esperar() {
           // Que no se pise con otra ventana (copia encontrada, novedades…).
-          if (document.querySelector('.modal-bg.open, .mnv-bg, .mdlg-fondo') ||
+          if (document.querySelector('.modal-bg.open, .mnv-bg, .mdlg-fondo, .mplus-fondo, .mpp-fondo') ||
               (document.getElementById('copia-aviso') || {style: {}}).style.display === 'flex') {
             if (++intentos < 60) setTimeout(esperar, 1500);
             return;

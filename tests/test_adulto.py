@@ -115,7 +115,7 @@ def test_consultas_de_busqueda_de_anilist_piden_solo_no_adultos():
 def test_main_pide_novedades_y_recomendaciones_sin_adultos():
     src = (ROOT / "main.py").read_text(encoding="utf-8")
     assert "sort: POPULARITY_DESC, isAdult: false" in src      # Novedades
-    assert "genre_in:$genres, isAdult:false" in src            # Recomendaciones
+    assert "genre_in:[$g{i}], isAdult:false" in src           # Recomendaciones
     assert "Media(search: $search, type: ANIME, isAdult: false)" in src  # portadas
     assert "mr or adulto.es_adulto(mr)" in src                 # "similares"
 

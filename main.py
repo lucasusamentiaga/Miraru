@@ -1856,16 +1856,14 @@ def _anilist_con_error(query: str, variables: dict, timeout: int = 15) -> tuple:
     Devuelve (data, error): error es "" si todo fue bien.
     """
     try:
-        resp = requests.post(
-            ANILIST_URL,
-            json={"query": query, "variables": variables},
-            headers={
-                "User-Agent": f"AnimeTracker/{VERSION}",
-                "Accept": "application/json",
-                "Accept-Encoding": "identity",
-            },
-            timeout=timeout,
-        )
+        # v2.18.26: por el mismo control de ritmo que el resto de Miraru (antes iba por
+        # libre: si otra parte había gastado el cupo, AniList contestaba 429 y el
+        # ranking decía «no se puede cargar»). Si no hay cupo en 10 s, se dice así.
+        from scrapers import anilist as _al
+        try:
+            resp = _al._enviar(query, variables, timeout, ua=f"AnimeTracker/{VERSION}", max_espera=10)
+        except _al.SinCupo:
+            return {}, "AniList está ocupado (límite de consultas por minuto)"
         if resp.status_code != 200:
             detalle = ""
             try:                       # AniList explica el motivo en el cuerpo
@@ -4275,6 +4273,33 @@ async def secuelas_nuevas(refrescar: int = 0):
     return {"items": items}
 
 
+class AnadirPorIdRequest(BaseModel):
+    anilist_id: int = Field(ge=1)
+
+
+@app.post("/api/animes/por-id")
+async def anadir_por_id(req: AnadirPorIdRequest):
+    """v2.18.26: añadir desde Recomendaciones por su ID exacto. Antes se buscaba por
+    el título que se veía («A Silent Voice») y podía caer en otra ficha o no ver que
+    ya la tenías con otro nombre («Koe no Katachi»)."""
+    loop = asyncio.get_running_loop()
+
+    def _hacer():
+        r = SCRAPERS["anilist"].buscar_por_ids([req.anilist_id]) if "anilist" in SCRAPERS else {}
+        ficha = (r or {}).get(req.anilist_id) if isinstance(r, dict) else None
+        if not ficha:
+            return None, "no encontrado"
+        ok, msg = db.guardar_anime(ficha.__dict__.copy())
+        return ficha.nombre, ("" if ok else msg)
+
+    nombre, msg = await loop.run_in_executor(executor, _hacer)
+    if msg == "no encontrado":
+        raise HTTPException(404, "Anime no encontrado")
+    if msg:
+        raise HTTPException(409 if msg == "duplicado" else 500, msg)
+    return {"ok": True, "nombre": nombre}
+
+
 class SecuelaIgnorarRequest(BaseModel):
     anilist_id: int = Field(ge=1)
 
@@ -5118,6 +5143,7 @@ async def api_recomendaciones(pagina: int = 1):
     anilist_ids_existentes = set()
     for a in animes:
         nombres_existentes.add(a["nombre"].lower().strip())
+        nombres_existentes.add(db.clave_nombre(a["nombre"] or ""))   # v2.18.26: «Haikyuu!!» = «HAIKYU!!»
         aid = a.get("anilist_id")
         if aid:
             anilist_ids_existentes.add(int(aid))
@@ -5143,22 +5169,36 @@ def _fetch_recomendaciones(top_genres: list, existentes: set, existentes_ids: se
     """v2.18.9: por páginas («+ Ver más»): cada página son 30 de AniList, de las
     que se quitan las que ya tienes."""
     try:
-        query = """query($genres: [String], $page: Int) {
-          Page(page:$page, perPage:30) {
-            pageInfo { hasNextPage }
-            media(sort:TRENDING_DESC, type:ANIME, genre_in:$genres, isAdult:false,
-                  status_in:[RELEASING,NOT_YET_RELEASED,FINISHED]) {
-              id title { romaji english }
-              description(asHtml:false)
-              coverImage { large }
-              siteUrl genres episodes status
-              averageScore popularity trending
-            }
-          }
-        }"""
-        data, fallo = _anilist_con_error(query, {"genres": top_genres, "page": pagina}, timeout=15)
-        items = (data.get("Page") or {}).get("media", [])
-        hay_mas = bool(((data.get("Page") or {}).get("pageInfo") or {}).get("hasNextPage")) and pagina < 10
+        # v2.18.26: genre_in de AniList exige TODOS los géneros a la vez: con tus 5
+        # favoritos solo salían rarezas (y con un mínimo de popularidad, nada). Ahora
+        # una búsqueda por cada uno de tus 3 géneros principales (alias = 1 punto de
+        # cupo cada una) y se ordena por cuántos de tus géneros toca y lo que se ve.
+        base = top_genres[:3]
+        campos = """id title { romaji english } format description(asHtml:false)
+                    coverImage { large } siteUrl genres episodes status averageScore popularity trending"""
+        partes = [f"""g{i}: Page(page:$page, perPage:20) {{ pageInfo {{ hasNextPage }}
+            media(sort:TRENDING_DESC, type:ANIME, genre_in:[$g{i}], isAdult:false,
+                  status_in:[RELEASING,NOT_YET_RELEASED,FINISHED], popularity_greater:4000,
+                  format_in:[TV,MOVIE,ONA,TV_SHORT]) {{ {campos} }} }}""" for i in range(len(base))]
+        decl = ", ".join(f"$g{i}: String" for i in range(len(base)))
+        query = f"query($page: Int, {decl}) {{ {' '.join(partes)} }}"
+        variables = {"page": pagina, **{f"g{i}": g for i, g in enumerate(base)}}
+        data, fallo = _anilist_con_error(query, variables, timeout=15)
+        vistos_ids, items, hay_mas = set(), [], False
+        favoritos = {g.lower() for g in top_genres}
+        for i in range(len(base)):
+            pag = data.get(f"g{i}") or {}
+            hay_mas = hay_mas or bool((pag.get("pageInfo") or {}).get("hasNextPage"))
+            for m in pag.get("media") or []:
+                if m.get("id") in vistos_ids:
+                    continue
+                vistos_ids.add(m.get("id"))
+                items.append(m)
+        for m in items:
+            toca = len({g.lower() for g in (m.get("genres") or [])} & favoritos)
+            m["_orden"] = toca * 1000 + min(m.get("trending") or 0, 999)
+        items.sort(key=lambda m: -m["_orden"])
+        hay_mas = hay_mas and pagina < 10
         if not items:
             if pagina > 1:
                 return {"recomendaciones": [], "hay_mas": False, "pagina": pagina,
@@ -5173,20 +5213,24 @@ def _fetch_recomendaciones(top_genres: list, existentes: set, existentes_ids: se
             # Descartar si CUALQUIER variante del título o ID ya está en la biblioteca
             if titulo_en.lower() in existentes or titulo_ro.lower() in existentes:
                 continue
+            if ({db.clave_nombre(titulo_en), db.clave_nombre(titulo_ro)} - {""}) & existentes:
+                continue
             media_id = a.get("id")
             if existentes_ids and media_id and int(media_id) in existentes_ids:
                 continue
             desc = re.sub(r"<[^>]+>", "", (a.get("description") or ""))[:250]
             recos.append({
+                "id": media_id,
                 "nombre": titulo,
                 "imagen": (a.get("coverImage") or {}).get("large") or "",
                 "genero": ", ".join(a.get("genres") or []),
                 "sinopsis": desc,
                 "episodios": a.get("episodes") or "?",
+                "formato": a.get("format") or "",
                 "puntuacion_global": round((a.get("averageScore") or 0) / 10, 1),
                 "estado_anime": {"RELEASING":"En emisión","FINISHED":"Finalizado","NOT_YET_RELEASED":"Próximamente"}.get(a.get("status",""),""),
                 "link": a.get("siteUrl") or "",
-                "trending": a.get("trending") or 0,
+                "trending": a.get("_orden") or 0,
             })
         recos.sort(key=lambda x: -x["trending"])
         return {"recomendaciones": recos[:15] if pagina == 1 else recos, "generos_base": [generos.nombre(g) for g in top_genres],
@@ -5291,8 +5335,10 @@ async def _fichas_gateway(pares: list) -> tuple:
 
     # Solo se cachea si se consiguió algo: guardar un resultado vacío dejaría la
     # pantalla sin portadas durante 12 h por un corte de red de un segundo.
+    # v2.18.26: si faltaron datos (AniList caído), solo 10 min: antes el aviso «hay
+    # menos datos de lo normal» se quedaba 12 h aunque AniList ya hubiera vuelto.
     if any(f.get("imagen") for f in datos.values()):
-        _cache_set(clave, (datos, aviso), ttl=_TTL_FICHAS_GATEWAY)
+        _cache_set(clave, (datos, aviso), ttl=600 if (aviso or len(datos) < len(pares)) else _TTL_FICHAS_GATEWAY)
     return datos, aviso
 
 
@@ -5304,6 +5350,7 @@ async def api_reco_top():
     """v2.18.9: «Animes mejor valorados»: los 50 con mejor nota media de AniList
     (con un mínimo de popularidad para que no se cuelen rarezas con 40 votos).
     Los que ya tienes salen marcados, no se quitan: es un ranking."""
+    aviso = ""
     if _TOP_CACHE.get("t", 0) > _time.time() - 12 * 3600 and _TOP_CACHE.get("d"):
         items = _TOP_CACHE["d"]
     else:
@@ -5323,9 +5370,21 @@ async def api_reco_top():
                           "episodios": m.get("episodes") or None, "formato": m.get("format") or "",
                           "anio": m.get("seasonYear"), "puntuacion_global": round((m.get("averageScore") or 0) / 10, 1),
                           "link": m.get("siteUrl") or ""})
-        if not items:
-            return {"top": [], "error": "Ahora mismo no se puede cargar el ranking. Inténtalo en un rato."}
-        _TOP_CACHE.update(t=_time.time(), d=items)
+        aviso = ""
+        if items:
+            db.set_config("reco_top_cache", json.dumps(items, ensure_ascii=False))
+        else:
+            # v2.18.26: AniList no contesta → el último ranking bueno (cambia poco)
+            try:
+                items = json.loads(db.get_config("reco_top_cache") or "[]")
+            except ValueError:
+                items = []
+            if not items:
+                return {"top": [], "error": "Ahora mismo no se puede cargar el ranking. Inténtalo en un rato."}
+            aviso = "Ranking guardado de otro día: ahora mismo no se puede actualizar."
+            _sync_log.info("Ranking: %s (se usa el guardado)", fallo)
+        if not aviso:
+            _TOP_CACHE.update(t=_time.time(), d=items)
     animes = db.listar_animes()
     ids = {int(a["anilist_id"]) for a in animes if a.get("anilist_id")}
     claves = {db.clave_nombre(a.get("nombre") or "") for a in animes}
@@ -5333,7 +5392,7 @@ async def api_reco_top():
     for i, it in enumerate(items, 1):
         en = (it["id"] in ids) or db.clave_nombre(it["nombre"]) in claves or db.clave_nombre(it["romaji"]) in claves
         out.append({**it, "puesto": i, "en_lista": en})
-    return {"top": out}
+    return {"top": out, **({"aviso": aviso} if aviso else {})}
 
 
 @app.get("/api/recomendaciones/principiante")

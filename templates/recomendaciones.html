@@ -94,7 +94,7 @@ main{max-width:900px;margin:0 auto;padding:20px}
 <!-- Sistema visual unificado (theme.css) -->
 <link rel="stylesheet" href="/static/theme.css">
 <script src="/static/customize.js"></script>
-<script src="/static/tour.js?v=2.18.25" defer></script>
+<script src="/static/tour.js?v=2.18.26" defer></script>
 <script src="/static/i18n-dom.js" defer></script>
 </head>
 <body>
@@ -144,8 +144,22 @@ function toast(msg) {
   el._t = setTimeout(() => el.classList.remove('show'), 3000);
 }
 
+// v2.18.26: se añade por el ID exacto (antes por el título visible, que podía
+// caer en otra ficha o no ver que ya la tenías con otro nombre).
+function anadirAnime(id, nombre) {
+  return id
+    ? fetch('/api/animes/por-id', {method: 'POST', headers: {'Content-Type': 'application/json'},
+                                   body: JSON.stringify({anilist_id: id})})
+    : fetch('/api/animes', {method: 'POST', headers: {'Content-Type': 'application/json'},
+                            body: JSON.stringify({nombre: nombre, fuente: 'anilist'})});
+}
+
+// Lo que ya se añadió (o ya estaba) en esta visita no vuelve a salir al recargar
+// la sección, aunque la ficha de la lista tenga otro ID (otra temporada, etc.).
+const _yaTengo = new Set();
+
 // Botón "+ Añadir a mi lista" reutilizable
-function mkAdd(nombre, alAnadir) {
+function mkAdd(nombre, alAnadir, id) {
   const b = document.createElement('button');
   b.className = 'add-btn';
   b.textContent = '+ Añadir a mi lista';
@@ -153,11 +167,9 @@ function mkAdd(nombre, alAnadir) {
     e.preventDefault(); e.stopPropagation();
     b.disabled = true; b.textContent = '...';
     try {
-      const r = await fetch('/api/animes', {
-        method: 'POST', headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({nombre: nombre, fuente: 'anilist'})
-      });
+      const r = await anadirAnime(id, nombre);
       if (r.ok || r.status === 409) {
+        if (id) _yaTengo.add(id);
         b.textContent = r.status === 409 ? '✓ Ya en tu lista' : '✓ Añadido';
         b.style.background = 'var(--success)';
         if (r.ok) toast('✓ ' + nombre + ' añadido');
@@ -204,7 +216,8 @@ async function cargarPrincipiante() {
     const gridZ = document.getElementById('beginner-grid');
     if (gridZ) gridZ.innerHTML = '';
     pintarAviso(d.aviso);
-    const ea = d.empieza_aqui;
+    d.recomendaciones = (d.recomendaciones || []).filter(a => !_yaTengo.has(a.id));
+    const ea = d.empieza_aqui && !_yaTengo.has(d.empieza_aqui.id) ? d.empieza_aqui : (d.recomendaciones[0] || null);
     // Si ya tienes todos los "puerta de entrada" en tu lista, no mostrar la sección vacía.
     const sec = document.getElementById('beginner');
     if (sec) sec.style.display = (ea || (d.recomendaciones || []).length) ? '' : 'none';
@@ -225,10 +238,10 @@ async function cargarPrincipiante() {
       const why = document.createElement('div'); why.textContent = ea.motivo || '';
       why.style.cssText = 'font-size:12px;color:var(--muted);line-height:1.5;margin-bottom:8px';
       const m = document.createElement('div');
-      m.textContent = [ea.episodios ? ea.episodios + ' eps' : '', ea.puntuacion_global ? '⭐ ' + ea.puntuacion_global : ''].filter(Boolean).join(' · ');
+      m.textContent = [ea.episodios === 1 ? 'Película' : ea.episodios ? ea.episodios + ' eps' : '', ea.puntuacion_global ? '⭐ ' + ea.puntuacion_global : ''].filter(Boolean).join(' · ');
       m.style.cssText = 'font-size:11px;color:var(--light);margin-bottom:8px';
       info.appendChild(badge); info.appendChild(t); info.appendChild(why); info.appendChild(m);
-      info.appendChild(mkAdd(ea.titulo, cargarPrincipiante));
+      info.appendChild(mkAdd(ea.titulo, cargarPrincipiante, ea.id));
       wrap.appendChild(img); wrap.appendChild(info); hero.appendChild(wrap);
     }
     const grid = document.getElementById('beginner-grid');
@@ -240,8 +253,8 @@ async function cargarPrincipiante() {
       const info = document.createElement('div'); info.className = 'info';
       const name = document.createElement('div'); name.className = 'name'; name.textContent = a.titulo;
       const meta = document.createElement('div'); meta.className = 'meta';
-      meta.textContent = [a.episodios ? a.episodios + ' eps' : '', a.puntuacion_global ? '⭐ ' + a.puntuacion_global : ''].filter(Boolean).join(' · ');
-      info.appendChild(name); info.appendChild(meta); info.appendChild(mkAdd(a.titulo, cargarPrincipiante));
+      meta.textContent = [a.episodios === 1 ? 'Película' : a.episodios ? a.episodios + ' eps' : '', a.puntuacion_global ? '⭐ ' + a.puntuacion_global : ''].filter(Boolean).join(' · ');
+      info.appendChild(name); info.appendChild(meta); info.appendChild(mkAdd(a.titulo, cargarPrincipiante, a.id));
       card.appendChild(thumb); card.appendChild(info); grid.appendChild(card);
     });
   } catch(_) {}
@@ -268,7 +281,7 @@ function crearCarta(a) {
       name.textContent = a.nombre;
       const meta = document.createElement('div');
       meta.className = 'meta';
-      meta.textContent = [a.episodios + ' eps', a.estado_anime].filter(Boolean).join(' · ');
+      meta.textContent = [a.formato === 'MOVIE' ? 'Película' : a.episodios + ' eps', a.estado_anime].filter(Boolean).join(' · ');
       if (a.puntuacion_global) {
         const sc = document.createElement('span');
         sc.className = 'score';
@@ -285,10 +298,7 @@ function crearCarta(a) {
         addBtn.disabled = true;
         addBtn.textContent = '...';
         try {
-          const r2 = await fetch('/api/animes', {
-            method:'POST', headers:{'Content-Type':'application/json'},
-            body: JSON.stringify({nombre: a.nombre, fuente: 'anilist'})
-          });
+          const r2 = await anadirAnime(a.id, a.nombre);
           if (r2.ok || r2.status === 409) {
             addBtn.textContent = r2.status === 409 ? '✓ Ya en tu lista' : '✓ Añadido';
             addBtn.style.background = 'var(--success)';
@@ -352,8 +362,15 @@ async function cargarTop() {
     ol.innerHTML = '';
     if (!top.length) {
       const li = document.createElement('li'); li.className = 'empty'; li.style.listStyle = 'none';
-      li.textContent = d.error || 'Ahora mismo no se puede cargar el ranking.';
+      li.textContent = (d.error || 'Ahora mismo no se puede cargar el ranking.') + ' ';
+      const re = document.createElement('button'); re.type = 'button'; re.className = 'add-btn';
+      re.textContent = 'Reintentar'; re.onclick = () => { re.disabled = true; re.textContent = '…'; cargarTop(); };
+      li.appendChild(re);
       ol.appendChild(li); return;
+    }
+    if (d.aviso) {
+      const li = document.createElement('li'); li.className = 'top-aviso'; li.style.cssText = 'list-style:none;font-size:12px;color:var(--muted);margin-bottom:8px';
+      li.textContent = 'ℹ️ ' + d.aviso; ol.appendChild(li);
     }
     top.forEach((a, i) => {
       const li = document.createElement('li'); li.className = 'top-f'; if (i >= 10) li.hidden = true;
@@ -374,8 +391,7 @@ async function cargarTop() {
         add.onclick = async () => {
           add.disabled = true; add.textContent = '…';
           try {
-            const r2 = await fetch('/api/animes', {method: 'POST', headers: {'Content-Type': 'application/json'},
-                                                   body: JSON.stringify({nombre: a.romaji || a.nombre, fuente: 'anilist'})});
+            const r2 = await anadirAnime(a.id, a.romaji || a.nombre);
             if (r2.ok || r2.status === 409) {
               const y = document.createElement('span'); y.className = 'ya'; y.textContent = '✓ En tu lista';
               add.replaceWith(y);
@@ -410,6 +426,7 @@ async function cargar() {
 
     // Genre pills
     const pills = document.getElementById('pills');
+    pills.innerHTML = '';   // al volver atrás se recarga: sin esto salían repetidos
     (d.generos_base || []).forEach(g => {
       const p = document.createElement('span');
       p.className = 'genre-pill';
@@ -453,7 +470,7 @@ async function cargar() {
     const eb = document.createElement('div');
     eb.className = 'empty';
     const p  = document.createElement('p');
-    p.textContent = 'Error: ' + (e.message || '');
+    p.textContent = 'Ahora mismo no se pueden cargar las recomendaciones. Inténtalo en un rato.';
     eb.appendChild(p);
     cont.appendChild(eb);
   }
@@ -470,6 +487,7 @@ window.addEventListener('pageshow', (e) => {
     document.getElementById('container').innerHTML = '<div class="loading"><div class="spin"></div>Actualizando…</div>';
     cargarPrincipiante();
     cargar();
+    cargarTop();
   }
 });
 </script>

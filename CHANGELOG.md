@@ -1,5 +1,20 @@
 # Changelog
 
+## v2.18.26 — Recomendaciones que aciertan y ventana de Plus clara
+
+- **«Empieza por aquí»**: dos IDs de AniList estaban mal (`A Silent Voice` → KINMOZA!, `Haikyu!!` → Rail Wars!), así
+  que se recomendaba lo que ya tenías y al añadirlo volvía a salir. IDs comprobados y test que los fija.
+- **Añadir por ID** (`POST /api/animes/por-id`): Recomendaciones ya no añade por el título visible; 409 si ya lo tienes.
+  En la página, lo añadido no vuelve a salir al recargar la sección.
+- **«Según tus gustos»**: `genre_in` de AniList exige todos los géneros a la vez (salían rarezas). Ahora una búsqueda
+  por cada uno de tus 3 géneros (alias), mínimo de popularidad 4000, sin formatos raros, y orden por coincidencia.
+  Exclusión también por `clave_nombre` (y por todos los títulos en el respaldo).
+- **Ranking**: `_anilist_con_error` pasa por el control de ritmo de AniList (antes daba 429 si otra parte había gastado
+  el cupo); se guarda el último ranking bueno (`reco_top_cache`) y se usa con aviso si falla; botón «Reintentar».
+- **Aviso «menos datos de lo normal»**: con datos incompletos la caché dura 10 min (antes 12 h).
+- **Ventana de Plus**: planes, precio en el botón y garantías arriba; ventajas en lista compacta debajo; enlace a Ko-fi;
+  vista previa de compra para quien ejecuta el código (`#plus-compra`). La bienvenida ya no se pone encima de Plus.
+
 ## v2.18.25 — Bot de Telegram de mando a distancia, «lo que toca hoy», duplicados y Store
 
 - **Bot de Telegram**: `/pendientes` (con botón por anime), `/queveo`, `/semana`, `/buscar X` (con «➕ Añadir a mi

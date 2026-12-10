@@ -144,6 +144,28 @@
 .mplus-sub .pronto{color:#fbbf24}
 .mplus-sub p{margin:0 0 12px;font-size:12.5px;color:var(--muted,#a49dc0);line-height:1.5}
 .mplus-plan .m{display:block;font-size:11.5px;color:var(--muted,#a49dc0);margin-top:2px}
+.mplus-plan:focus-visible,.mplus-comprar:focus-visible,.mplus-kofi:focus-visible{outline:2px solid var(--accent,#7c3aed);outline-offset:2px}
+.mplus-compra{margin:0 0 22px}
+.mplus-comprar{transition:transform .2s cubic-bezier(.22,1,.36,1),filter .2s}
+.mplus-comprar:hover:not(:disabled){filter:brightness(1.08);transform:translateY(-1px)}
+.mplus-garantias{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:4px 16px;
+  font-size:12px;color:var(--muted,#a49dc0)}
+.mplus-garantias li::before{content:'✓';color:#34d399;font-weight:800;margin-right:5px}
+.mplus-tit{margin:0 0 6px;font-size:13px;font-weight:700;color:var(--muted,#a49dc0)}
+.mplus-ventajas.compacta{grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:4px 14px}
+.mplus-ventajas.compacta .mplus-v{grid-template-columns:26px 1fr;padding:8px 4px;gap:2px 8px}
+.mplus-ventajas.compacta .i{font-size:17px}
+.mplus-ventajas.compacta b{font-size:13px}
+.mplus-ventajas.compacta small{font-size:12px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.mplus-pie{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-top:6px;
+  padding-top:14px;border-top:1px solid var(--border,#2b2542)}
+.mplus-pie .mplus-btn{margin:0}
+.mplus-kofi{font-size:12.5px;font-weight:600;color:var(--accent-light,#a78bfa);text-decoration:none;border-radius:6px}
+.mplus-kofi:hover{text-decoration:underline}
+.mplus-vista{margin:0 0 14px;padding:10px 12px;border-radius:12px;font-size:12.5px;border:1px dashed var(--accent,#7c3aed);
+  background:rgba(124,58,237,.08)}
+.mplus-ver{margin:0 0 14px !important}
+@media (max-width:520px){.mplus-planes{grid-template-columns:1fr}.mplus-pie{justify-content:center}}
 .mplus-recuerda{position:fixed;right:18px;bottom:18px;z-index:8500;width:min(360px,calc(100vw - 32px));padding:16px 16px 12px;
   border-radius:16px;background:var(--card,#181426);color:var(--fg,#edecf4);border:1px solid var(--border,#2b2542);
   box-shadow:0 18px 50px rgba(0,0,0,.45);font:13.5px/1.5 Inter,system-ui,sans-serif;animation:mplusPop .3s cubic-bezier(.16,1,.3,1)}
@@ -483,11 +505,15 @@
   };
 
   // ── Ventana ───────────────────────────────────────────────────────────────
-  async function abrir(foco) {
+  async function abrir(foco, opciones) {
     if (document.getElementById('mplus')) return;
     css();
-    const d = (await estado(true)) || _datos;
+    let d = (await estado(true)) || _datos;
     if (!d) { aviso('No se pudo cargar Miraru Plus', 'err'); return; }
+    // v2.18.26: «vista previa» = la ventana tal como la ve quien no tiene Plus en la
+    // Store. Para quien desarrolla (con el código siempre hay Plus y nunca la vería).
+    const vista = !!(opciones && opciones.vista);
+    if (vista) d = Object.assign({}, d, {plus: false, fuente: '', plan: '', se_puede_comprar: true, prueba: null, termino: null});
     const fondo = el('div', 'mplus-fondo');
     fondo.id = 'mplus';
     const caja = el('div', 'mplus');
@@ -528,8 +554,18 @@
       cab.append(ins);
     }
     const cuerpo = el('div', 'mplus-cuerpo');
+    const comprando = !d.plus || enPrueba;
+    if (vista) cuerpo.append(el('div', 'mplus-vista', 'Vista previa: así ve esta ventana quien tiene Miraru de la Store y no tiene Plus. Aquí «Hazte Plus» no cobra nada.'));
+    if (d.fuente === 'desarrollo') {
+      const v = boton('Ver la ventana de compra (vista previa)', '', () => { cerrar(); abrir(null, {vista: true}); });
+      v.classList.add('mplus-ver');
+      cuerpo.append(v);
+    }
     if (d.plus && d.fuente === 'store') cuerpo.append(tuSuscripcion(d, cerrar));
-    const lista = el('ul', 'mplus-ventajas');
+
+    // Lo que trae Plus. Comprando: lista compacta debajo del precio (antes había que
+    // bajar por 6 ventajas para ver cuánto cuesta y el botón). Con Plus: sus ajustes.
+    const lista = el('ul', 'mplus-ventajas' + (comprando && !enPrueba ? ' compacta' : ''));
     (d.ventajas || []).forEach(v => {
       const li = el('li', 'mplus-v' + (v.id === foco ? ' foco' : ''));
       li.dataset.id = v.id;
@@ -551,41 +587,56 @@
       }
       lista.append(li);
     });
-    cuerpo.append(lista);
 
     if (lanzamiento) {
       const n = el('p', 'mplus-nota');
       n.textContent = tr('Cuando abra la venta costará') + ' ' + d.precios.mensual + ' · ' + d.precios.anual + '. ' +
                       tr('Lo de siempre seguirá gratis.');
       n.setAttribute('data-no-i18n', '');
-      cuerpo.append(n);
+      cuerpo.append(lista, n);
     }
-    if (!d.plus || enPrueba) {
+    if (comprando) {
       let plan = (d.termino && d.termino.plan) || 'anual';
+      const compra = el('section', 'mplus-compra');
+      compra.setAttribute('aria-label', tr('Elige tu plan'));
       const planes = el('div', 'mplus-planes');
+      planes.setAttribute('role', 'radiogroup');
       const tarjeta = (id, nombre, precio, extra) => {
         const b = el('button', 'mplus-plan'); b.type = 'button';
+        b.setAttribute('role', 'radio');
+        b.setAttribute('aria-checked', String(id === plan));
         b.setAttribute('aria-pressed', String(id === plan));
         b.append(el('span', 'n', nombre));
         const p = el('span', 'p'); p.textContent = precio; p.setAttribute('data-no-i18n', '');
         b.append(p);
-        if (id === 'anual') {
-          const m = el('span', 'm'); m.textContent = '≈ 1,67 €/' + tr('mes'); m.setAttribute('data-no-i18n', '');
-          b.append(m);
-        }
+        const m = el('span', 'm');
+        m.textContent = id === 'anual' ? '≈ 1,67 €/' + tr('mes') + ' · ' + tr('un solo pago al año') : tr('Cancelas cuando quieras');
+        m.setAttribute('data-no-i18n', '');
+        b.append(m);
         if (extra) b.append(el('span', 'e', extra));
-        b.onclick = () => { plan = id; planes.querySelectorAll('.mplus-plan').forEach(x => x.setAttribute('aria-pressed', String(x === b))); };
+        b.onclick = () => {
+          plan = id;
+          planes.querySelectorAll('.mplus-plan').forEach(x => {
+            x.setAttribute('aria-pressed', String(x === b)); x.setAttribute('aria-checked', String(x === b));
+          });
+          comprar.textContent = textoComprar();
+        };
         return b;
       };
       planes.append(tarjeta('mensual', 'Mensual', d.precios.mensual),
                     tarjeta('anual', 'Anual', d.precios.anual, 'Ahorras un 33 %'));
       if (!d.se_puede_comprar) {
-        cuerpo.append(el('div', 'mplus-aviso',
+        compra.append(el('div', 'mplus-aviso',
           'Plus se compra en la Microsoft Store. Este Miraru no está instalado desde la Store: instálalo desde allí (tu lista se queda) y podrás activarlo.'));
       }
-      const comprar = el('button', 'mplus-comprar', d.se_puede_comprar ? (enPrueba ? 'Seguir con Plus' : 'Hazte Plus') : 'Abrir Miraru en la Microsoft Store');
+      const textoComprar = () => tr(enPrueba ? 'Seguir con Plus' : d.se_puede_comprar ? 'Hazte Plus' : 'Abrir Miraru en la Microsoft Store') +
+        (d.se_puede_comprar ? ' · ' + (plan === 'anual' ? d.precios.anual : d.precios.mensual) : '');
+      const comprar = el('button', 'mplus-comprar');
+      comprar.setAttribute('data-no-i18n', '');
+      comprar.textContent = textoComprar();
       comprar.type = 'button';
       comprar.onclick = async () => {
+        if (vista) { aviso('Vista previa: aquí se abriría el pago de la Microsoft Store.'); return; }
         comprar.disabled = true;
         const r = await post('/api/plus/comprar', {plan});
         comprar.disabled = false;
@@ -601,15 +652,32 @@
           aviso('No se pudo abrir la compra. Prueba otra vez en un momento.', 'err');
         }
       };
-      cuerpo.append(planes, comprar,
-        el('p', 'mplus-nota', 'Pago seguro con la Microsoft Store. Se renueva solo y Miraru te avisa unos días antes; cancela cuando quieras desde tu cuenta de Microsoft.'));
+      const garantias = el('ul', 'mplus-garantias');
+      ['Pago seguro con tu cuenta de Microsoft', 'Te avisamos antes de cada renovación', 'Cancelas en dos clics desde tu cuenta']
+        .forEach(t => garantias.append(el('li', '', t)));
+      compra.append(planes, comprar, garantias);
+      cuerpo.append(compra);
+      if (!lanzamiento) {
+        const tit = el('h3', 'mplus-tit', enPrueba ? 'Lo que estás probando' : 'Lo que añade Plus');
+        cuerpo.append(tit, lista);
+      }
+      const pie = el('div', 'mplus-pie');
       if (d.se_puede_comprar) {
-        cuerpo.append(boton('Ya lo compré: comprobar', '', async () => {
+        pie.append(boton('Ya lo compré: comprobar', '', async () => {
+          if (vista) { aviso('Vista previa: aquí se comprobaría la compra.'); return; }
           const r = await post('/api/plus/refrescar');
           if (r.d) _guardar(r.d);
           if (r.d && r.d.plus) { cerrar(); abrir(); } else aviso('Aún no aparece la compra. Prueba en un minuto.', 'err');
         }));
       }
+      const kofi = el('a', 'mplus-kofi');
+      kofi.href = 'https://ko-fi.com/miraru'; kofi.target = '_blank'; kofi.rel = 'noopener';
+      kofi.textContent = tr('¿Prefieres un apoyo puntual? Invita a un café en Ko-fi') + ' ↗';
+      kofi.setAttribute('data-no-i18n', '');
+      pie.append(kofi);
+      cuerpo.append(pie);
+    } else if (!lanzamiento) {
+      cuerpo.append(lista);
     }
     caja.append(cab, cuerpo);
     fondo.append(caja);
@@ -696,6 +764,11 @@
   // Estado al día al cargar la página (barato: no pregunta a la Store cada vez).
   estado().then(d => setTimeout(() => recordar(d), 3000));
   function porHash() {
+    if (location.hash === '#plus-compra') {
+      history.replaceState(null, '', location.pathname + location.search);
+      setTimeout(() => abrir(null, {vista: true}), 400);
+      return;
+    }
     if (location.hash !== '#plus' && !location.hash.startsWith('#plus=')) return;
     const foco = location.hash.split('=')[1];
     history.replaceState(null, '', location.pathname + location.search);

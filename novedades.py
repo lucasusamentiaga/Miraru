@@ -13,6 +13,22 @@ from __future__ import annotations
 # pasos (opcional): frases cortas → «Cómo empezar», numeradas.
 NOVEDADES: list[dict] = [
     {
+        "version": "2.18.26",
+        "titulo": "Recomendaciones que aciertan",
+        "puntos": [
+            {"icono": "💡", "titulo": "Nada de recomendarte lo que ya tienes",
+             "texto": "«Empieza por aquí» y «Según tus gustos» ya no te sugieren animes de tu lista aunque los tengas con otro nombre, y «Añadir a mi lista» no los vuelve a sacar.",
+             "accion": {"texto": "Ver recomendaciones", "url": "/recomendaciones"}},
+            {"icono": "✨", "titulo": "Según tus gustos, de verdad",
+             "texto": "Ahora mezcla tus géneros favoritos y te enseña animes conocidos, no rarezas que casi nadie ha visto."},
+            {"icono": "🏆", "titulo": "El ranking siempre carga",
+             "texto": "Si en ese momento no se puede actualizar, ves el último ranking guardado y un botón para reintentar."},
+            {"icono": "💳", "titulo": "Ventana de Plus más clara",
+             "texto": "Los planes y el precio, arriba y a la vista; lo que incluye, debajo. Y si prefieres, un apoyo puntual en Ko-fi.",
+             "accion": {"texto": "Ver Miraru Plus", "url": "/app#plus"}},
+        ],
+    },
+    {
         "version": "2.18.25",
         "titulo": "Tu bot de Telegram, ahora de mando a distancia",
         "puntos": [

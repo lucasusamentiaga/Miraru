@@ -194,7 +194,13 @@ def recomendaciones(generos: list, existentes: set, timeout: int = 20) -> list[d
     for item in adulto.filtrar(payload.get("data") or []):
         attrs = item.get("attributes") or {}
         titulo = attrs.get("canonicalTitle") or ""
-        if not titulo or titulo.lower().strip() in existentes:
+        if not titulo:
+            continue
+        # v2.18.26: cualquier título (inglés, japonés en romaji), no solo el principal
+        from database import clave_nombre
+        variantes = {titulo, *((attrs.get("titles") or {}).values())}
+        if any((v or "").lower().strip() in existentes or clave_nombre(v or "") in existentes
+               for v in variantes if v):
             continue
         gens = [categorias[c] for c in _relacionados(item, "categories")
                 if c in categorias]
