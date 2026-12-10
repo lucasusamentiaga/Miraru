@@ -68,7 +68,7 @@ VENTAJAS = [
     {"id": "sync", "icono": "🔄", "titulo": "Tu lista sincronizada entre PCs",
      "texto": "Lo que ves en un PC aparece en los demás, usando la misma carpeta de tu nube que la copia de seguridad."},
     {"id": "movil", "icono": "📲", "titulo": "Avisos en el móvil",
-     "texto": "Cuando sale un episodio de lo que sigues, te llega un aviso al móvil aunque no estés en casa."},
+     "texto": "Cuando sale un episodio de lo que sigues, te llega al móvil con su portada y un botón para marcarlo como visto, aunque no estés en casa."},
     {"id": "stats", "icono": "📊", "titulo": "Estadísticas avanzadas",
      "texto": "A qué horas y qué días ves más anime, tu ritmo, cuánto te falta de lo que estás viendo y más."},
     {"id": "wrapped", "icono": "✨", "titulo": "«Mi año en anime» premium",

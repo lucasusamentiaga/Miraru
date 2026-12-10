@@ -116,6 +116,26 @@
 .mmv-fila{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .mmv-fila .mplus-btn{margin:0}
 .mmv-okp{margin:0;font-size:14px;font-weight:700;color:#34d399}
+.mmv-canal{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 12px}
+.mmv-canal-b{display:grid;gap:2px;text-align:left;padding:10px 12px;border-radius:12px;cursor:pointer;font:inherit;color:inherit;
+  background:var(--card,#181426);border:1.5px solid var(--border,#2b2542);transition:border-color .15s,background-color .15s}
+.mmv-canal-b:hover{border-color:color-mix(in srgb,var(--accent,#7c3aed) 55%,var(--border,#2b2542))}
+.mmv-canal-b.on{border-color:var(--accent,#7c3aed);background:rgba(124,58,237,.12)}
+.mmv-canal-b b{display:flex;align-items:center;gap:6px;font-size:13.5px}
+.mmv-canal-b small{font-size:11.5px;color:var(--muted,#a49dc0);line-height:1.35}
+.mmv-punto{width:7px;height:7px;border-radius:50%;background:#34d399;flex:none}
+.mmv-token{display:flex;gap:8px;width:100%;max-width:460px}
+.mmv-token input{flex:1;min-width:0;padding:9px 11px;border-radius:10px;border:1px solid var(--border,#2b2542);background:var(--card,#181426);
+  color:var(--fg,#fff);font:13px ui-monospace,SFMono-Regular,Consolas,monospace}
+.mmv-token input:focus-visible{outline:2px solid var(--accent,#7c3aed);outline-offset:1px}
+.mmv-token .mplus-btn{margin:0}
+.mmv-lista a{color:var(--accent-light,#a78bfa);font-weight:600}
+.mmv-espera{margin:0;font-size:12.5px;color:var(--muted,#a49dc0)}
+.mmv-espera::before{content:'';display:inline-block;width:8px;height:8px;margin-right:7px;border-radius:50%;background:var(--accent,#7c3aed);
+  vertical-align:1px;animation:mmvLatido 1.4s ease-in-out infinite}
+@keyframes mmvLatido{50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){.mmv-espera::before{animation:none}}
+.mmv-enlace{border:0;background:none;padding:0;color:var(--accent-light,#a78bfa);font:inherit;font-weight:600;cursor:pointer;text-decoration:underline}
 .mplus-sub{margin:0 0 16px;padding:14px 16px;border-radius:14px;background:var(--card2,#110e1c);border:1px solid var(--border,#2b2542)}
 .mplus-sub h3{margin:0 0 10px;font-size:13px;font-weight:700;color:var(--muted,#a49dc0)}
 .mplus-sub dl{margin:0 0 12px;display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:13.5px}
@@ -200,19 +220,127 @@
     const ok = () => { const t = btn.textContent; btn.textContent = '✓ ' + tr('Copiado'); setTimeout(() => { btn.textContent = t; }, 1600); };
     if (navigator.clipboard) navigator.clipboard.writeText(txt).then(ok, () => {}); else ok();
   }
+  // v2.18.24: el móvil por Telegram (portada grande y botón «Marcar visto») o por ntfy.
   async function ajusteMovil(caja) {
+    caja.innerHTML = '';
+    const [tg, nt] = await Promise.all([
+      fetch('/api/plus/telegram').then(r => r.json()).catch(() => null),
+      fetch('/api/plus/movil').then(r => r.json()).catch(() => null)]);
+    // Telegram de primeras (se ve mejor); ntfy solo si lo eliges tú.
+    const canal = _ls('mplus_movil_canal') === 'ntfy' ? 'ntfy' : 'telegram';
+    const sel = el('div', 'mmv-canal');
+    sel.setAttribute('role', 'tablist'); sel.setAttribute('aria-label', tr('Dónde te llegan los avisos'));
+    [['telegram', 'Telegram', 'Portada grande y botón para marcarlo', tg && tg.conectado],
+     ['ntfy', 'ntfy', 'Llega aunque el PC esté apagado', nt && nt.activo]].forEach(([id, nom, sub, on]) => {
+      const b = el('button', 'mmv-canal-b' + (canal === id ? ' on' : ''));
+      b.type = 'button'; b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(canal === id));
+      const n = el('b'); n.textContent = nom; n.setAttribute('data-no-i18n', '');
+      if (on) { const p = el('span', 'mmv-punto'); p.setAttribute('aria-label', tr('conectado')); n.append(p); }
+      b.append(n, el('small', '', sub));
+      b.onclick = () => { _ls('mplus_movil_canal', id); ajusteMovil(caja); };
+      sel.append(b);
+    });
+    caja.append(sel);
+    const sub = el('div');
+    caja.append(sub);
+    if (canal === 'telegram') ajusteTelegram(sub, nt); else ajusteNtfy(sub);
+  }
+
+  const BOTFATHER = 'https://t.me/BotFather';
+  async function ajusteTelegram(caja, nt) {
+    clearTimeout(window._mplusTgT);
+    caja.innerHTML = '';
+    const d = await fetch('/api/plus/telegram').then(r => r.json()).catch(() => null);
+    if (!d) return;
+    const w = el('div', 'mmv');
+    const paso = d.conectado ? 3 : d.tiene_token ? 2 : 1;
+    if (paso < 3) {
+      const pasos = el('ol', 'mmv-pasos');
+      ['Crea tu bot', 'Conéctalo', 'Listo'].forEach((t, k) => pasos.append(el('li', k + 1 === paso ? 'on' : k + 1 < paso ? 'ok' : '', t)));
+      w.append(pasos);
+    }
+    if (d.error) w.append(el('p', 'mmv-mal', d.error));
+    if (paso === 1) {
+      w.append(el('p', 'mmv-t', 'Los avisos te llegan de tu propio bot de Telegram: con la portada del anime y un botón para marcar el episodio como visto. Se crea en un minuto:'));
+      const fila = el('div', 'mplus-qr');
+      const qr = el('div', 'qr'); qr.setAttribute('role', 'img'); qr.setAttribute('aria-label', tr('Código QR para abrir @BotFather'));
+      _qr(qr, BOTFATHER);
+      const ol = el('ol', 'mmv-lista');
+      const li1 = el('li', '', 'Abre @BotFather en Telegram (escanea el código o ');
+      const a = el('a', '', 'ábrelo aquí'); a.href = BOTFATHER; a.target = '_blank'; a.rel = 'noopener';
+      li1.append(a, document.createTextNode(').'));
+      ol.append(li1,
+        el('li', '', 'Escríbele /newbot. De nombre pon Miraru; de usuario, uno que acabe en «bot» (por ejemplo, miraru_avisos_bot).'),
+        el('li', '', 'Te contesta con un token, algo como 123456789:AAH… Cópialo y pégalo aquí:'));
+      fila.append(qr, ol);
+      const form = el('form', 'mmv-token');
+      const inp = el('input'); inp.type = 'text'; inp.autocomplete = 'off'; inp.spellcheck = false;
+      inp.placeholder = '123456789:AAH…'; inp.setAttribute('aria-label', tr('Token de tu bot'));
+      const env = el('button', 'mplus-btn p', 'Conectar'); env.type = 'submit';
+      const err = el('p', 'mmv-mal'); err.hidden = true;
+      form.append(inp, env);
+      form.onsubmit = async (ev) => {
+        ev.preventDefault();
+        env.disabled = true; err.hidden = true;
+        const r = await post('/api/plus/telegram/token', {token: inp.value});
+        env.disabled = false;
+        if (!r.ok) { err.textContent = tr((r.d && r.d.detail) || 'No se pudo conectar'); err.hidden = false; inp.focus(); return; }
+        ajusteTelegram(caja, nt);
+      };
+      w.append(fila, form, err,
+               el('p', 'mmv-nota', 'El token es la llave de tu bot: no lo compartas. Miraru solo lo guarda en este PC.'));
+    } else if (paso === 2) {
+      w.append(el('p', 'mmv-t', 'Ahora abre el chat con tu bot y pulsa «Iniciar». Miraru lo detecta solo.'));
+      const fila = el('div', 'mplus-qr');
+      const qr = el('div', 'qr'); qr.setAttribute('role', 'img'); qr.setAttribute('aria-label', tr('Código QR para abrir tu bot'));
+      _qr(qr, d.enlace);
+      const der = el('div', 'mmv');
+      const ab = boton('Abrir @' + d.bot + ' en Telegram', 'p', () => window.open(d.enlace, '_blank', 'noopener'));
+      ab.setAttribute('data-no-i18n', ''); ab.textContent = tr('Abrir en Telegram') + ' · @' + d.bot;
+      der.append(el('p', 'mmv-nota', 'En el móvil: escanea el código con la cámara.'), ab,
+                 el('p', 'mmv-espera', 'Esperando a que pulses «Iniciar»…'));
+      fila.append(qr, der);
+      w.append(fila, boton('Usar otro bot', '', async () => { await post('/api/plus/telegram/desconectar'); ajusteTelegram(caja, nt); }));
+      const vigilar = async (n) => {
+        if (!caja.isConnected) return;
+        const e = await fetch('/api/plus/telegram').then(r => r.json()).catch(() => null);
+        if (e && e.conectado) { aviso('✈️ Telegram conectado'); _ls('mplus_movil_canal', 'telegram'); ajusteTelegram(caja, nt); return; }
+        if (n < 120) window._mplusTgT = setTimeout(() => vigilar(n + 1), 2000);
+      };
+      window._mplusTgT = setTimeout(() => vigilar(0), 2000);
+    } else {
+      const ok = el('p', 'mmv-okp'); ok.textContent = '✓ ' + tr('Conectado a') + ' @' + d.bot; ok.setAttribute('data-no-i18n', '');
+      w.append(ok, el('p', 'mmv-t', 'Cada episodio nuevo te llega a Telegram con su portada, cuánto llevas y dos botones: «Marcar visto» y «Ver ahora».'));
+      if (nt && nt.activo) {
+        const doble = el('p', 'mmv-nota', 'Los avisos de ntfy siguen encendidos: te llegarán los dos. ');
+        const ap = el('button', 'mmv-enlace', 'Apagar ntfy'); ap.type = 'button';
+        ap.onclick = async () => { await post('/api/plus/movil/desactivar'); aviso('ntfy apagado'); ajusteTelegram(caja, {activo: false}); };
+        doble.append(ap);
+        w.append(doble);
+      }
+      const fila = el('div', 'mmv-fila');
+      fila.append(boton('✈️ Enviar un aviso de prueba', 'p', async () => {
+        const r = await post('/api/plus/telegram/probar');
+        aviso(r.ok ? 'Mira Telegram' : ((r.d && r.d.detail) || 'No se pudo enviar el aviso'), r.ok ? 'ok' : 'err');
+      }), boton('Desconectar', '', async () => { await post('/api/plus/telegram/desconectar'); ajusteTelegram(caja, nt); }));
+      w.append(fila, el('p', 'mmv-nota', 'Telegram solo avisa con Miraru abierto (en segundo plano vale). Si el PC estaba apagado, te llega al encenderlo.'));
+    }
+    caja.append(w);
+  }
+
+  async function ajusteNtfy(caja) {
     caja.innerHTML = '';
     const d = await fetch('/api/plus/movil').then(r => r.json()).catch(() => null);
     if (!d) return;
     if (!d.activo) {
       caja.append(boton('📲 Activar avisos en el móvil', 'p', async () => {
-        await post('/api/plus/movil/activar'); _ls('mplus_movil_paso', '1'); _ls('mplus_movil_ok', null); ajusteMovil(caja);
+        await post('/api/plus/movil/activar'); _ls('mplus_movil_paso', '1'); _ls('mplus_movil_ok', null); ajusteNtfy(caja);
       }));
       return;
     }
     const so = _ls('mplus_movil_so') || 'ios';
     let paso = Number(_ls('mplus_movil_paso') || (_ls('mplus_movil_ok') === '1' ? 4 : 1));
-    const ir = n => { _ls('mplus_movil_paso', String(n)); ajusteMovil(caja); };
+    const ir = n => { _ls('mplus_movil_paso', String(n)); ajusteNtfy(caja); };
     const w = el('div', 'mmv');
     // Cabecera de pasos (1 Instala · 2 Suscríbete · 3 Prueba)
     if (paso < 4) {
@@ -228,7 +356,7 @@
       [['ios', '📱 iPhone'], ['android', '🤖 Android']].forEach(([id, txt]) => {
         const b = el('button', 'mmv-sob' + (so === id ? ' on' : ''), txt); b.type = 'button';
         b.setAttribute('aria-pressed', String(so === id)); b.setAttribute('data-no-i18n', '');
-        b.onclick = () => { _ls('mplus_movil_so', id); ajusteMovil(caja); };
+        b.onclick = () => { _ls('mplus_movil_so', id); ajusteNtfy(caja); };
         g.append(b);
       });
       return g;
@@ -295,7 +423,7 @@
     }
     const fila2 = el('div', 'mmv-fila');
     fila2.append(boton('Código nuevo', '', async () => { await post('/api/plus/movil/nuevo'); _ls('mplus_movil_ok', null); ir(2); }),
-             boton('Apagar', '', async () => { await post('/api/plus/movil/desactivar'); _ls('mplus_movil_ok', null); ajusteMovil(caja); }));
+             boton('Apagar', '', async () => { await post('/api/plus/movil/desactivar'); _ls('mplus_movil_ok', null); ajusteNtfy(caja); }));
     w.append(fila2);
     caja.append(w);
   }

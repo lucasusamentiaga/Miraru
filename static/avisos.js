@@ -149,7 +149,7 @@
     // v2.18.20: la campana tachada solo si de verdad no te llega nada: los avisos de
     // Windows (icono del reloj), el móvil o los del navegador cuentan como «activados».
     const activos = esc === 'on' || (_datos && _datos.nativos) ||
-      !!(_sis && ((_sis.bandeja && _sis.avisos_windows && !_sis.notif_windows_apagadas) || (_sis.movil && _sis.movil.activo)));
+      !!(_sis && ((_sis.bandeja && _sis.avisos_windows && !_sis.notif_windows_apagadas) || (_sis.movil && _sis.movil.activo) || (_sis.telegram && _sis.telegram.activo)));
     const ico = activos ? '🔔' : '🔕';
     btn.innerHTML = '';
     btn.append(document.createTextNode(ico + ' '), el('span', '', 'Avisos'));
@@ -250,14 +250,21 @@
     }
     // v2.18.18: el móvil, en la misma caja (programados = ya esperan su hora en el servidor de avisos)
     const m = _sis.movil || {};
+    const tg = _sis.telegram || {};
     const f3 = el('div', 'fila'), t3 = el('div', 't');
+    if (tg.activo) {   // v2.18.24: Telegram (portada y botón «Marcar visto»)
+      t3.append(el('b', '', 'Avisos en Telegram: conectados'),
+                el('small', '', m.activo ? 'Con portada y botón para marcarlo. ntfy también sigue encendido.'
+                                         : 'Con portada y botón para marcarlo como visto, estés donde estés.'));
+    } else {
     t3.append(el('b', '', m.activo ? 'Avisos en el móvil: activados' : 'Avisos en el móvil: sin conectar'),
               el('small', '', m.activo
                 ? (m.programados ? m.programados + ' ' + tr('episodios ya programados: te llegan aunque el PC esté apagado.')
                                  : tr('Te llegan aunque el PC esté apagado, en cuanto sale el episodio.'))
                   + (m.en_cola ? ' ' + m.en_cola + ' ' + tr('pendientes de reenviar.') : '')
                 : 'Escanea un código con el móvil y te llega cada episodio, estés donde estés.'));
-    const ir3 = el('button', 'ir', m.activo ? 'Ajustes ›' : 'Conectar ›'); ir3.type = 'button';
+    }
+    const ir3 = el('button', 'ir', (m.activo || tg.activo) ? 'Ajustes ›' : 'Conectar ›'); ir3.type = 'button';
     ir3.onclick = () => { cerrar(); if (window.MiraruPlus) window.MiraruPlus.abrir('movil'); };
     f3.append(t3, ir3);
     caja.append(f1, f2, f3, filaSilencio(cuerpo, p));

@@ -117,6 +117,37 @@ def _guardar_ids(d: dict):
     db.set_config(CLAVE_IDS, json.dumps(d, ensure_ascii=False))
 
 
+# v2.18.24: también la dirección (slug) de cada anime en AnimeAV1, para que
+# «Ver ahora» de los avisos lleve al episodio y no a una búsqueda.
+CLAVE_SLUGS = "animeav1_slugs"
+
+
+def _slugs() -> dict:
+    try:
+        d = json.loads(db.get_config(CLAVE_SLUGS) or "{}")
+        return d if isinstance(d, dict) else {}
+    except ValueError:
+        return {}
+
+
+def apuntar_slug(nombre: str, slug: str) -> None:
+    if not nombre or not slug or not re.fullmatch(r"[\w-]{1,200}", slug):
+        return
+    d = _slugs()
+    if d.get(nombre) != slug:
+        d[nombre] = slug
+        db.set_config(CLAVE_SLUGS, json.dumps(d, ensure_ascii=False))
+
+
+def url_ver(nombre: str, ep: int) -> str:
+    """El episodio en AnimeAV1 si se sabe su dirección; si no, la búsqueda."""
+    slug = _slugs().get(nombre) or ""
+    if slug and ep and ep > 0:
+        return f"https://animeav1.com/media/{slug}/{int(ep)}"
+    import urllib.parse
+    return "https://animeav1.com/catalogo?search=" + urllib.parse.quote(nombre)
+
+
 def _entradas(datos: dict) -> list[dict]:
     out = []
     for e in datos.get("libraryEntries") or []:
@@ -272,6 +303,7 @@ def pull(progreso: Progreso = NULO, s=None, anilist=None, sleep=_time.sleep,
                     nuevo_data = av1.a_anime_data(m)
             if local is not None:
                 ids[local["nombre"]] = e["id"]
+                apuntar_slug(local["nombre"], e.get("slug") or "")
                 cambios: dict = {}
                 estado, eps = estado_inteligente(e, local.get("capitulos"), local.get("estado_anime") or "")
                 if eps > int(local.get("episodios_vistos") or 0):
@@ -292,6 +324,7 @@ def pull(progreso: Progreso = NULO, s=None, anilist=None, sleep=_time.sleep,
                 if ok:
                     added += 1
                     ids[datos["nombre"]] = e["id"]
+                    apuntar_slug(datos["nombre"], e.get("slug") or "")
                     por_clave[db.clave_nombre(datos["nombre"])] = datos
                     if datos.get("anilist_id"):      # dos entradas del mismo anime: una sola vez
                         por_aid[datos["anilist_id"]] = datos
@@ -460,6 +493,7 @@ def resolver_evento(media_id: int, slug: str = "", titulo: str = "",
     ids = _ids()
     for nombre, mid in ids.items():
         if mid == media_id and nombre in por_nombre:
+            apuntar_slug(nombre, slug)
             return {"local": por_nombre[nombre], "nuevo": None, "media": None}
     por_clave = {db.clave_nombre(a["nombre"]): a for a in locales}
     t = titulo_de_pestana(titulo)
@@ -467,6 +501,7 @@ def resolver_evento(media_id: int, slug: str = "", titulo: str = "",
         local = por_clave[db.clave_nombre(t)]
         ids[local["nombre"]] = media_id
         _guardar_ids(ids)
+        apuntar_slug(local["nombre"], slug)
         return {"local": local, "nuevo": None, "media": None}
     m = None
     if slug:

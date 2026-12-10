@@ -13,6 +13,17 @@ from __future__ import annotations
 # pasos (opcional): frases cortas → «Cómo empezar», numeradas.
 NOVEDADES: list[dict] = [
     {
+        "version": "2.18.24",
+        "titulo": "Avisos del móvil, mucho más bonitos",
+        "puntos": [
+            {"icono": "✈️", "titulo": "Avisos en Telegram, con portada y botones",
+             "texto": "Cada episodio te llega a Telegram con la portada en grande, cuánto llevas y botones para marcarlo como visto o ir a verlo.",
+             "accion": {"texto": "Conectar Telegram", "url": "/app#plus-movil"}},
+            {"icono": "▶️", "titulo": "«Ver ahora» va al episodio",
+             "texto": "Desde el aviso, el botón te lleva directo al episodio en AnimeAV1 en vez de a una búsqueda."},
+        ],
+    },
+    {
         "version": "2.18.23",
         "titulo": "Avisos con botones y sin sorpresas",
         "puntos": [

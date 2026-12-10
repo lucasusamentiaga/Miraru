@@ -137,6 +137,14 @@ async def _lifespan(app: FastAPI):
     except Exception:  # noqa: BLE001 — nunca debe impedir arrancar
         pass
     if not _sin_hilos_de_fondo():
+        # v2.18.24: avisos en Telegram (los botones «Marcar visto» llegan por aquí)
+        try:
+            import avisos_telegram
+            _bucle_ppal = asyncio.get_running_loop()
+            avisos_telegram.iniciar(lambda n, e: asyncio.run_coroutine_threadsafe(
+                _marcar_desde_aviso(n, e), _bucle_ppal).result(60))
+        except Exception as e:  # noqa: BLE001
+            _sync_log.warning("telegram: %s", e)
         copia_nube.iniciar_hilo()
         import plus as _plus
         import sincro_pcs
@@ -994,7 +1002,8 @@ def _comprobar_nuevos_episodios() -> list[tuple[str, int]]:
     hay_push = push_web.num_suscripciones() > 0
     # v2.18.12: avisos de Windows desde el icono de la bandeja (sin pestaña abierta)
     windows = _avisos_windows()
-    if not activos or not (hay_push or movil or windows):
+    tg = _telegram_activo()                  # v2.18.24: avisos en Telegram (Plus)
+    if not activos or not (hay_push or movil or windows or tg):
         return []
     now_ts = _time.time()
     callado = _en_silencio(now_ts)
@@ -1003,6 +1012,8 @@ def _comprobar_nuevos_episodios() -> list[tuple[str, int]]:
     info = _fetch_ultimos_episodios(activos)
     visto = _notif_cargar_visto()
     programados = _movil_programados() if movil else {}
+    if tg:   # v2.18.24: Telegram no programa mensajes: Miraru los manda a su hora
+        _programar_telegram(activos, info, now_ts)
     if callado:
         # v2.18.21: de noche no se avisa; lo nuevo queda sin marcar como avisado y
         # sale en la primera pasada al acabar el silencio. Lo próximo sí se programa.
@@ -1029,6 +1040,8 @@ def _comprobar_nuevos_episodios() -> list[tuple[str, int]]:
                      else f"{pendientes} episodios sin ver (hasta el {ultimo_emitido})")
             if windows:
                 para_windows.append((titulo, texto, a["nombre"], vistos + 1, a.get("imagen") or ""))
+            if tg:
+                _telegram_episodio(a, vistos + 1, ultimo_emitido)
             if hay_push and not windows:   # si avisa Windows, el Web Push repetiría el aviso
                 try:
                     push_web.enviar(titulo, texto, url="/app",
@@ -1049,6 +1062,11 @@ def _comprobar_nuevos_episodios() -> list[tuple[str, int]]:
             _semana_movil(activos, info, now_ts)
         except Exception as e:  # noqa: BLE001
             _sync_log.warning("semana móvil: %s", e)
+    if tg:
+        try:
+            _semana_telegram(activos, info, now_ts)
+        except Exception as e:  # noqa: BLE001
+            _sync_log.warning("semana telegram: %s", e)
     if para_windows:
         _avisar_windows(para_windows)
     if avisados:
@@ -1111,6 +1129,109 @@ def _semana_movil(activos: list, info: dict, now_ts: float) -> Optional[str]:
             db.set_config("movil_semana", ",".join([x for x in hechas if x][-3:] + [semana]))
             return semana
     return None
+
+
+# ── v2.18.24: Telegram ──────────────────────────────────────────────────────
+_CFG_TG_ENVIADOS = "telegram_enviados"      # {nombre: último episodio mandado}
+_tg_lock = threading.Lock()
+_tg_timers: dict = {}                       # {nombre: ep} con un temporizador en marcha
+
+
+def _telegram_estado() -> dict:
+    try:
+        import avisos_telegram
+        e = avisos_telegram.estado()
+        return {"activo": bool(e["activo"] and _telegram_activo()), "bot": e["bot"]}
+    except Exception:  # noqa: BLE001
+        return {"activo": False, "bot": ""}
+
+
+def _telegram_activo() -> bool:
+    try:
+        import avisos_telegram
+        import plus
+        return avisos_telegram.activo() and plus.activo()
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def _tg_enviados() -> dict:
+    try:
+        d = json.loads(db.get_config(_CFG_TG_ENVIADOS) or "{}")
+        return d if isinstance(d, dict) else {}
+    except ValueError:
+        return {}
+
+
+def _telegram_episodio(anime: dict, ep: int, ultimo: int = 0, silencioso: bool = False) -> bool:
+    """Manda a Telegram el episodio `ep` (el siguiente por ver) si no se mandó ya."""
+    import animeav1_sync
+    import avisos_telegram
+    nombre = anime["nombre"]
+    with _tg_lock:
+        env = _tg_enviados()
+        if int(env.get(nombre) or 0) >= max(ep, ultimo or ep):
+            return False
+        ok = avisos_telegram.enviar_episodio(anime, ep, url_ver=animeav1_sync.url_ver(nombre, ep),
+                                             ultimo=ultimo or ep, silencioso=silencioso)
+        if ok:
+            env[nombre] = max(ep, ultimo or ep)
+            db.set_config(_CFG_TG_ENVIADOS, json.dumps(env, ensure_ascii=False))
+        return ok
+
+
+def _programar_telegram(activos: list, info: dict, now_ts: float) -> None:
+    """Lo que sale en la próxima media hora se manda justo a su hora (el daemon
+    pasa cada 30 min; sin esto, el aviso podía llegar hasta media hora tarde).
+    De noche llega en silencio: está ahí al despertar y no suena."""
+    for a in activos:
+        meta = info.get(a["nombre"]) or {}
+        try:
+            ep, at = int(meta.get("next_ep") or 0), float(meta.get("next_at") or 0)
+        except (TypeError, ValueError):
+            continue
+        cuando = at + _MARGEN_MOVIL
+        if not ep or not at or cuando <= now_ts or cuando - now_ts > _NOTIF_CADA + 300:
+            continue
+        if int(a.get("episodios_vistos") or 0) >= ep or int(_tg_enviados().get(a["nombre"]) or 0) >= ep:
+            continue
+        if _tg_timers.get(a["nombre"]) == ep:
+            continue
+        _tg_timers[a["nombre"]] = ep
+
+        def _disparar(nombre=a["nombre"], ep=ep, cuando=cuando):
+            _tg_timers.pop(nombre, None)
+            try:
+                actual = db.obtener_anime(nombre)
+                if actual and int(actual.get("episodios_vistos") or 0) < ep:
+                    vistos = int(actual.get("episodios_vistos") or 0)
+                    _telegram_episodio(actual, vistos + 1, ep, silencioso=_en_silencio(cuando))
+            except Exception as e:  # noqa: BLE001
+                _sync_log.warning("telegram a su hora: %s", e)
+        t = threading.Timer(max(1.0, cuando - now_ts), _disparar)
+        t.daemon = True
+        t.start()
+
+
+def _semana_telegram(activos: list, info: dict, now_ts: float) -> bool:
+    """El lunes (de 9:00 a 21:00), lo que sale esa semana, una vez."""
+    import avisos_telegram
+    if db.get_config("resumen_semanal") == "0":
+        return False
+    hoy = datetime.datetime.fromtimestamp(now_ts)
+    if hoy.weekday() != 0 or not (9 <= hoy.hour < 21):
+        return False
+    semana = f"{hoy.isocalendar()[0]}-{hoy.isocalendar()[1]:02d}"
+    if db.get_config("telegram_semana") == semana:
+        return False
+    lunes = hoy.replace(hour=0, minute=0, second=0, microsecond=0).timestamp()
+    salen = _semana_en_emision(activos, info, lunes, lunes + 7 * 86400)
+    if not salen:
+        return False
+    if avisos_telegram.enviar_texto(avisos_telegram.texto_semana(salen), "📅 Tu semana"):
+        db.set_config("telegram_semana", semana)
+        return True
+    return False
 
 
 def _clic_movil(nombre: str) -> str:
@@ -4265,6 +4386,7 @@ def _estado_segundo_plano() -> dict:
             "avisos_modernos": _toast_disponible(),
             "silencio": _silencio(),
             # v2.18.18: el móvil, de un vistazo (programados = ya esperan en ntfy con su hora)
+            "telegram": _telegram_estado(),
             "movil": {"activo": bool(m["activo"] and plus.activo()), "plus": plus.activo(),
                       "programados": len(_movil_programados()), "en_cola": avisos_movil.pendientes_en_cola()}}
 
@@ -4338,23 +4460,35 @@ async def toast_accion(req: ToastAccion, request: Request):
         ep = int(req.ep)
     except (TypeError, ValueError):
         raise HTTPException(400, "Episodio no válido") from None
-    anime = db.obtener_anime(req.nombre)
-    if not anime:
+    if not db.obtener_anime(req.nombre):
         raise HTTPException(404, "No encontrado")
-    vistos = int(anime.get("episodios_vistos") or 0)
+    r = await _marcar_desde_aviso(req.nombre, ep)
     q = urllib.parse.quote(req.nombre, safe="")
-    if vistos >= ep:                  # ya estaba (lo marcaste en otro sitio o pulsaste dos veces)
-        return {"ok": True, "ya": True, "episodios_vistos": vistos}
-    if vistos != ep - 1:              # vas por otro episodio: mejor que lo veas tú
-        _hilo_aviso(f"✓ {req.nombre}"[:63], f"Vas por el episodio {vistos}: ábrelo para marcar el que toque.",
+    if r.get("ok") and not r.get("ya"):
+        _hilo_aviso(f"✓ {req.nombre}"[:63], f"Episodio {ep} marcado como visto.", "/app#anime=" + q)
+    elif not r.get("ok") and "episodios_vistos" in r:
+        _hilo_aviso(f"✓ {req.nombre}"[:63], f"Vas por el episodio {r['episodios_vistos']}: ábrelo para marcar el que toque.",
                     "/app#anime=" + q)
+    elif not r.get("ok"):
+        _hilo_aviso(req.nombre[:63], str(r.get("detalle") or "")[:200], "/app#anime=" + q)
+    return r
+
+
+async def _marcar_desde_aviso(nombre: str, ep: int) -> dict:
+    """«Marcar ep N como visto» desde un aviso (Windows o Telegram). Solo suma si
+    vas justo por el episodio anterior: pulsar dos veces o un aviso viejo no suman."""
+    anime = db.obtener_anime(nombre)
+    if not anime:
+        return {"ok": False, "detalle": "No está en tu lista"}
+    vistos = int(anime.get("episodios_vistos") or 0)
+    if vistos >= ep:
+        return {"ok": True, "ya": True, "episodios_vistos": vistos}
+    if vistos != ep - 1:
         return {"ok": False, "episodios_vistos": vistos}
     try:
-        await plus_episodio(req.nombre)
+        await plus_episodio(nombre)
     except HTTPException as e:
-        _hilo_aviso(req.nombre[:63], str(e.detail)[:200], "/app#anime=" + q)
         return {"ok": False, "detalle": e.detail}
-    _hilo_aviso(f"✓ {req.nombre}"[:63], f"Episodio {ep} marcado como visto.", "/app#anime=" + q)
     return {"ok": True, "episodios_vistos": ep}
 
 

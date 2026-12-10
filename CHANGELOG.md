@@ -1,5 +1,20 @@
 # Changelog
 
+## v2.18.24 — Avisos del móvil en Telegram (portada, progreso y botones)
+
+- **Telegram** (`avisos_telegram.py`, Plus): bot propio del usuario (token de @BotFather; se conecta con
+  `t.me/<bot>?start=<código de un solo uso>`). Cada episodio: `sendPhoto` con la portada, nombre en negrita,
+  «Episodio N ya disponible», «Te quedan N», barra ▰▱ y «Llevas V de T»; botones «✅ Marcar ep N visto»
+  (callback `v|<id>|<ep>`) y «▶️ Ver ahora». Escucha con `getUpdates` (long polling, sin abrir puertos); solo
+  acepta el chat conectado. Al marcar, el botón pasa a «✅ Visto». Resumen del lunes por días.
+- Lo que sale en la próxima media hora se manda **a su hora** (temporizador); de noche, en silencio
+  (`disable_notification`). `telegram_enviados` evita repetir. Telegram no programa mensajes: con el PC apagado
+  llega al encenderlo (ntfy sigue disponible para eso).
+- **«Ver ahora» al episodio**: `animeav1_sync.url_ver()` con la dirección de AnimeAV1 (`animeav1_slugs`, se apunta
+  al sincronizar y al ver con la extensión); si no se sabe, la búsqueda de antes.
+- `_marcar_desde_aviso()` compartido por los avisos de Windows y Telegram (solo suma si vas justo por el anterior).
+- Ventana de Plus: elegir Telegram (de primeras) o ntfy; asistente de 3 pasos con QR. Panel de Avisos lo enseña.
+
 ## v2.18.23 — Avisos modernos de Windows con «Marcar ep N como visto»
 
 - **Avisos modernos** (`toast_windows.py`, solo versión de siempre; la Store sigue con globos): notificación de

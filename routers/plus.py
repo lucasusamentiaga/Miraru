@@ -111,6 +111,56 @@ async def movil_probar():
     return {"ok": True}
 
 
+# ── Avisos en Telegram (v2.18.24) ───────────────────────────────────────────
+class _Token(BaseModel):
+    token: str
+
+
+@router.get("/api/plus/telegram")
+async def telegram_estado():
+    import avisos_telegram
+    return {**avisos_telegram.estado(), "plus": plus.activo()}
+
+
+@router.post("/api/plus/telegram/token")
+async def telegram_token(req: _Token):
+    _exigir_plus()
+    import avisos_telegram
+    try:
+        return await _hilo(avisos_telegram.configurar, req.token)
+    except ValueError as e:
+        raise HTTPException(400, str(e)) from None
+    except ConnectionError as e:
+        raise HTTPException(502, str(e)) from None
+
+
+@router.post("/api/plus/telegram/desconectar")
+async def telegram_desconectar():
+    import avisos_telegram
+    return avisos_telegram.desconectar()
+
+
+@router.post("/api/plus/telegram/probar")
+async def telegram_probar():
+    """Un aviso de verdad con un anime de tu lista (el que estás viendo), con sus botones."""
+    _exigir_plus()
+    import animeav1_sync
+    import avisos_telegram
+    import database as db
+    if not avisos_telegram.estado()["conectado"]:
+        raise HTTPException(409, "Primero conecta tu bot")
+    animes = [a for a in db.listar_animes() if a.get("estado_usuario") == "viendo"] or db.listar_animes()
+    if animes:
+        a = max(animes, key=lambda x: (bool(x.get("imagen")), int(x.get("notif_activa") or 0), int(x.get("id") or 0)))
+        ep = int(a.get("episodios_vistos") or 0) + 1
+        ok = await _hilo(lambda: avisos_telegram.enviar_episodio(a, ep, url_ver=animeav1_sync.url_ver(a["nombre"], ep)))
+    else:
+        ok = await _hilo(avisos_telegram.enviar_texto, "✨ <b>Miraru</b>\nAsí te llegarán los episodios nuevos.")
+    if not ok:
+        raise HTTPException(502, "No se pudo enviar. ¿Hay internet?")
+    return {"ok": True}
+
+
 # ── Sincronización entre PCs ────────────────────────────────────────────────
 @router.get("/api/plus/sync")
 async def sync_estado():
