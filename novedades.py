@@ -13,6 +13,19 @@ from __future__ import annotations
 # pasos (opcional): frases cortas → «Cómo empezar», numeradas.
 NOVEDADES: list[dict] = [
     {
+        "version": "2.18.27",
+        "titulo": "Miraru Plus, más claro de principio a fin",
+        "puntos": [
+            {"icono": "💳", "titulo": "Elegir plan, sin dudas",
+             "texto": "Cada plan marca cuál está elegido y el botón te dice lo que vas a pagar antes de pulsarlo.",
+             "accion": {"texto": "Ver Miraru Plus", "url": "/app#plus"}},
+            {"icono": "🔁", "titulo": "Volver a Plus, en un clic",
+             "texto": "Si tu Plus terminó, la ventana te lo pone fácil para volver con el mismo plan que tenías."},
+            {"icono": "🔔", "titulo": "El aviso de renovación no tapa nada",
+             "texto": "El recordatorio de que tu Plus se renueva ya no se pone encima de los botones de la esquina."},
+        ],
+    },
+    {
         "version": "2.18.26",
         "titulo": "Recomendaciones que aciertan",
         "puntos": [

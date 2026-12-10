@@ -72,6 +72,11 @@
   transition:border-color .15s,transform .15s}
 .mplus-plan:hover{transform:translateY(-1px)}
 .mplus-plan[aria-pressed="true"]{border-color:var(--accent,#7c3aed);box-shadow:var(--ring,0 0 0 3px rgba(124,58,237,.4))}
+.mplus-plan::after{content:'';position:absolute;right:14px;bottom:14px;width:18px;height:18px;border-radius:50%;
+  border:2px solid var(--border,#3a3256);transition:background-color .2s,border-color .2s}
+.mplus-plan[aria-pressed="true"]::after{border-color:var(--accent,#7c3aed);background:var(--accent,#7c3aed)
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5l2.5 2.5L12 5.5' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/12px no-repeat}
+.mplus-plan .m{padding-right:24px}
 .mplus-plan .n{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted,#a49dc0)}
 .mplus-plan .p{display:block;font-size:20px;font-weight:800;letter-spacing:-.02em;margin-top:2px}
 .mplus-plan .e{position:absolute;top:-9px;right:10px;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:800;
@@ -165,8 +170,8 @@
 .mplus-vista{margin:0 0 14px;padding:10px 12px;border-radius:12px;font-size:12.5px;border:1px dashed var(--accent,#7c3aed);
   background:rgba(124,58,237,.08)}
 .mplus-ver{margin:0 0 14px !important}
-@media (max-width:520px){.mplus-planes{grid-template-columns:1fr}.mplus-pie{justify-content:center}}
-.mplus-recuerda{position:fixed;right:18px;bottom:18px;z-index:8500;width:min(360px,calc(100vw - 32px));padding:16px 16px 12px;
+@media (max-width:520px){.mplus-planes{grid-template-columns:1fr}.mplus-pie{justify-content:center}.mplus-recuerda{left:16px;right:16px;width:auto}}
+.mplus-recuerda{position:fixed;right:18px;bottom:80px;z-index:8500;width:min(360px,calc(100vw - 32px));padding:16px 16px 12px;
   border-radius:16px;background:var(--card,#181426);color:var(--fg,#edecf4);border:1px solid var(--border,#2b2542);
   box-shadow:0 18px 50px rgba(0,0,0,.45);font:13.5px/1.5 Inter,system-ui,sans-serif;animation:mplusPop .3s cubic-bezier(.16,1,.3,1)}
 .mplus-recuerda[hidden]{display:none}
@@ -629,7 +634,8 @@
         compra.append(el('div', 'mplus-aviso',
           'Plus se compra en la Microsoft Store. Este Miraru no está instalado desde la Store: instálalo desde allí (tu lista se queda) y podrás activarlo.'));
       }
-      const textoComprar = () => tr(enPrueba ? 'Seguir con Plus' : d.se_puede_comprar ? 'Hazte Plus' : 'Abrir Miraru en la Microsoft Store') +
+      const textoComprar = () => tr(enPrueba ? 'Seguir con Plus' : !d.se_puede_comprar ? 'Abrir Miraru en la Microsoft Store'
+                                    : (d.termino || pruebaAcabada) ? 'Volver a Plus' : 'Hazte Plus') +
         (d.se_puede_comprar ? ' · ' + (plan === 'anual' ? d.precios.anual : d.precios.mensual) : '');
       const comprar = el('button', 'mplus-comprar');
       comprar.setAttribute('data-no-i18n', '');

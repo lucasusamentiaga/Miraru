@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.18.27 — Pantallas de pago pulidas
+
+- **Planes**: indicador de elegido (círculo con ✓) y `role=radio`/`aria-checked`; el botón lleva el precio del plan.
+- **Plus terminado**: botón «Volver a Plus · precio» con el plan que tenía preseleccionado.
+- **Recordatorio de renovación**: sube a `bottom:80px` (ya no tapa el dock de la esquina) y en móvil ocupa el ancho.
+
 ## v2.18.26 — Recomendaciones que aciertan y ventana de Plus clara
 
 - **«Empieza por aquí»**: dos IDs de AniList estaban mal (`A Silent Voice` → KINMOZA!, `Haikyu!!` → Rail Wars!), así

@@ -48,7 +48,7 @@
 // v68 = Retomar (static/retomar.js) y pestañas en Estadísticas.
 // v75 = panel de Avisos (static/avisos.js).
 // v76 = recorrido completo en todas las pantallas, miraru.localhost.
-const CACHE_NAME = 'miraru-v93';
+const CACHE_NAME = 'miraru-v94';
 const STATIC_ASSETS = [
   '/',
   '/app',
