@@ -2046,6 +2046,17 @@ UI: dict[str, tuple[str, str, str]] = {
     'Si tu Plus terminó, la ventana te lo pone fácil para volver con el mismo plan que tenías.': ('If your Plus ended, the window makes it easy to come back on the same plan you had.', 'Si ton Plus a pris fin, la fenêtre te permet de revenir facilement avec la même offre.', 'Wenn dein Plus abgelaufen ist, kommst du ganz einfach mit deinem bisherigen Plan zurück.'),
     'El aviso de renovación no tapa nada': ("The renewal notice doesn't cover anything", "L'avis de renouvellement ne cache plus rien", 'Der Verlängerungshinweis verdeckt nichts mehr'),
     'El recordatorio de que tu Plus se renueva ya no se pone encima de los botones de la esquina.': ('The reminder that your Plus renews no longer sits on top of the corner buttons.', 'Le rappel de renouvellement de ton Plus ne se place plus sur les boutons du coin.', 'Die Erinnerung an die Verlängerung liegt nicht mehr über den Knöpfen in der Ecke.'),
+    'Marcar todo el grupo como visto': ('Mark the whole group as watched', 'Marquer tout le groupe comme vu', 'Ganze Gruppe als gesehen markieren'),
+    'Lo que queda aún no se ha estrenado': ("What's left hasn't premiered yet", "Ce qui reste n'est pas encore sorti", 'Der Rest ist noch nicht erschienen'),
+    'Ya estaba todo visto': ('Everything was already watched', 'Tout était déjà vu', 'Alles war schon gesehen'),
+    'completado': ('completed', 'terminé', 'abgeschlossen'),
+    'al día (en emisión)': ('up to date (airing)', 'à jour (en cours)', 'auf dem neuesten Stand (läuft)'),
+    'sin estrenar': ('not premiered', 'pas encore sorti', 'noch nicht erschienen'),
+    'Un grupo entero de un clic, y un zorro que te mira': ('A whole group in one click, and a fox that looks at you', 'Un groupe entier en un clic, et un renard qui te regarde', 'Eine ganze Gruppe mit einem Klick und ein Fuchs, der dich ansieht'),
+    'Marca todo el grupo como visto': ('Mark the whole group as watched', 'Marque tout le groupe comme vu', 'Markiere die ganze Gruppe als gesehen'),
+    'El botón ✓ de un grupo completa todas sus temporadas y películas de una vez. Lo que sigue en emisión se pone al día, y si te equivocas, «Deshacer».': ("A group's ✓ button completes all its seasons and movies at once. Anything still airing is brought up to date, and if you make a mistake, «Undo».", "Le bouton ✓ d'un groupe termine toutes ses saisons et ses films d'un coup. Ce qui est encore en cours est mis à jour, et si tu te trompes, « Annuler ».", 'Der ✓-Knopf einer Gruppe schließt alle Staffeln und Filme auf einmal ab. Was noch läuft, wird auf den neuesten Stand gebracht, und bei einem Fehler: „Rückgängig“.'),
+    'La mascota cobra vida': ('The mascot comes alive', 'La mascotte prend vie', 'Das Maskottchen wird lebendig'),
+    'El zorro de Miraru sigue el cursor con los ojos, parpadea, mueve las orejas, te guiña al pasar por encima y sonríe si lo tocas.': ("Miraru's fox follows the cursor with its eyes, blinks, twitches its ears, winks when you hover over it and smiles when you tap it.", "Le renard de Miraru suit le curseur des yeux, cligne, bouge les oreilles, fait un clin d'œil au survol et sourit si tu le touches.", 'Mirarus Fuchs folgt dem Mauszeiger mit den Augen, blinzelt, wackelt mit den Ohren, zwinkert beim Darüberfahren und lächelt, wenn du ihn antippst.'),
 }
 
 # Textos con números u otras partes variables. Se prueban en orden.

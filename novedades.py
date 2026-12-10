@@ -13,6 +13,16 @@ from __future__ import annotations
 # pasos (opcional): frases cortas → «Cómo empezar», numeradas.
 NOVEDADES: list[dict] = [
     {
+        "version": "2.18.28",
+        "titulo": "Un grupo entero de un clic, y un zorro que te mira",
+        "puntos": [
+            {"icono": "✅", "titulo": "Marca todo el grupo como visto",
+             "texto": "El botón ✓ de un grupo completa todas sus temporadas y películas de una vez. Lo que sigue en emisión se pone al día, y si te equivocas, «Deshacer»."},
+            {"icono": "🦊", "titulo": "La mascota cobra vida",
+             "texto": "El zorro de Miraru sigue el cursor con los ojos, parpadea, mueve las orejas, te guiña al pasar por encima y sonríe si lo tocas."},
+        ],
+    },
+    {
         "version": "2.18.27",
         "titulo": "Miraru Plus, más claro de principio a fin",
         "puntos": [

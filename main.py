@@ -4273,6 +4273,84 @@ async def secuelas_nuevas(refrescar: int = 0):
     return {"items": items}
 
 
+class GrupoCompletarRequest(BaseModel):
+    nombres: list[str]
+
+
+_SIN_ESTRENAR = {"próximamente", "proximamente", "not_yet_released", "not yet aired", "upcoming"}
+
+
+def _completar_grupo(nombres: list) -> dict:
+    """v2.18.28: «Completar todo» en un grupo. Cada anime que ya terminó de emitirse
+    pasa a completado con todos sus episodios; lo que sigue en emisión se pone al
+    día (todo lo emitido); lo que aún no se ha estrenado se deja igual. Devuelve
+    lo que había antes de cada uno para poder deshacerlo."""
+    hoy = datetime.date.today().isoformat()
+    out = {"completados": [], "al_dia": [], "sin_estrenar": [], "antes": []}
+    for nombre in list(dict.fromkeys(nombres))[:300]:
+        a = db.obtener_anime(nombre)
+        if not a or a.get("estado_usuario") == "completado":
+            continue
+        if (a.get("estado_anime") or "").strip().lower() in _SIN_ESTRENAR:
+            out["sin_estrenar"].append(nombre)
+            continue
+        vistos = int(a.get("episodios_vistos") or 0)
+        campos: dict = {}
+        total = emision.total(a)
+        # En emisión solo se completa si ya salió el último episodio.
+        if emision.en_emision(a) and not (total and emision.emitidos(a) >= total):
+            em = emision.emitidos(a)
+            if em > vistos:
+                campos = {"episodios_vistos": em}
+            if a.get("estado_usuario") in ("pendiente", "planeado", "", None):
+                campos["estado_usuario"] = "viendo"
+            if not campos:
+                continue
+            out["al_dia"].append(nombre)
+        else:
+            if not total and str(a.get("capitulos") or "").strip().lower() in ("película", "pelicula"):
+                total = 1
+            campos = {"estado_usuario": "completado"}
+            if total and total > vistos:
+                campos["episodios_vistos"] = total
+            if not a.get("fecha_fin"):
+                campos["fecha_fin"] = hoy
+            out["completados"].append(nombre)
+        out["antes"].append({"nombre": nombre, "estado_usuario": a.get("estado_usuario") or "pendiente",
+                             "episodios_vistos": vistos, "fecha_fin": a.get("fecha_fin") or ""})
+        ok, _msg = db.actualizar_anime(nombre, campos)
+        if ok and anilist_sync.is_connected() and a.get("anilist_id"):
+            nuevo = db.obtener_anime(nombre)
+            if nuevo:
+                _sync_bg(anilist_sync.push_anime, nuevo)
+    return out
+
+
+@app.post("/api/grupos/completar")
+async def grupo_completar(req: GrupoCompletarRequest):
+    return await asyncio.get_running_loop().run_in_executor(executor, _completar_grupo, req.nombres)
+
+
+class GrupoDeshacerRequest(BaseModel):
+    antes: list[dict]
+
+
+@app.post("/api/grupos/completar/deshacer")
+async def grupo_completar_deshacer(req: GrupoDeshacerRequest):
+    """Vuelve cada anime a como estaba antes de «Completar todo»."""
+    n = 0
+    for c in req.antes[:300]:
+        nombre = str(c.get("nombre") or "")
+        if not nombre:
+            continue
+        campos = {"estado_usuario": str(c.get("estado_usuario") or "pendiente"),
+                  "episodios_vistos": int(c.get("episodios_vistos") or 0),
+                  "fecha_fin": str(c.get("fecha_fin") or "")}
+        if db.actualizar_anime(nombre, campos)[0]:
+            n += 1
+    return {"ok": True, "restaurados": n}
+
+
 class AnadirPorIdRequest(BaseModel):
     anilist_id: int = Field(ge=1)
 

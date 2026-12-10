@@ -1,5 +1,15 @@
 # Changelog
 
+## v2.18.28 — Completar un grupo entero y mascota viva
+
+- **«Marcar todo el grupo como visto»** (botón ✓ verde en la cabecera del grupo; `POST /api/grupos/completar`):
+  completa lo terminado (todos los episodios, `fecha_fin` si no había), pone al día lo que sigue en emisión
+  (sin completarlo) y no toca lo que no se ha estrenado. No escribe en `ep_log`. Deshacer con
+  `POST /api/grupos/completar/deshacer` (estado, episodios y fecha de antes). Sin preguntar, como «Deshacer grupo».
+- **Mascota viva** (`static/mascota.js`): cada `img` de `/static/mascota*.svg` pasa a SVG en línea; ojos y cabeza
+  siguen el cursor (un `pointermove` con rAF), parpadeo y oreja a intervalos irregulares, guiño con el «play» al pasar,
+  contenta al pulsar. Quieta con «reducir movimiento». Si algo falla, se queda la imagen.
+
 ## v2.18.27 — Pantallas de pago pulidas
 
 - **Planes**: indicador de elegido (círculo con ✓) y `role=radio`/`aria-checked`; el botón lleva el precio del plan.

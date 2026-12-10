@@ -515,6 +515,11 @@ main{padding:16px 20px}
 .fq-btn{background:transparent;border:1px solid transparent;color:var(--muted);border-radius:7px;width:30px;height:30px;font-size:13px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .15s,color .15s,border-color .15s}
 .fq-btn:hover{background:var(--card2);color:var(--fg);border-color:var(--border)}
 .fq-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.fq-btn-todo{color:var(--success,#22c55e)}
+.fq-btn-todo:hover{background:color-mix(in srgb,var(--success,#22c55e) 16%,transparent);color:var(--success,#22c55e);border-color:color-mix(in srgb,var(--success,#22c55e) 45%,transparent)}
+.fq-btn-todo.hecho svg path{stroke-dasharray:20;stroke-dashoffset:20;animation:fqTick .45s cubic-bezier(.22,1,.36,1) forwards}
+@keyframes fqTick{to{stroke-dashoffset:0}}
+@media (prefers-reduced-motion:reduce){.fq-btn-todo.hecho svg path{animation:none;stroke-dashoffset:0}}
 .fq-group.fq-drop .fq-header,body.arrastrando .fq-header{outline:2px dashed rgba(168,85,247,.55);outline-offset:2px}
 .fq-group.fq-drop .fq-header{background:var(--grad-accent-soft);outline-style:solid}
 .ac.ac-drop{outline:2px solid var(--accent2);outline-offset:2px}
@@ -963,15 +968,16 @@ body.sel-mode .ac .salir{display:none}
 <!-- Sistema visual unificado (theme.css) -->
 <link rel="stylesheet" href="/static/theme.css">
 <script src="/static/customize.js"></script>
-<script src="/static/retomar.js?v=2.18.27"></script>
-<script src="/static/novedades.js?v=2.18.27" defer></script>
-<script src="/static/selects.js?v=2.18.27" defer></script>
-<script src="/static/temporadas.js?v=2.18.27"></script>
-<script src="/static/primeros.js?v=2.18.27" defer></script>
-<script src="/static/tour.js?v=2.18.27" defer></script>
-<script src="/static/navegador.js?v=2.18.27" defer></script>
-<script src="/static/avisos.js?v=2.18.27" defer></script>
-<script src="/static/queveo.js?v=2.18.27" defer></script>
+<script src="/static/retomar.js?v=2.18.28"></script>
+<script src="/static/novedades.js?v=2.18.28" defer></script>
+<script src="/static/selects.js?v=2.18.28" defer></script>
+<script src="/static/temporadas.js?v=2.18.28"></script>
+<script src="/static/primeros.js?v=2.18.28" defer></script>
+<script src="/static/tour.js?v=2.18.28" defer></script>
+<script src="/static/navegador.js?v=2.18.28" defer></script>
+<script src="/static/avisos.js?v=2.18.28" defer></script>
+<script src="/static/queveo.js?v=2.18.28" defer></script>
+<script src="/static/mascota.js?v=2.18.28" defer></script>
 <script src="/static/i18n-dom.js" defer></script>
 <script src="/static/dialogos.js" defer></script>
 </head>
@@ -1215,7 +1221,7 @@ fetch('/api/version').then(r => r.json()).then(d => {
 <div class="modal-bg" id="modal-extension" onclick="if(event.target===this)cerrarModal('modal-extension')">
   <div class="modal ext" role="dialog" aria-modal="true" aria-labelledby="ext-tit">
     <button class="ext-x" type="button" aria-label="Cerrar" onclick="cerrarModal('modal-extension')">×</button>
-    <div class="ext-hero" aria-hidden="true"><span class="ext-av1">AV1</span><span class="ext-ola"><i></i><i></i><i></i></span><img src="/static/logo.svg?v=2.18.27" alt=""></div>
+    <div class="ext-hero" aria-hidden="true"><span class="ext-av1">AV1</span><span class="ext-ola"><i></i><i></i><i></i></span><img src="/static/logo.svg?v=2.18.28" alt=""></div>
     <h3 id="ext-tit">Lo que ves, apuntado solo</h3>
     <p class="ext-sub">Con la extensión del navegador, cada episodio se apunta en Miraru en ese mismo momento. Si no tenías el anime, se añade solo.</p>
     <ul class="ext-donde">
@@ -1432,7 +1438,7 @@ fetch('/api/version').then(r => r.json()).then(d => {
 <header>
   <!-- v2.18.20: el logo y el nombre llevan al menú de inicio -->
   <a class="h-home" href="/" title="Menú de inicio" aria-label="Miraru: menú de inicio">
-  <img class="logo" src="/static/logo.png?v=2.18.27" alt="" onerror="this.style.display='none'">
+  <img class="logo" src="/static/logo.png?v=2.18.28" alt="" onerror="this.style.display='none'">
   <span class="app-title" id="h-app-name">Miraru</span></a>
   <span class="app-modo" data-solo="manga">Manga</span>
   <a id="update-badge" href="#" target="_blank" rel="noopener" style="display:none;text-decoration:none;background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#1a1a24;border-radius:99px;padding:3px 10px;font-size:11px;font-weight:700;margin-left:6px" title="Nueva versión disponible en GitHub">⬆ <span id="update-badge-txt">v?</span></a>
@@ -2667,6 +2673,17 @@ function render() {
     bSaga.type = 'button'; bSaga.className = 'fq-btn'; bSaga.textContent = '🧩';
     bSaga.title = _tr('Completar saga: ver qué temporadas te faltan'); bSaga.setAttribute('aria-label', bSaga.title);
     bSaga.addEventListener('click', e => { e.stopPropagation(); completarSaga(fq); });
+    // v2.18.28: completar el grupo entero de una vez (antes, uno por uno).
+    const quedan = (fq._todos || fq.animes).filter(a => a.estado_usuario !== 'completado').length;
+    if (quedan) {
+      const bTodo = document.createElement('button');
+      bTodo.type = 'button'; bTodo.className = 'fq-btn fq-btn-todo';
+      bTodo.innerHTML = '<svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M2.5 8.5l3.2 3.2L13.5 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      bTodo.title = _tr('Marcar todo el grupo como visto') + ' (' + quedan + ')';
+      bTodo.setAttribute('aria-label', bTodo.title);
+      bTodo.addEventListener('click', e => { e.stopPropagation(); completarGrupo(fq, bTodo); });
+      acc.appendChild(bTodo);
+    }
     acc.appendChild(bSaga); acc.appendChild(bRen); acc.appendChild(bSep);
     header.appendChild(acc);
 
@@ -3756,6 +3773,39 @@ async function renombrarGrupo(fq) {
   const nuevo = await _pedirNombreGrupo({titulo: '✏️ ' + _tr('Renombrar grupo'), nombres: miembros, sugerido: fq.nombre});
   if (!nuevo || (nuevo === fq.nombre && fq.manual)) return;
   await _cambiarGrupo(miembros, nuevo, '✏️ ' + _tr('Grupo renombrado'), _franquiciasAbiertas[fq.nombre] ? nuevo : null);
+}
+
+// v2.18.28: «Marcar todo el grupo como visto». Sin preguntar (como deshacer el
+// grupo): se hace al momento y el aviso deja deshacerlo. Lo que sigue en emisión
+// se pone al día; lo que aún no se ha estrenado se queda igual.
+async function completarGrupo(fq, btn) {
+  const nombres = (fq._todos || fq.animes).map(a => a.nombre);
+  if (btn) { btn.disabled = true; btn.classList.add('hecho'); }
+  let d;
+  try {
+    const r = await fetch('/api/grupos/completar', {method: 'POST', headers: {'Content-Type': 'application/json'},
+                                                    body: JSON.stringify({nombres})});
+    if (!r.ok) throw new Error();
+    d = await r.json();
+  } catch (_) {
+    if (btn) { btn.disabled = false; btn.classList.remove('hecho'); }
+    toast(T('error'), 'err'); return;
+  }
+  await cargar();
+  if (typeof cargarContinuar === 'function') cargarContinuar();
+  const c = d.completados.length, al = d.al_dia.length, sin = d.sin_estrenar.length;
+  if (!c && !al) { toast(sin ? _tr('Lo que queda aún no se ha estrenado') : _tr('Ya estaba todo visto'), 'warn'); return; }
+  const partes = [];
+  if (c) partes.push(c + ' ' + _tr(c === 1 ? 'completado' : 'completados'));
+  if (al) partes.push(al + ' ' + _tr('al día (en emisión)'));
+  if (sin) partes.push(sin + ' ' + _tr('sin estrenar'));
+  toastUndo('✓ ' + fq.nombre + ': ' + partes.join(' · '), async () => {
+    const r = await fetch('/api/grupos/completar/deshacer', {method: 'POST', headers: {'Content-Type': 'application/json'},
+                                                             body: JSON.stringify({antes: d.antes})});
+    if (!r.ok) throw new Error();
+    await cargar();
+    if (typeof cargarContinuar === 'function') cargarContinuar();
+  }, 8);
 }
 
 // Sin preguntar: se separa al momento y el aviso deja deshacerlo.
