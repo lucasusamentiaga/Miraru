@@ -11,7 +11,9 @@ function hace(ms) {
   return new Date(ms).toLocaleDateString(I.lang, {day: 'numeric', month: 'short'});
 }
 
-const NOMBRE_SERV = {animeav1: 'AnimeAV1', animeflv: 'AnimeFLV', netflix: 'Netflix', crunchyroll: 'Crunchyroll'};
+const NOMBRE_SERV = {animeav1: 'AnimeAV1', animeflv: 'AnimeFLV', animefenix: 'AnimeFenix', netflix: 'Netflix', crunchyroll: 'Crunchyroll'};
+// Webs con la pastilla «✓ Marcar visto» (el vídeo va en un marco de otra web).
+const PASTILLA = ['animeflv', 'animefenix'];
 function pintarServ(el, s) {
   el.hidden = !NOMBRE_SERV[s];
   el.dataset.s = s || '';
@@ -30,7 +32,7 @@ async function pintarAhora() {
   const d = ahora.datos;
   const umbral = ahora.umbral || 0.8;
   const p = Math.max(0, Math.min(1, ahora.progreso || 0));
-  const apuntado = ahora.estado === 'apuntado' || (ahora.servicio !== 'animeflv' && p >= umbral);
+  const apuntado = ahora.estado === 'apuntado' || (!PASTILLA.includes(ahora.servicio) && p >= umbral);
   $('ahora').classList.toggle('listo', apuntado);
   $('ahora').classList.toggle('mal', !d);
   $('a-nombre').textContent = d ? d.serie + (d.episodio ? ` · T${d.temporada || 1}:E${d.episodio}` : ' · ' + tr('película'))
@@ -41,7 +43,7 @@ async function pintarAhora() {
   $('a-txt').textContent = !d
     ? tr(ahora.servicio === 'netflix' ? 'Mueve el ratón sobre el vídeo para que salga el título.' : 'Abre el episodio desde su página.')
     : apuntado ? tr('✓ Se apunta en Miraru')
-    : ahora.servicio === 'animeflv' ? tr('Pulsa «✓ Marcar visto» en la página, o se apunta solo a los 15 min.')
+    : PASTILLA.includes(ahora.servicio) ? tr('Pulsa «✓ Marcar visto» en la página, o se apunta solo a los 15 min.')
     : tr('Se apunta al llegar al {u} % (vas por el {p} %).', {u: Math.round(umbral * 100), p: Math.round(p * 100)});
 }
 

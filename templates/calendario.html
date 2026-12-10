@@ -90,7 +90,8 @@ main{max-width:1480px;margin:0 auto;padding:26px 20px 90px}
 <!-- Sistema visual unificado (theme.css) -->
 <link rel="stylesheet" href="/static/theme.css">
 <script src="/static/customize.js"></script>
-<script src="/static/tour.js?v=2.18.28" defer></script>
+<script src="/static/mascota.js?v=2.18.29" defer></script>
+<script src="/static/tour.js?v=2.18.29" defer></script>
 <script src="/static/i18n-dom.js" defer></script>
 </head>
 <body>
@@ -144,7 +145,8 @@ async function cargar() {
     cont.innerHTML = '';
     if (!d.total) {
       const e = el('div', 'empty');
-      e.append(el('div', 'icon', '📅'), el('h3', null, T.vacio), el('p', null, T.vacioTx));
+      e.insertAdjacentHTML('beforeend', '<img class="mascota-pant" src="/static/mascota.svg" alt="" width="96" height="96">');
+      e.append(el('h3', null, T.vacio), el('p', null, T.vacioTx));
       const a = el('a', null, T.ir); a.href = '/app'; e.appendChild(a);
       cont.appendChild(e);
       return;

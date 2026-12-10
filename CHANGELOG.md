@@ -1,5 +1,14 @@
 # Changelog
 
+## v2.18.29 — AnimeFenix y la mascota en todas las pantallas (extensión 1.15.0)
+
+- **AnimeFenix** (`ww1.animefenix.vip`, también `.tv`): `animeflv.js` lee `/ver/<anime>-<ep>-<código>` (nombre del `h1`,
+  sin «episodio N Sub Español») con la misma pastilla «✓ Marcar visto» (15 min automático). `servicio: "animefenix"`
+  aceptado en `/api/streaming/evento`; pegar un enlace de AnimeFenix (ficha o episodio) busca el anime en AniList.
+  Popup, bienvenida, colores y traducciones de la extensión. Zip: `packaging/extension-tiendas/Miraru-extension-1.15.0.zip`.
+- **Mascota viva** en Series y pelis (colección vacía y sin resultados), Calendario (semana sin nada), Recomendaciones
+  (vacío y error), Novedades (sin nada), «Mi año» sin episodios e Importar (zorro contento al añadir).
+
 ## v2.18.28 — Completar un grupo entero y mascota viva
 
 - **«Marcar todo el grupo como visto»** (botón ✓ verde en la cabecera del grupo; `POST /api/grupos/completar`):

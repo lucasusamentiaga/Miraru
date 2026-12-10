@@ -128,7 +128,8 @@ main{max-width:1100px;margin:0 auto;padding:20px}
 <!-- Sistema visual unificado (theme.css) -->
 <link rel="stylesheet" href="/static/theme.css">
 <script src="/static/customize.js"></script>
-<script src="/static/tour.js?v=2.18.28" defer></script>
+<script src="/static/mascota.js?v=2.18.29" defer></script>
+<script src="/static/tour.js?v=2.18.29" defer></script>
 <script src="/static/i18n-dom.js" defer></script>
 </head>
 <body>
@@ -136,7 +137,7 @@ main{max-width:1100px;margin:0 auto;padding:20px}
 <div id="toast"><div class="toast-i" id="toast-i"></div></div>
 
 <header>
-  <a href="/" title="Menú de inicio" aria-label="Miraru: menú de inicio" style="display:contents"><img src="/static/logo.png?v=2.18.28" alt="" onerror="this.style.display='none'"></a>
+  <a href="/" title="Menú de inicio" aria-label="Miraru: menú de inicio" style="display:contents"><img src="/static/logo.png?v=2.18.29" alt="" onerror="this.style.display='none'"></a>
   <h1>🎬 Novedades</h1>
   <a href="/app" class="back">← Volver a mi lista</a>
 </header>
@@ -367,13 +368,14 @@ async function cargar(plat, btn) {
       cont.innerHTML = '';
       const empty = document.createElement('div');
       empty.className = 'loading';
+      empty.insertAdjacentHTML('beforeend', '<img class="mascota-pant" src="/static/mascota-curioso.svg" alt="" width="88" height="88">');
       // Si el backend explica por qué no hay nada, decirlo tal cual en vez de
       // insinuar que el problema es la conexión del usuario.
-      empty.textContent = d.aviso
+      empty.append(d.aviso
         ? d.aviso
         : (plat === 'all'
             ? 'No hay novedades disponibles ahora mismo. Vuelve a intentarlo en un rato.'
-            : 'Ningún estreno en esta plataforma. Prueba con "Todas".');
+            : 'Ningún estreno en esta plataforma. Prueba con "Todas".'));
       cont.appendChild(empty);
       return;
     }

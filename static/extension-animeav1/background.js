@@ -380,7 +380,7 @@ chrome.runtime.onMessage.addListener((msg, sender, responder) => {
     return false;
   }
   if (msg && msg.tipo === 'streaming-sin-datos') {
-    I18N.cargar().then(() => apuntarFallo({titulo: {netflix: 'Netflix', animeflv: 'AnimeFLV'}[msg.servicio] || 'Crunchyroll'},
+    I18N.cargar().then(() => apuntarFallo({titulo: {netflix: 'Netflix', animeflv: 'AnimeFLV', animefenix: 'AnimeFenix'}[msg.servicio] || 'Crunchyroll'},
                  I18N.tr('No pude leer el nombre del episodio en la página'))).then(() =>
       marcar('?', '#d97706', I18N.tr('No pude leer qué episodio era')));
     return false;
@@ -636,7 +636,7 @@ chrome.runtime.onMessage.addListener((msg) => {
 // El lector de manga necesita leer las páginas que visitas: se pide permiso
 // (opcional) desde la ventana de la extensión y solo entonces se activa.
 const LECTOR_ID = 'miraru-lector-manga';
-const NO_MANGA = ['*://*.netflix.com/*', '*://*.crunchyroll.com/*', '*://animeav1.com/*', '*://*.animeflv.net/*',
+const NO_MANGA = ['*://*.netflix.com/*', '*://*.crunchyroll.com/*', '*://animeav1.com/*', '*://*.animeflv.net/*', '*://*.animefenix.vip/*',
   '*://*.youtube.com/*', '*://*.google.com/*', '*://*.twitch.tv/*', '*://127.0.0.1/*', '*://localhost/*',
   '*://miraru.localhost/*', '*://*.microsoft.com/*', '*://*.github.com/*'];
 

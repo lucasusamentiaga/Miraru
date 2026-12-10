@@ -3,7 +3,7 @@
   "name": "__MSG_extName__",
   "default_locale": "es",
   "short_name": "Miraru",
-  "version": "1.14.2",
+  "version": "1.15.0",
   "description": "__MSG_extDesc__",
   "icons": {
     "16": "iconos/16.png",
@@ -120,6 +120,19 @@
       ],
       "run_at": "document_idle",
       "all_frames": true
+    },
+    {
+      "matches": [
+        "https://animefenix.vip/ver/*",
+        "https://*.animefenix.vip/ver/*",
+        "https://animefenix.tv/ver/*",
+        "https://*.animefenix.tv/ver/*"
+      ],
+      "js": [
+        "i18n.js",
+        "animeflv.js"
+      ],
+      "run_at": "document_idle"
     }
   ],
   "externally_connectable": {
@@ -139,7 +152,11 @@
         "https://*.animeflv.or.at/*",
         "https://animeav1.com/*",
         "https://animeflv.net/*",
-        "https://animeflv.or.at/*"
+        "https://animeflv.or.at/*",
+        "https://animefenix.vip/*",
+        "https://*.animefenix.vip/*",
+        "https://animefenix.tv/*",
+        "https://*.animefenix.tv/*"
       ]
     }
   ],

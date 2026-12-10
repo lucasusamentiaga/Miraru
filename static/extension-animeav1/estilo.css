@@ -170,7 +170,7 @@ html.popup-html,.popup{width:360px;min-width:360px;max-width:none}
 /* v1.6.1: servicio de cada apunte, «Viendo ahora» y «Deshacer» en línea */
 .serv{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;color:var(--gris);white-space:nowrap}
 .serv::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--c,var(--acento2))}
-.serv[data-s=animeav1]{--c:#a855f7}.serv[data-s=animeflv]{--c:#f59e0b}
+.serv[data-s=animeav1]{--c:#a855f7}.serv[data-s=animeflv]{--c:#f59e0b}.serv[data-s=animefenix]{--c:#ef4444}
 .serv[data-s=netflix]{--c:#e50914}.serv[data-s=crunchyroll]{--c:#f47521}
 .u-cab{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .u-pie{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px}
@@ -196,7 +196,7 @@ html.popup-html,.popup{width:360px;min-width:360px;max-width:none}
 .ahora.mal .ah-e{color:#fcd34d}
 @media (prefers-reduced-motion:reduce){.ah-vivo::before{animation:none}}
 .hist .serv-l::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:7px;vertical-align:1px;background:var(--c,var(--acento2))}
-.serv-l[data-s=animeav1]{--c:#a855f7}.serv-l[data-s=animeflv]{--c:#f59e0b}.serv-l[data-s=netflix]{--c:#e50914}.serv-l[data-s=crunchyroll]{--c:#f47521}
+.serv-l[data-s=animeav1]{--c:#a855f7}.serv-l[data-s=animeflv]{--c:#f59e0b}.serv-l[data-s=animefenix]{--c:#ef4444}.serv-l[data-s=netflix]{--c:#e50914}.serv-l[data-s=crunchyroll]{--c:#f47521}
 .ultimo .barra{max-width:none}
 
 /* v1.6.2: aviso de versión nueva */
@@ -215,7 +215,7 @@ html.popup-html,.popup{width:360px;min-width:360px;max-width:none}
 .webs li{display:inline-flex;align-items:center;gap:7px;padding:5px 12px;border-radius:99px;font-size:13px;font-weight:600;
   background:var(--card);border:1px solid var(--borde)}
 .webs li::before,.servicios .s-ico::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--c)}
-[data-s=animeav1]{--c:#a855f7}[data-s=animeflv]{--c:#f59e0b}[data-s=netflix]{--c:#e50914}[data-s=crunchyroll]{--c:#f47521}
+[data-s=animeav1]{--c:#a855f7}[data-s=animeflv]{--c:#f59e0b}[data-s=animefenix]{--c:#ef4444}[data-s=netflix]{--c:#e50914}[data-s=crunchyroll]{--c:#f47521}
 
 .servicios{list-style:none;margin:4px 0 0;padding:0}
 .servicios li{display:grid;grid-template-columns:40px 1fr auto;gap:12px;align-items:start;padding:12px 0}

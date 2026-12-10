@@ -138,7 +138,7 @@ def test_extension_declara_netflix_y_crunchyroll():
     scripts = [x for c in m["content_scripts"] for x in c["matches"]]
     assert "https://www.netflix.com/*" in scripts and "https://static.crunchyroll.com/*" in scripts
     assert any(c.get("all_frames") for c in m["content_scripts"])      # el reproductor de Crunchyroll va en un marco
-    assert m["version"] == "1.14.2"
+    assert m["version"] == "1.15.0"
 
 
 # ── v1.6 (Miraru 2.17.3): AnimeFLV, la ficha de Netflix y «Deshacer» ──────────
@@ -226,10 +226,46 @@ def test_extension_se_actualiza_desde_miraru(db, tmp_path, monkeypatch):
     monkeypatch.setenv("MIRARU_EXT_DIR", str(tmp_path / "ext"))
     c = TestClient(main.app, client=("127.0.0.1", 1))
     v = c.get("/api/extension/version").json()
-    assert v["version"] == "1.14.2" and v["en_carpeta"] == ""
+    assert v["version"] == "1.15.0" and v["en_carpeta"] == ""
     assert c.post("/api/extension/actualizar").status_code == 403               # sin la cabecera, no
     r = c.post("/api/extension/actualizar", headers={"X-Miraru-Extension": "1"}).json()
-    assert r["ok"] and r["version"] == "1.14.2" and (tmp_path / "ext" / "manifest.json").is_file()
-    assert c.get("/api/extension/version").json()["en_carpeta"] == "1.14.2"
+    assert r["ok"] and r["version"] == "1.15.0" and (tmp_path / "ext" / "manifest.json").is_file()
+    assert c.get("/api/extension/version").json()["en_carpeta"] == "1.15.0"
     lejos = TestClient(main.app, client=("192.168.1.50", 1))
     assert lejos.post("/api/extension/actualizar", headers={"X-Miraru-Extension": "1"}).status_code == 403
+
+
+# ── v1.15 (Miraru 2.18.29): AnimeFenix ────────────────────────────────────────
+def test_animefenix_lee_nombre_y_episodio():
+    h1 = "{querySelector:q=>q==='h1'?{textContent:' Tantei wa Mou, Shindeiru. Season 2 episodio 10 Sub Español '}:null,title:''}"
+    assert _flv(f"s.leer('https://ww1.animefenix.vip/ver/tantei-wa-mou-shindeiru-season-2-10-t29d',{h1})") == \
+        {"servicio": "animefenix", "serie": "Tantei wa Mou, Shindeiru. Season 2", "temporada": 1, "episodio": 10}
+    titulo = "{querySelector:()=>null,title:'Magic Knight Rayearth (2026) 10 Sub Español - AnimeFenix'}"
+    assert _flv(f"s.leer('https://ww1.animefenix.vip/ver/magic-knight-rayearth-2026-10-fS1c',{titulo})") == \
+        {"servicio": "animefenix", "serie": "Magic Knight Rayearth (2026)", "temporada": 1, "episodio": 10}
+    # La ficha del anime (sin /ver/) no es un episodio
+    assert _flv("s.leer('https://ww1.animefenix.vip/tantei-wa-mou-shindeiru-season-2-t29d',null)") is None
+    # AnimeFLV sigue igual
+    assert _flv("s.leer('https://www3.animeflv.net/ver/one-piece-tv-1100',null)")["servicio"] == "animeflv"
+
+
+def test_manifest_anade_animefenix():
+    m = json.loads((JS.parent / "manifest.json").read_text(encoding="utf-8"))
+    af = [c for c in m["content_scripts"] if "animeflv.js" in c["js"] and any("animefenix" in x for x in c["matches"])]
+    assert af and "https://*.animefenix.vip/ver/*" in af[0]["matches"]
+
+
+def test_animefenix_url_y_evento(db, monkeypatch):
+    import main
+    importlib.reload(main)
+    assert main._detect_url("https://ww1.animefenix.vip/ver/tantei-wa-mou-shindeiru-season-2-10-t29d") == \
+        ("animefenix", "slug", "tantei-wa-mou-shindeiru-season-2")
+    assert main._detect_url("https://ww1.animefenix.vip/tantei-wa-mou-shindeiru-season-2-t29d")[2] == \
+        "tantei-wa-mou-shindeiru-season-2"
+    assert main._detect_url("https://ww1.animefenix.vip/animes") is None
+    monkeypatch.setattr(streaming, "resolver",
+                        lambda serie, t, e, tn="", post=None: {"media": AOT[3], "episodio": e, "local": None})
+    c = TestClient(main.app, client=("127.0.0.1", 1))
+    r = c.post("/api/streaming/evento", headers={"X-Miraru-Extension": "1"},
+               json={"servicio": "animefenix", "serie": "Shingeki no Kyojin 3", "temporada": 1, "episodio": 1})
+    assert r.status_code == 200 and r.json()["accion"] == "añadido"

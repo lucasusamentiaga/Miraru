@@ -94,7 +94,8 @@ main{max-width:900px;margin:0 auto;padding:20px}
 <!-- Sistema visual unificado (theme.css) -->
 <link rel="stylesheet" href="/static/theme.css">
 <script src="/static/customize.js"></script>
-<script src="/static/tour.js?v=2.18.28" defer></script>
+<script src="/static/mascota.js?v=2.18.29" defer></script>
+<script src="/static/tour.js?v=2.18.29" defer></script>
 <script src="/static/i18n-dom.js" defer></script>
 </head>
 <body>
@@ -443,6 +444,7 @@ async function cargar() {
     if (!items.length) {
       const vacio = document.createElement('div');
       vacio.className = 'empty';
+      vacio.insertAdjacentHTML('beforeend', '<img class="mascota-pant" src="/static/mascota-curioso.svg" alt="" width="88" height="88">');
       const p = document.createElement('p');
       // No echarle la culpa al usuario ("añade más animes") cuando en realidad
       // la fuente de datos está caída: el backend lo dice en `error`/`aviso`.
@@ -469,6 +471,7 @@ async function cargar() {
     cont.innerHTML = '';
     const eb = document.createElement('div');
     eb.className = 'empty';
+    eb.insertAdjacentHTML('beforeend', '<img class="mascota-pant" src="/static/mascota.svg" alt="" width="88" height="88">');
     const p  = document.createElement('p');
     p.textContent = 'Ahora mismo no se pueden cargar las recomendaciones. Inténtalo en un rato.';
     eb.appendChild(p);

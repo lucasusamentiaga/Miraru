@@ -27,6 +27,10 @@
 
   const CSS = `
 .mzv{display:inline-block;overflow:visible;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.mascota-pant{display:block;margin:0 auto 14px;animation:mzEntra .55s cubic-bezier(.22,1,.36,1) both}
+.mascota-mini{float:left;margin:-3px 10px 0 -2px}
+@keyframes mzEntra{from{opacity:0;transform:translateY(8px) scale(.94)}}
+@media (prefers-reduced-motion:reduce){.mascota-pant{animation:none}}
 .mzv .mz-todo{transform-box:view-box;transform-origin:256px 430px;transition:transform .5s cubic-bezier(.22,1,.36,1)}
 .mzv .mz-resp{transform-box:view-box;transform-origin:256px 436px;animation:mzResp 4.2s ease-in-out infinite}
 .mzv .mz-oreja{transform-box:fill-box;transform-origin:60% 100%}

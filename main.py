@@ -2592,6 +2592,11 @@ _URL_PATTERNS = [
     (re.compile(r"https?://(?:www\d*\.)?animeflv\.net/anime/([\w-]+)"),  "slug",      "animeflv"),
     # AnimeAV1
     (re.compile(r"https?://(?:www\.)?animeav1\.com/[^/]*/([\w-]+)"),     "slug",      "animeav1"),
+    # v2.18.29: AnimeFenix (ww1.animefenix.vip/<anime>-<código> o /ver/<anime>-<ep>-<código>)
+    (re.compile(r"https?://(?:[\w-]+\.)?animefenix\.(?:vip|tv)/ver/([\w-]+)-\d{1,5}-[A-Za-z0-9]{3,6}/?(?:[?#]|$)"),
+                                                                        "slug",      "animefenix"),
+    (re.compile(r"https?://(?:[\w-]+\.)?animefenix\.(?:vip|tv)/(?!ver/)([\w-]+)-[A-Za-z0-9]{3,6}/?(?:[?#]|$)"),
+                                                                        "slug",      "animefenix"),
     # Crunchyroll: el slug a veces va precedido de /series/<id>/<slug>
     (re.compile(r"https?://(?:www\.)?crunchyroll\.com/[\w-]+(?:/series)?/[\w-]+/?([\w-]*)"),
                                                                         "slug",      "crunchyroll"),
@@ -2668,6 +2673,14 @@ async def _resolver_desde_url(url: str) -> tuple[Optional[AnimeData], str]:
     if tipo == "mal_id":
         r = await loop.run_in_executor(executor, _buscar_por_mal_id, int(valor))
         return r, "jikan"
+    if tipo == "slug" and fuente == "animefenix":
+        # AnimeFenix no tiene ficha propia que leer: el nombre de la dirección
+        # («tantei-wa-mou-shindeiru-season-2») se busca en AniList.
+        al = SCRAPERS.get("anilist")
+        if al:
+            r = await loop.run_in_executor(executor, al.buscar, valor.replace("-", " "))
+            return r, "anilist"
+        return None, fuente
     if tipo == "slug":
         # Para slugs, pasamos a la búsqueda del scraper específico — son tolerantes a slugs
         scraper = SCRAPERS.get(fuente)
@@ -6070,7 +6083,7 @@ def _accion_evento(local: dict, cambios: dict, ep) -> str:
 
 # ── v2.17: Netflix y Crunchyroll (la misma extensión) ─────────────────────────
 class StreamingEventoRequest(BaseModel):
-    servicio: Literal["netflix", "crunchyroll", "animeflv"]
+    servicio: Literal["netflix", "crunchyroll", "animeflv", "animefenix"]
     serie: str = Field(..., min_length=1, max_length=300)
     temporada: Optional[int] = Field(default=None, ge=0, le=100)
     episodio: Optional[int] = Field(default=None, ge=0, le=100000)
@@ -6104,7 +6117,7 @@ def _respuesta_evento(nombre: str, local: dict, accion: str, **extra) -> dict:
 
 @app.post("/api/streaming/evento")
 async def streaming_evento(req: StreamingEventoRequest, request: Request):
-    """Has terminado un episodio en Netflix, Crunchyroll o AnimeFLV: se apunta en Miraru.
+    """Has terminado un episodio en Netflix, Crunchyroll, AnimeFLV o AnimeFenix: se apunta en Miraru.
 
     Solo cuenta si el nombre casa ENTERO con un anime de AniList (o con uno de
     tu lista): lo que no es anime no se apunta nunca. Como la de AnimeAV1,

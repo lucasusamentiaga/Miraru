@@ -1,4 +1,4 @@
-// Miraru — AnimeFLV (v1.6).
+// Miraru — AnimeFLV (v1.6) y AnimeFenix (v1.15).
 //
 // AnimeFLV pone el vídeo en un reproductor de otra web (un marco), así que la
 // extensión no puede saber cuánto llevas visto como en Netflix. En su lugar:
@@ -11,6 +11,8 @@
 //
 // Solo lee de la página el nombre del anime y el número del episodio
 // (/ver/<anime>-<número>, o …/<anime>-episodio-<número>/ en animeflv.or.at). Lo que no es anime de AniList no se apunta.
+// AnimeFenix (v1.15, ww1.animefenix.vip): /ver/<anime>-<número>-<código>, y el
+// nombre en el título grande («<Anime> episodio 10 Sub Español»).
 (function () {
   'use strict';
 
@@ -22,7 +24,7 @@
   // - animeflv.or.at:  /2026/11/08/ao-no-hako-season-2-episodio-5/  (v1.6.2)
   //   con un enlace a /anime/ao-no-hako-season-2/ cuyo texto es el nombre.
   const quitarEpisodio = t => String(t || '').replace(/\s+/g, ' ').trim()
-    .replace(/\s*[-|–]\s*AnimeFLV.*$/i, '')
+    .replace(/\s*[-|–]\s*Anime(?:FLV|Fenix).*$/i, '')
     .replace(/\s+(Episodio|Capítulo|Cap\.?|Ep\.?)\s+\d+.*$/i, '')
     .replace(/\s+(Sub Español|Latino|Castellano).*$/i, '').trim();
 
@@ -59,12 +61,37 @@
     return {servicio: 'animeflv', serie, temporada: 1, episodio};
   }
 
+  // v1.15: AnimeFenix. /ver/tantei-wa-mou-shindeiru-season-2-10-t29d → episodio 10.
+  // El código del final (4 letras) es de la web; el nombre bueno está en el h1.
+  function leerAnimeFenix(url, doc) {
+    let u;
+    try { u = new URL(url); } catch (_) { return null; }
+    const m = u.pathname.match(/^\/ver\/(.+)-(\d{1,5})-([A-Za-z0-9]{3,6})\/?$/);
+    if (!m) return null;
+    const slug = m[1], episodio = Number(m[2]);
+    if (!episodio) return null;
+    let serie = '';
+    if (doc) {
+      const h = doc.querySelector && doc.querySelector('h1');
+      if (h) serie = quitarEpisodio(h.textContent);
+      if (!serie && doc.title) serie = quitarEpisodio(doc.title).replace(/\s+\d{1,5}$/, '');
+    }
+    if (!serie) serie = slug.replace(/-/g, ' ');
+    return {servicio: 'animefenix', serie, temporada: 1, episodio};
+  }
+
+  function leer(url, doc) {
+    let host = '';
+    try { host = new URL(url).hostname; } catch (_) { return null; }
+    return /(^|\.)animefenix\./i.test(host) ? leerAnimeFenix(url, doc) : leerAnimeFLV(url, doc);
+  }
+
   if (EN_PRUEBAS) {
-    module.exports = {leerAnimeFLV};
+    module.exports = {leerAnimeFLV, leerAnimeFenix, leer};
     return;
   }
 
-  const datos = () => leerAnimeFLV(location.href, document);
+  const datos = () => leer(location.href, document);
   const I18N = self.MiraruI18n || null;                  // i18n.js va antes en el manifiesto
   const tr = (s, v) => (I18N ? I18N.tr(s, v) : s.replace(/\{(\w)\}/g, (_, k) => (v || {})[k] ?? ''));
   if (!datos()) return;
@@ -136,7 +163,7 @@
   }
   function contar() {
     try {
-      chrome.runtime.sendMessage({tipo: 'streaming-ahora', servicio: 'animeflv', datos: datos(),
+      chrome.runtime.sendMessage({tipo: 'streaming-ahora', servicio: (datos() || {}).servicio || 'animeflv', datos: datos(),
         progreso: estado === 'apuntado' ? 1 : Math.min(1, segundos / AUTO_SEG), umbral: 1, estado}).catch(() => {});
     } catch (_) { /* la extensión se ha recargado: esta página ya no puede hablar con ella */ }
   }

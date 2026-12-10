@@ -13,6 +13,18 @@ from __future__ import annotations
 # pasos (opcional): frases cortas → «Cómo empezar», numeradas.
 NOVEDADES: list[dict] = [
     {
+        "version": "2.18.29",
+        "titulo": "AnimeFenix, y el zorro por todas partes",
+        "puntos": [
+            {"icono": "🔥", "titulo": "También en AnimeFenix",
+             "texto": "La extensión pone «✓ Marcar visto» en los episodios de AnimeFenix (y se apunta solo a los 15 min). Y puedes añadir un anime pegando su enlace de AnimeFenix en el buscador.",
+             "pasos": ["Pulsa ↻ en la tarjeta de la extensión Miraru (opera://extensions) para que se actualice a la 1.15.0.",
+                       "Abre un episodio en AnimeFenix: la pastilla sale abajo a la derecha."]},
+            {"icono": "🦊", "titulo": "El zorro te acompaña",
+             "texto": "Ahora también sale, con sus ojos y sus gestos, en Series y pelis, Calendario, Recomendaciones, Novedades, «Mi año» e Importar."},
+        ],
+    },
+    {
         "version": "2.18.28",
         "titulo": "Un grupo entero de un clic, y un zorro que te mira",
         "puntos": [
