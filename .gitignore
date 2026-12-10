@@ -50,3 +50,7 @@ store/
 
 # Acceso directo con el logo que crea Miraru.vbs (rutas de cada PC)
 Miraru.lnk
+
+# v2.18.22: lista de equivalencias TMDB->AniList descargada (cache)
+equivalencias_anime.json
+cache/
