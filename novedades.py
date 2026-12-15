@@ -13,6 +13,26 @@ from __future__ import annotations
 # pasos (opcional): frases cortas → «Cómo empezar», numeradas.
 NOVEDADES: list[dict] = [
     {
+        "version": "2.18.32",
+        "titulo": "Sagas en orden, notas del 1 al 10 y tu lista a salvo",
+        "puntos": [
+            {"icono": "🗂️", "titulo": "Cada temporada en su grupo, sola",
+             "texto": "Miraru revisa cada día tus sagas: aunque te falte una temporada de en medio o el nombre no se parezca, todo va a la misma caja. Y cuando sale una temporada nueva de algo que ves, entra sola en tu lista, en su grupo."},
+            {"icono": "🔟", "titulo": "Nota del 1 al 10",
+             "texto": "Adiós a las 5 estrellas: pon la nota exacta desde la tarjeta o desde la ficha, que está rediseñada (estado, progreso, nota y veces que lo has visto)."},
+            {"icono": "🔁", "titulo": "Animes vistos varias veces",
+             "texto": "Si lo has visto 2 veces, tus estadísticas cuentan sus episodios dos veces (hasta 25)."},
+            {"icono": "∑", "titulo": "Estadísticas «Total»",
+             "texto": "Anime, manga, series y películas sumados en un resumen. Y nuevas cifras: títulos vistos (una saga cuenta como uno) y películas aparte de los episodios. Además, 15 logros nuevos.",
+             "accion": {"texto": "Ver estadísticas", "url": "/stats#total"}},
+            {"icono": "✈️", "titulo": "Tu lista, también fuera del PC",
+             "texto": "Si tienes Telegram conectado, cada semana te llega una copia de tu lista. Si un día el PC se rompe, la recuperas desde ese archivo.",
+             "donde": ["Botón ☁ de la lista", "Fuera de este PC"]},
+            {"icono": "🧭", "titulo": "¿En qué orden lo leo?",
+             "texto": "El orden también para el manga. Y en Recomendaciones eliges si lo que añades ya lo has visto o es para ver; el ranking llega a los 100."},
+        ],
+    },
+    {
         "version": "2.18.31",
         "titulo": "Arreglos tras una revisión a fondo",
         "puntos": [

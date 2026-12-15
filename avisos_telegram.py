@@ -395,13 +395,53 @@ def _mandar(chat, texto: str, teclado_: Optional[dict] = None, foto: str = "") -
          link_preview_options={"is_disabled": True}, **extra)
 
 
-def _mandar_archivo(chat, nombre: str, datos: bytes, texto: str) -> None:
+def _mandar_archivo(chat, nombre: str, datos: bytes, texto: str, tipo: str = "text/calendar") -> None:
     d = _leer()
-    r = _sesion.post(f"{API}/bot{d['token']}/sendDocument", timeout=30,
+    r = _sesion.post(f"{API}/bot{d['token']}/sendDocument", timeout=60,
                      data={"chat_id": str(chat), "caption": texto[:1024]},
-                     files={"document": (nombre, datos, "text/calendar")})
+                     files={"document": (nombre, datos, tipo)})
     if not (r.json() or {}).get("ok"):
         raise RuntimeError(f"{r.status_code}: {(r.json() or {}).get('description')}")
+
+
+# ── v2.18.32: copia de la lista en tu chat (fuera del PC) ────────────────────
+CLAVE_COPIA = "telegram_copia"       # json {"activa": bool, "ts": último envío}
+COPIA_CADA = 7 * 86400
+
+
+def copia_estado() -> dict:
+    try:
+        d = json.loads(db.get_config(CLAVE_COPIA) or "{}")
+    except ValueError:
+        d = {}
+    return {"activa": bool(d.get("activa", True)), "ts": int(d.get("ts") or 0),
+            "disponible": estado()["conectado"]}
+
+
+def poner_copia(activa: bool) -> dict:
+    d = copia_estado()
+    db.set_config(CLAVE_COPIA, json.dumps({"activa": bool(activa), "ts": d["ts"]}))
+    return copia_estado()
+
+
+def mandar_copia(forzar: bool = False) -> dict:
+    """Manda la copia (sin contraseñas ni sesiones) a tu chat con el bot. Una vez
+    por semana, o ya si `forzar`. Telegram guarda el archivo: aunque el PC se
+    rompa sin avisar, la lista sigue en tu móvil."""
+    import copia_nube
+    st = copia_estado()
+    d = _leer()
+    if not (d.get("token") and d.get("chat")):
+        return {"ok": False, "motivo": "Telegram no está conectado"}
+    if not forzar and (not st["activa"] or st["ts"] > time.time() - COPIA_CADA):
+        return {"ok": False, "motivo": "no toca"}
+    datos, info = copia_nube.zip_en_memoria()
+    fecha = time.strftime("%Y-%m-%d")
+    texto = (f"📦 Copia de tu lista de Miraru · {fecha} · {info['animes']} títulos\n"
+             "Si un día pierdes el PC: descarga este archivo y, en Miraru, ☁ Copia → «Recuperar desde un archivo».")
+    _mandar_archivo(d["chat"], f"miraru-copia-{fecha}.zip", datos, texto, "application/zip")
+    db.set_config(CLAVE_COPIA, json.dumps({"activa": st["activa"], "ts": int(time.time())}))
+    return {"ok": True, "animes": info["animes"]}
 
 
 def _orden(nombre: str, *a):
@@ -460,6 +500,9 @@ def responder_orden(chat, texto: str) -> None:
         if not datos:
             return _mandar(chat, t["nada_cal"])
         return _mandar_archivo(chat, "miraru-estrenos.ics", datos, t["cal"])
+    if cmd == "copia":                    # v2.18.32: copia de la lista al momento
+        mandar_copia(forzar=True)
+        return None
     return _mandar(chat, t["ayuda"])
 
 

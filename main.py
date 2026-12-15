@@ -1470,6 +1470,12 @@ def _notif_daemon_loop():
                 _avisos_del_dia()
         except Exception as e:  # noqa: BLE001
             _sync_log.warning("avisos del día: %s", e)
+        _ciclo_sagas()                   # v2.18.32: sagas al día y temporadas nuevas
+        try:
+            import avisos_telegram
+            avisos_telegram.mandar_copia()   # v2.18.32: copia semanal fuera del PC
+        except Exception as e:  # noqa: BLE001
+            _sync_log.warning("copia por Telegram: %s", e)
         _time.sleep(_NOTIF_CADA)
 
 
@@ -1724,6 +1730,7 @@ class BuscarRequest(BaseModel):
     rapido: bool = False         # v2.18.10: la vista previa mientras escribes no espera más de 8 s
     # v2.13: al añadir una saga entera, todas sus entradas van a este grupo.
     grupo: Optional[str] = Field(default=None, max_length=120)
+    anilist_id: int = 0          # v2.18.32: saga desde un anime que ya tienes (fiable)
 
 
 class GrupoRequest(BaseModel):
@@ -1776,7 +1783,7 @@ class ActualizarRequest(BaseModel):
     notif_activa:        Optional[int]   = Field(default=None, ge=0, le=1)
     notas:               Optional[str]   = Field(default=None, max_length=5000)
     volumenes_leidos:    Optional[int]   = Field(default=None, ge=0)
-    revisionados:        Optional[int]   = Field(default=None, ge=0, le=99)
+    revisionados:        Optional[int]   = Field(default=None, ge=0, le=24)   # v2.18.32: visto 25 veces como mucho
     grupo:               Optional[str]   = Field(default=None, max_length=120)
 
     @field_validator("grupo")
@@ -2436,6 +2443,155 @@ def _actualizar_relaciones(animes: list[dict], anilist_mod=None, sleep=None) -> 
 
 
 
+# ── v2.18.32: sagas completas (sagas.py) y temporadas nuevas automáticas ─────
+_SAGAS_CADA = 20 * 3600
+
+
+def _sagas_guardadas() -> dict:
+    try:
+        d = json.loads(db.get_config("sagas_v1") or "{}")
+        return d if isinstance(d, dict) else {}
+    except Exception:
+        return {}
+
+
+def _raiz_de_saga_fn():
+    """Función anime → raíz de su saga (o None), para agrupar_franquicias."""
+    d = _sagas_guardadas()
+    ids, nombres = d.get("ids") or {}, d.get("nombres") or {}
+    if not ids and not nombres:
+        return None
+
+    def raiz(a):
+        aid = int(a.get("anilist_id") or 0)
+        if aid and str(aid) in ids:
+            return ids[str(aid)]
+        return nombres.get(db.clave_nombre(a.get("nombre") or ""))
+    return raiz
+
+
+def _actualizar_sagas(forzar: bool = False) -> bool:
+    """Recalcula a qué saga pertenece cada anime (una vez al día, o antes si hay
+    animes nuevos). Los que no tienen ID de AniList se buscan por su nombre."""
+    global _relaciones_version
+    import sagas
+    from scrapers import anilist as anilist_mod
+    d = _sagas_guardadas()
+    animes = [a for a in db.listar_animes_slim() if (a.get("tipo") or "anime") == "anime"]
+    aids = {int(a.get("anilist_id") or 0) for a in animes} - {0}
+    sin_id = [a for a in animes if not int(a.get("anilist_id") or 0)]
+    hechos = {int(k) for k in (d.get("ids") or {})}
+    reciente = d.get("t", 0) > _time.time() - _SAGAS_CADA
+    if not forzar and reciente and aids <= hechos and all(db.clave_nombre(a["nombre"]) in (d.get("intentados") or [])
+                                                          for a in sin_id):
+        return False
+    if forzar or not reciente:
+        ids = sagas.calcular(aids, anilist_mod._post, esperar=lambda: _al_mod.esperar_cupo(1))
+        if not ids:
+            return False                 # AniList no responde: se queda lo de antes
+    else:
+        ids = {int(k): v for k, v in (d.get("ids") or {}).items()}
+        nuevos = aids - hechos
+        if nuevos:
+            # Los nuevos se recalculan con todo lo que tienes para enlazarlos bien.
+            ids = sagas.calcular(aids, anilist_mod._post, esperar=lambda: _al_mod.esperar_cupo(1)) or ids
+    nombres = dict(d.get("nombres") or {}) if reciente and not forzar else {}
+    intentados = list(d.get("intentados") or []) if reciente and not forzar else []
+    for a in sin_id:
+        k = db.clave_nombre(a["nombre"])
+        if k in nombres or k in intentados:
+            continue
+        intentados.append(k)
+        try:
+            ents = anilist_mod.franquicia(a["nombre"])
+        except Exception:
+            ents = []
+        if not ents or not saga_casa_con(a["nombre"], ents):
+            continue
+        raices = [ids[int(e["anilist_id"])] for e in ents if int(e.get("anilist_id") or 0) in ids]
+        nombres[k] = raices[0] if raices else min(int(e["anilist_id"]) for e in ents if e.get("anilist_id"))
+    db.set_config("sagas_v1", json.dumps({"t": _time.time(), "ids": {str(k): v for k, v in ids.items()},
+                                          "nombres": nombres, "intentados": intentados[-500:]},
+                                         separators=(",", ":")))
+    _relaciones_version += 1             # las cajas se recalculan
+    return True
+
+
+def _temporadas_auto_on() -> bool:
+    return (db.get_config("temporadas_auto") or "1") != "0"
+
+
+def _anadir_temporadas_nuevas() -> list[str]:
+    """Las temporadas nuevas de lo que ves o has visto entran solas en tu lista
+    (como «Para ver») y van a la caja de su saga. Si quitas una, no vuelve."""
+    if not _temporadas_auto_on() or "anilist" not in SCRAPERS:
+        return []
+    try:
+        hechas = set(json.loads(db.get_config("temporadas_auto_hechas") or "[]"))
+    except Exception:
+        hechas = set()
+    try:
+        items = _calcular_secuelas()
+    except Exception:
+        return []
+    nuevas = [x for x in items if x.get("anilist_id") and x["anilist_id"] not in hechas]
+    if not nuevas:
+        return []
+    fichas = SCRAPERS["anilist"].buscar_por_ids([x["anilist_id"] for x in nuevas]) or {}
+    anadidas = []
+    for x in nuevas:
+        hechas.add(x["anilist_id"])
+        f = fichas.get(x["anilist_id"]) if isinstance(fichas, dict) else None
+        if not f:
+            continue
+        ok, _msg = db.guardar_anime(f.__dict__.copy())
+        if ok:
+            anadidas.append(f.nombre)
+    db.set_config("temporadas_auto_hechas", json.dumps(sorted(hechas)))
+    if anadidas:
+        try:
+            db.set_config("temporadas_auto_ultimas", json.dumps({"t": _time.time(), "nombres": anadidas},
+                                                                ensure_ascii=False))
+        except Exception:
+            pass
+        _sync_log.info("Temporadas nuevas añadidas solas: %s", ", ".join(anadidas))
+    return anadidas
+
+
+class TemporadasAutoRequest(BaseModel):
+    activa: bool
+
+
+@app.get("/api/temporadas-auto")
+def temporadas_auto_estado():
+    try:
+        ult = json.loads(db.get_config("temporadas_auto_ultimas") or "{}")
+    except ValueError:
+        ult = {}
+    reciente = ult if ult.get("t", 0) > _time.time() - 7 * 86400 else {}
+    return {"activa": _temporadas_auto_on(), "ultimas": reciente.get("nombres") or []}
+
+
+@app.post("/api/temporadas-auto")
+def temporadas_auto_poner(req: TemporadasAutoRequest):
+    db.set_config("temporadas_auto", "1" if req.activa else "0")
+    return temporadas_auto_estado()
+
+
+def _ciclo_sagas() -> None:
+    try:
+        cambio = _actualizar_sagas()
+    except Exception as e:  # noqa: BLE001
+        _sync_log.warning("sagas: %s", e)
+        cambio = False
+    if cambio:
+        try:
+            if _anadir_temporadas_nuevas():
+                _actualizar_sagas()      # enlaza lo recién añadido
+        except Exception as e:  # noqa: BLE001
+            _sync_log.warning("temporadas nuevas: %s", e)
+
+
 @app.get("/api/franquicias")
 async def listar_franquicias():
     global _franquicias_cache, _franquicias_version
@@ -2447,7 +2603,13 @@ async def listar_franquicias():
     v = (db._cache_gen, _relaciones_version)
     animes = db.listar_animes_slim()
     if _franquicias_cache is None or v != _franquicias_version:
-        _franquicias_cache = fq_mod.agrupar_franquicias(animes, _relaciones_guardadas())
+        import sagas as sagas_mod
+        rel = dict(_relaciones_guardadas())
+        extra = sagas_mod.relaciones_extra((_sagas_guardadas().get("ids") or {}),
+                                           [a.get("anilist_id") for a in animes])
+        for k, v2 in extra.items():
+            rel[k] = sorted(set(rel.get(k) or []) | set(v2))
+        _franquicias_cache = fq_mod.agrupar_franquicias(animes, rel, raiz_de=_raiz_de_saga_fn())
         _franquicias_version = v
     return {"franquicias": _franquicias_cache}
 
@@ -2472,14 +2634,16 @@ async def buscar_franquicia(req: BuscarRequest):
     q = (req.nombre or "").strip()
     if len(q) < 2 or _detect_url(q):
         return {"ok": False, "entradas": []}
-    ck = f"franquicia:{q.lower()}"
+    aid = int(getattr(req, "anilist_id", 0) or 0)
+    ck = f"franquicia:{aid}:{q.lower()}"
     resp = _cache_get(ck)
     if not resp:
         loop = asyncio.get_running_loop()
         fuente = "anilist"
         try:
             entradas = await asyncio.wait_for(
-                loop.run_in_executor(executor, anilist_mod.franquicia, q), timeout=25)
+                loop.run_in_executor(executor, lambda: (anilist_mod.franquicia(q, desde_id=aid) if aid
+                                                               else anilist_mod.franquicia(q))), timeout=25)
         except Exception:
             entradas = []
         if not entradas:
@@ -2492,7 +2656,7 @@ async def buscar_franquicia(req: BuscarRequest):
                     loop.run_in_executor(executor, kitsu_mod.franquicia, q), timeout=25)
             except Exception:
                 entradas = []
-        if not entradas or not saga_casa_con(q, entradas):
+        if not entradas or (not aid and not saga_casa_con(q, entradas)):
             return {"ok": False, "entradas": []}
         raiz = next((e for e in entradas if e["raiz"]), entradas[0])
         series = [e for e in entradas if e["formato"] in ("TV", "TV_SHORT", "ONA")]
@@ -2518,17 +2682,53 @@ async def buscar_franquicia(req: BuscarRequest):
 
 class OrdenRequest(BaseModel):
     nombre: str = Field(..., min_length=1, max_length=300)
+    tipo: str = "anime"             # v2.18.32: "manga" = «¿En qué orden lo leo?»
+    anilist_id: int = 0             # si ya está en tu lista: la saga se saca desde él (fiable)
+
+
+def _saga_para_orden(nombre: str, tipo: str, anilist_id: int) -> list[dict]:
+    """Entradas de la saga para «¿En qué orden…?». Desde el ID si se sabe; si
+    no, por nombre (con los recortes de coletillas de anilist.franquicia)."""
+    from scrapers import anilist as anilist_mod
+    ck = f"orden:{tipo}:{anilist_id}:{nombre.lower()}"
+    hit = _cache_get(ck)
+    if hit is not None:
+        return hit
+    entradas = anilist_mod.franquicia(nombre, tipo="MANGA" if tipo == "manga" else "ANIME",
+                                      desde_id=anilist_id or None)
+    if entradas and not anilist_id and not saga_casa_con(nombre, entradas):
+        entradas = []
+    if entradas:
+        _cache_set(ck, entradas)
+    return entradas
 
 
 @app.post("/api/orden")
 async def orden_visionado_api(req: OrdenRequest):
     """v2.18.30: «¿En qué orden lo veo?»: la saga entera en orden, qué es
     imprescindible y qué opcional, y por dónde vas tú."""
+    import franquicias as fq_mod
     import orden_visionado as ov
-    d = await buscar_franquicia(BuscarRequest(nombre=req.nombre))
-    if not d.get("ok") or not d.get("entradas"):
+    tipo = "manga" if (req.tipo or "").lower() == "manga" else "anime"
+    loop = asyncio.get_running_loop()
+    try:
+        entradas = await asyncio.wait_for(
+            loop.run_in_executor(executor, _saga_para_orden, req.nombre.strip(), tipo, int(req.anilist_id or 0)),
+            timeout=30)
+    except Exception:
+        entradas = []
+    if not entradas and tipo == "anime":
+        d = await buscar_franquicia(BuscarRequest(nombre=req.nombre))    # Kitsu de respaldo
+        entradas = d.get("entradas") if d.get("ok") else []
+    if not entradas:
         return {"ok": False, "pasos": []}
-    animes = db.listar_animes_slim()
+    raiz = next((e for e in entradas if e.get("raiz")), entradas[0])
+    principales = [e for e in entradas if e.get("formato") in (("MANGA",) if tipo == "manga" else _FORMATOS_SERIE)]
+    nombre_saga = fq_mod.nombre_comun([fq_mod._base_name(e["nombre"]) for e in (principales or entradas)])
+    if not nombre_saga or nombre_saga.casefold() not in raiz["nombre"].casefold():
+        nombre_saga = fq_mod._base_name(raiz["nombre"]) or raiz["nombre"]
+    d = {"nombre": nombre_saga, "entradas": entradas}
+    animes = [a for a in db.listar_animes_slim() if ((a.get("tipo") or "anime") == "manga") == (tipo == "manga")]
     por_id = {int(a.get("anilist_id") or 0): a for a in animes if a.get("anilist_id")}
     por_clave = {db.clave_nombre(a.get("nombre", "")): a for a in animes}
 
@@ -2540,7 +2740,7 @@ async def orden_visionado_api(req: OrdenRequest):
         return a
 
     pasos = []
-    for p in ov.ordenar(d["entradas"]):
+    for p in ov.ordenar(d["entradas"], tipo):
         a = _mio(p)
         pasos.append({k: p.get(k) for k in ("anilist_id", "nombre", "formato", "capitulos", "imagen", "anio",
                                             "estado_anime", "tipo", "motivo", "tras", "minutos", "url")}
@@ -2550,7 +2750,8 @@ async def orden_visionado_api(req: OrdenRequest):
     # Por dónde vas: lo primero de la historia principal que no has terminado.
     sig = next((i for i, p in enumerate(pasos) if p["tipo"] == "principal"
                 and not (p["mio"] and p["mio"]["estado"] == "completado")), None)
-    return {"ok": True, "nombre": d["nombre"], "pasos": pasos, "siguiente": sig, "resumen": ov.resumen(pasos)}
+    return {"ok": True, "nombre": d["nombre"], "tipo": tipo, "pasos": pasos, "siguiente": sig,
+            "resumen": ov.resumen(pasos)}
 
 
 def saga_casa_con(q: str, entradas: list[dict]) -> bool:
@@ -3222,6 +3423,7 @@ async def refrescar_estado():
 
 @app.get("/api/stats")
 async def get_stats():
+    import stats_util
     todos  = db.listar_animes()
     # v2.16.1: las cifras son de ANIME. Los mangas van aparte (sus capítulos
     # leídos no son episodios ni horas de anime).
@@ -3233,11 +3435,6 @@ async def get_stats():
     by_source = {}
     genres    = {}
     scores    = []
-    total_eps = 0
-    total_min = 0
-    EP_MIN    = 24   # duración media de un episodio de anime (min)
-    MOVIE_MIN = 95   # duración media de una película (min)
-
     for a in animes:
         estado = a.get("estado_usuario", "pendiente")
         by_state[estado] = by_state.get(estado, 0) + 1
@@ -3253,33 +3450,10 @@ async def get_stats():
         if a.get("puntuacion"):
             scores.append(float(a["puntuacion"]))
 
-        # ── Episodios y tiempo vistos ──────────────────────────────────────────
-        # Un anime "completado" implica que se vieron TODOS sus capítulos, aunque
-        # el usuario nunca incrementara episodios_vistos manualmente.
-        caps_raw    = str(a.get("capitulos") or "").strip().lower()
-        es_pelicula = "pel" in caps_raw  # "película"
-        nums        = re.findall(r"\d+", caps_raw)
-        caps_total  = int(nums[0]) if nums else 0
-        ep_vistos   = int(a.get("episodios_vistos") or 0)
-        completado  = estado in ("completado", "completed")
-
-        # Bug heredado v<2.6.2: animes importados con capitulos="200" falso.
-        # migrar_cap200() los corrige en background, pero hasta que corra,
-        # excluimos estos datos corruptos del cómputo de episodios/horas.
-        cap200_corrupto = (caps_total == 200 and ep_vistos == 0
-                          and not es_pelicula)
-
-        if es_pelicula:
-            if completado or ep_vistos > 0:
-                total_eps += 1
-                total_min += MOVIE_MIN
-        elif cap200_corrupto:
-            pass  # no contar hasta que la migración corrija el dato
-        else:
-            vistos = max(ep_vistos, caps_total) if completado else ep_vistos
-            total_eps += vistos
-            total_min += vistos * EP_MIN
-
+    # v2.18.32: episodios sin películas (van aparte), con las veces que has
+    # vuelto a ver algo. Horas: todo junto.
+    ra = stats_util.resumen_anime(animes)
+    total_eps, total_min = ra["episodios"], ra["minutos"]
     avg_score     = round(sum(scores) / len(scores), 2) if scores else 0
     fav_genre     = max(genres, key=genres.get) if genres else "—"
     top_rated     = sorted(
@@ -3294,6 +3468,10 @@ async def get_stats():
     return {
         "total":          total,
         "total_episodes": total_eps,
+        "total_movies":   ra["peliculas"],
+        "movie_hours":    round(ra["minutos_peliculas"] / 60, 1),
+        "titles_watched": _titulos_vistos(animes),
+        "rewatches":      sum(stats_util.veces_extra(a) for a in animes),
         "total_hours":    round(total_min / 60, 1),
         "avg_score":      avg_score,
         "favorite_genre": fav_genre,
@@ -3306,6 +3484,18 @@ async def get_stats():
         "mangas":         len(mangas),
         "capitulos_manga": sum(int(a.get("episodios_vistos") or 0) for a in mangas),
     }
+
+def _titulos_vistos(animes: list[dict]) -> int:
+    """v2.18.32: obras vistas: una saga entera (todas sus temporadas) cuenta como
+    UN título. Cuenta la caja si has terminado algo de ella."""
+    import franquicias as fq_mod
+    try:
+        grupos = fq_mod.agrupar_franquicias([a for a in animes if (a.get("tipo") or "anime") != "manga"],
+                                            _relaciones_guardadas(), raiz_de=_raiz_de_saga_fn())
+    except Exception:
+        return sum(1 for a in animes if a.get("estado_usuario") in ("completado", "completed"))
+    return sum(1 for g in grupos if any(a.get("estado_usuario") in ("completado", "completed") for a in g["animes"]))
+
 
 def _viendo_ahora(items: list[dict], n: int = 6) -> list[dict]:
     """v2.18.1: lo que estás viendo (o leyendo), lo tocado más recientemente primero."""
@@ -3369,6 +3559,63 @@ async def stats_biblioteca(tipo: str = "manga"):
             "by_state": by_state,
             "genres": dict(sorted(genres.items(), key=lambda x: -x[1])[:16]),
             "top_rated": top, "watching": viendo, "recently_added": recientes}
+
+
+@app.get("/api/stats/total")
+async def stats_total():
+    """v2.18.32: pestaña «Total»: anime + manga + series y pelis, con las horas
+    sumadas y un resumen conjunto."""
+    import stats_util
+    todos = db.listar_animes()
+    animes = [a for a in todos if (a.get("tipo") or "anime") != "manga"]
+    mangas = [a for a in todos if (a.get("tipo") or "anime") == "manga"]
+    media = [dict(m, nombre=m.get("titulo") or "") for m in db.listar_media()]
+    ra = stats_util.resumen_anime(animes)
+    caps = sum(stats_util.capitulos_leidos(a) for a in mangas)
+    min_manga = caps * 5                          # ~5 min por capítulo
+    pelis_media = [m for m in media if (m.get("tipo") or "pelicula") == "pelicula"]
+    series_media = [m for m in media if m.get("tipo") == "serie"]
+    min_pelis_media = sum(stats_util.media_vistos(m)[1] for m in pelis_media)
+    eps_series = sum(stats_util.media_vistos(m)[0] for m in series_media)
+    min_series = eps_series * 42                   # episodio de serie occidental
+    hecho = ("completado", "completed")
+    partes = [
+        {"id": "anime", "nombre": "Anime", "minutos": ra["minutos"] - ra["minutos_peliculas"]},
+        {"id": "pelis_anime", "nombre": "Películas de anime", "minutos": ra["minutos_peliculas"]},
+        {"id": "manga", "nombre": "Manga", "minutos": min_manga},
+        {"id": "series", "nombre": "Series", "minutos": min_series},
+        {"id": "pelis", "nombre": "Películas", "minutos": min_pelis_media},
+    ]
+    total_min = sum(p["minutos"] for p in partes)
+    for p in partes:
+        p["horas"] = round(p["minutos"] / 60, 1)
+        p["pct"] = round(p["minutos"] * 100 / total_min, 1) if total_min else 0
+    genres: dict[str, int] = {}
+    for x in todos + media:
+        if x.get("estado_usuario") not in hecho and not int(x.get("episodios_vistos") or 0):
+            continue
+        for g in generos.separar(x.get("genero")):
+            g = generos.nombre(g)
+            if g:
+                genres[g] = genres.get(g, 0) + 1
+    notas = [x for x in todos + media if x.get("puntuacion")]
+    top = sorted(notas, key=lambda x: float(x["puntuacion"]), reverse=True)[:8]
+    return {
+        "horas": round(total_min / 60, 1),
+        "dias": round(total_min / 1440, 1),
+        "partes": partes,
+        "titulos": len(todos) + len(media),
+        "terminados": sum(1 for x in todos + media if x.get("estado_usuario") in hecho),
+        "titulos_vistos": _titulos_vistos(animes) + sum(1 for x in mangas + media if x.get("estado_usuario") in hecho),
+        "episodios": ra["episodios"] + eps_series,
+        "peliculas": ra["peliculas"] + sum(stats_util.media_vistos(m)[0] for m in pelis_media),
+        "capitulos": caps,
+        "revisiones": sum(stats_util.veces_extra(a) for a in animes),
+        "nota_media": round(sum(float(x["puntuacion"]) for x in notas) / len(notas), 2) if notas else 0,
+        "generos": dict(sorted(genres.items(), key=lambda x: -x[1])[:10]),
+        "top": [{"nombre": x.get("nombre"), "puntuacion": x.get("puntuacion"), "imagen": x.get("imagen") or x.get("poster") or "",
+                 "tipo": "manga" if x.get("tipo") == "manga" else ("media" if "titulo" in x else "anime")} for x in top],
+    }
 
 
 # ── Importar desde texto ─────────────────────────────────────────────────────
@@ -4160,6 +4407,57 @@ def copia_recuperar(req: CopiaRecuperarRequest):
     return r
 
 
+@app.post("/api/copia/recuperar-archivo")
+def copia_recuperar_archivo(file: UploadFile = File(...)):
+    """v2.18.32: recuperar desde un archivo de copia que tengas a mano (el que te
+    llegó por Telegram, uno descargado, el de otro PC…). Antes de sustituir nada,
+    la lista actual se guarda en backups/."""
+    import tempfile as _tf
+    contenido = file.file.read(200 * 1024 * 1024 + 1)
+    if len(contenido) > 200 * 1024 * 1024:
+        raise HTTPException(413, "El archivo es demasiado grande.")
+    with _tf.TemporaryDirectory() as tmp:
+        ruta = Path(tmp) / "copia.zip"
+        ruta.write_bytes(contenido)
+        if not copia_nube.leer_info(ruta):
+            raise HTTPException(400, "Ese archivo no es una copia de Miraru.")
+        try:
+            r = copia_nube.recuperar(ruta)
+        except ValueError as e:
+            raise HTTPException(400, str(e)) from e
+    global _relaciones_cache, _franquicias_cache
+    _relaciones_cache = None
+    _franquicias_cache = None
+    return r
+
+
+@app.get("/api/copia/telegram")
+def copia_telegram_estado():
+    import avisos_telegram
+    return avisos_telegram.copia_estado()
+
+
+class CopiaTelegramRequest(BaseModel):
+    activa: Optional[bool] = None
+    ahora: bool = False
+
+
+@app.post("/api/copia/telegram")
+def copia_telegram(req: CopiaTelegramRequest):
+    import avisos_telegram
+    if req.activa is not None:
+        avisos_telegram.poner_copia(req.activa)
+    if req.ahora:
+        try:
+            r = avisos_telegram.mandar_copia(forzar=True)
+        except Exception as e:  # noqa: BLE001
+            raise HTTPException(502, f"Telegram no ha aceptado la copia: {e}") from e
+        if not r.get("ok"):
+            raise HTTPException(400, r.get("motivo") or "No se pudo mandar")
+        return {**avisos_telegram.copia_estado(), "mandada": True}
+    return avisos_telegram.copia_estado()
+
+
 # ── Traer la lista de AniList o MyAnimeList de golpe (v2.17) ──────────────────
 
 class ImportarAniListRequest(BaseModel):
@@ -4327,9 +4625,6 @@ class GrupoCompletarRequest(BaseModel):
     nombres: list[str]
 
 
-_SIN_ESTRENAR = {"próximamente", "proximamente", "not_yet_released", "not yet aired", "upcoming"}
-
-
 def _completar_grupo(nombres: list) -> dict:
     """v2.18.28: «Completar todo» en un grupo. Cada anime que ya terminó de emitirse
     pasa a completado con todos sus episodios; lo que sigue en emisión se pone al
@@ -4341,7 +4636,7 @@ def _completar_grupo(nombres: list) -> dict:
         a = db.obtener_anime(nombre)
         if not a or a.get("estado_usuario") == "completado":
             continue
-        if (a.get("estado_anime") or "").strip().lower() in _SIN_ESTRENAR:
+        if emision.sin_estrenar(a):
             out["sin_estrenar"].append(nombre)
             continue
         vistos = int(a.get("episodios_vistos") or 0)
@@ -4403,6 +4698,8 @@ async def grupo_completar_deshacer(req: GrupoDeshacerRequest):
 
 class AnadirPorIdRequest(BaseModel):
     anilist_id: int = Field(ge=1)
+    tipo: str = "anime"                  # v2.18.32: también manga (desde «¿En qué orden lo leo?»)
+    estado: str = "pendiente"            # v2.18.32: «Ya lo he visto» → completado
 
 
 @app.post("/api/animes/por-id")
@@ -4412,13 +4709,30 @@ async def anadir_por_id(req: AnadirPorIdRequest):
     ya la tenías con otro nombre («Koe no Katachi»)."""
     loop = asyncio.get_running_loop()
 
+    manga = (req.tipo or "").lower() == "manga"
+    estado = req.estado if req.estado in ("pendiente", "viendo", "completado") else "pendiente"
+
     def _hacer():
-        r = SCRAPERS["anilist"].buscar_por_ids([req.anilist_id]) if "anilist" in SCRAPERS else {}
+        r = (SCRAPERS["anilist"].buscar_por_ids([req.anilist_id], media_type="MANGA" if manga else "ANIME")
+             if "anilist" in SCRAPERS else {})
         ficha = (r or {}).get(req.anilist_id) if isinstance(r, dict) else None
         if not ficha:
             return None, "no encontrado"
-        ok, msg = db.guardar_anime(ficha.__dict__.copy())
-        return ficha.nombre, ("" if ok else msg)
+        datos = ficha.__dict__.copy()
+        if manga:
+            datos["tipo"] = "manga"
+        ok, msg = db.guardar_anime(datos)
+        if not ok:
+            return ficha.nombre, msg
+        nombre = datos.get("nombre") or ficha.nombre
+        if estado != "pendiente":
+            fila = db.obtener_anime(nombre) if hasattr(db, "obtener_anime") else None
+            if estado == "completado" and fila and not emision.puede_completar(fila):
+                estado_final = "viendo"          # aún en emisión o sin estrenar: lo visto hasta hoy no
+            else:
+                estado_final = estado
+            db.actualizar_anime(nombre, {"estado_usuario": estado_final})
+        return nombre, ""
 
     nombre, msg = await loop.run_in_executor(executor, _hacer)
     if msg == "no encontrado":
@@ -5475,21 +5789,27 @@ _TOP_CACHE: dict = {}
 
 @app.get("/api/recomendaciones/top")
 async def api_reco_top():
-    """v2.18.9: «Animes mejor valorados»: los 50 con mejor nota media de AniList
+    """v2.18.9: «Animes mejor valorados»: los 100 (antes 50) con mejor nota media de AniList
     (con un mínimo de popularidad para que no se cuelen rarezas con 40 votos).
     Los que ya tienes salen marcados, no se quitan: es un ranking."""
     aviso = ""
     if _TOP_CACHE.get("t", 0) > _time.time() - 12 * 3600 and _TOP_CACHE.get("d"):
         items = _TOP_CACHE["d"]
     else:
-        q = """query { Page(page:1, perPage:50) {
-            media(sort:SCORE_DESC, type:ANIME, isAdult:false, popularity_greater:20000, format_in:[TV,MOVIE,ONA,OVA,TV_SHORT]) {
+        # v2.18.32: los 100 (dos páginas de 50 en una sola consulta).
+        _campos = """media(sort:SCORE_DESC, type:ANIME, isAdult:false, popularity_greater:20000, format_in:[TV,MOVIE,ONA,OVA,TV_SHORT]) {
               id title { romaji english } coverImage { large } siteUrl genres episodes format
-              averageScore popularity seasonYear } } }"""
+              averageScore popularity seasonYear }"""
+        q = "query { p1: Page(page:1, perPage:50) { " + _campos + " } p2: Page(page:2, perPage:50) { " + _campos + " } }"
         data, fallo = await asyncio.get_running_loop().run_in_executor(
-            executor, lambda: _anilist_con_error(q, {}, timeout=15))
+            executor, lambda: _anilist_con_error(q, {}, timeout=20))
         items = []
-        for m in ((data or {}).get("Page") or {}).get("media") or []:
+        _medias = [m for k in ("p1", "p2", "Page") for m in (((data or {}).get(k) or {}).get("media") or [])]
+        _vistos_top: set = set()
+        for m in _medias:
+            if not m or m.get("id") in _vistos_top:
+                continue
+            _vistos_top.add(m.get("id"))
             t = m.get("title") or {}
             items.append({"id": m.get("id"), "nombre": (t.get("english") or t.get("romaji") or "").strip(),
                           "romaji": (t.get("romaji") or "").strip(),
@@ -6816,6 +7136,8 @@ async def actualizar_anime(nombre: str, req: ActualizarRequest, estricto: bool =
                     and vistos_n > total and vistos_n > int(prev.get("episodios_vistos") or 0)):
                 raise HTTPException(409, f"Solo tiene {total} episodios. Si has seguido con la siguiente "
                                          "temporada, márcala en su propia ficha.")
+            if campos.get("estado_usuario") == "completado" and emision.sin_estrenar(prev):
+                raise HTTPException(409, "Aún no se ha estrenado: no se puede marcar como completado.")
             if campos.get("estado_usuario") == "completado" and not emision.puede_completar(prev, vistos_n):
                 t = emision.total(prev)
                 raise HTTPException(409, "Aún está en emisión" + (f" ({em or '?'} de {t} episodios)" if t else "")

@@ -194,7 +194,7 @@ def _ordenar_miembros(members: list[dict]) -> None:
 
 
 def agrupar_franquicias(animes: list[dict],
-                        relaciones: dict | None = None) -> list[dict]:
+                        relaciones: dict | None = None, raiz_de=None) -> list[dict]:
     """Agrupa una lista de animes en franquicias.
 
     `relaciones`: {anilist_id: [ids relacionados]} (opcional, de AniList).
@@ -251,6 +251,23 @@ def agrupar_franquicias(animes: list[dict],
                 j = por_id.get(int(rel))
                 if j is not None and _tipo(i) == _tipo(j):
                     uf.unir(i, j)
+
+    # 3b. v2.18.32: misma saga aunque falte lo de en medio (sagas.py): `raiz_de(a)`
+    #     da la raíz de la saga de cada anime (o None si no se sabe).
+    if raiz_de:
+        por_raiz: dict[tuple, int] = {}
+        for i in automaticos:
+            try:
+                r = raiz_de(animes[i])
+            except Exception:
+                r = None
+            if not r:
+                continue
+            k = (_tipo(i), int(r))
+            if k in por_raiz:
+                uf.unir(por_raiz[k], i)
+            else:
+                por_raiz[k] = i
 
     # 4. Grupos: automáticos por componente, manuales por nombre. Si un grupo
     #    automático se llama igual que uno manual, se juntan.

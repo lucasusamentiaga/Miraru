@@ -391,9 +391,11 @@
     if (enEmision && +a.eps_emitidos > 0) emitidos = Math.max(+a.eps_emitidos, vistos);   // visto = ya ha salido
     else if (enEmision && /^\d+\+$/.test(caps)) emitidos = parseInt(caps, 10);
     var tope = emitidos || total;
-    return {vistos: vistos, total: total, emitidos: emitidos, enEmision: enEmision, tope: tope,
+    // v2.18.32: lo que aún no se ha estrenado no se puede dar por visto
+    var sinEstrenar = !manga && /^(sin estrenar|pr[oó]ximamente|not.?yet|upcoming)/i.test(String(a.estado_anime || "").trim());
+    return {vistos: vistos, total: total, emitidos: emitidos, enEmision: enEmision, tope: tope, sinEstrenar: sinEstrenar,
             alDia: tope > 0 && vistos >= tope,
-            puedeCompletar: !enEmision || (total > 0 && vistos >= total)};
+            puedeCompletar: !sinEstrenar && (!enEmision || (total > 0 && vistos >= total))};
   };
 
   // v2.17.2: Ko-fi (apoyar Miraru). Primero de la fila y también en el móvil.

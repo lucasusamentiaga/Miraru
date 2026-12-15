@@ -24,6 +24,8 @@ RESUMEN = {"SUMMARY", "COMPILATION"}
 
 _MIN_EP = 24            # minutos por episodio, para el tiempo total
 _MIN_PELI = 110
+_MIN_CAP = 5            # v2.18.32: minutos por capítulo de manga (lectura)
+MANGA = {"MANGA"}
 
 
 def _fecha(e: dict) -> tuple:
@@ -38,18 +40,23 @@ def _caps(e: dict) -> int:
 
 
 def _minutos(e: dict) -> int:
+    if (e.get("formato") or "") in ("MANGA", "NOVEL", "ONE_SHOT"):
+        return max(_caps(e), 1) * _MIN_CAP if e.get("formato") != "NOVEL" else _caps(e) * 15
     if (e.get("formato") or "") == "MOVIE":
         return _MIN_PELI
     n = _caps(e)
     return n * (12 if (e.get("formato") or "") == "TV_SHORT" else _MIN_EP) if n else 0
 
 
-def ordenar(entradas: list[dict]) -> list[dict]:
-    """Devuelve las entradas en orden de visionado, cada una con `tipo`
-    ("principal" | "extra" | "resumen" | "alternativa"), `motivo` y, si es un
-    extra, `tras` (el anilist_id del que sale)."""
+def ordenar(entradas: list[dict], tipo_obra: str = "anime") -> list[dict]:
+    """Devuelve las entradas en orden de visionado (o de lectura, si
+    `tipo_obra="manga"`), cada una con `tipo` ("principal" | "extra" |
+    "resumen" | "alternativa"), `motivo` y, si es un extra, `tras` (el
+    anilist_id del que sale)."""
     if not entradas:
         return []
+    manga = tipo_obra == "manga"
+    series_fmt = MANGA if manga else SERIES
     por_id = {int(e["anilist_id"]): e for e in entradas if e.get("anilist_id")}
     ids = set(por_id)
     # Relaciones dentro de la saga: rel[a] = [(tipo, b)] = «b es <tipo> de a»
@@ -70,7 +77,7 @@ def ordenar(entradas: list[dict]) -> list[dict]:
 
     # Raíz de la historia: la serie más vista que no esté apartada (o la que se buscó).
     candidatas = [e for e in entradas if e.get("anilist_id") and int(e["anilist_id"]) not in apartadas]
-    series = [e for e in candidatas if (e.get("formato") or "") in SERIES]
+    series = [e for e in candidatas if (e.get("formato") or "") in series_fmt]
     pool = series or candidatas or entradas
     raiz = max(pool, key=lambda e: ((e.get("popularidad") or 0), bool(e.get("raiz"))))
     raiz_id = int(raiz.get("anilist_id") or 0)
@@ -87,7 +94,7 @@ def ordenar(entradas: list[dict]) -> list[dict]:
             if j in principal or j in apartadas:
                 continue
             f = (por_id[j].get("formato") or "")
-            if f in SERIES or f == "MOVIE" or (f in ("OVA", "SPECIAL") and _caps(por_id[j]) >= 6):
+            if f in series_fmt or (not manga and (f == "MOVIE" or (f in ("OVA", "SPECIAL") and _caps(por_id[j]) >= 6))):
                 principal.add(j)
                 pendientes.append(j)
 
@@ -144,7 +151,8 @@ def ordenar(entradas: list[dict]) -> list[dict]:
         o = origen.get(i)
         motivo = {
             "principal": "Película de la historia: no te la saltes" if f == "MOVIE" else "Historia principal",
-            "extra": {"MOVIE": "Película extra", "OVA": "OVA", "SPECIAL": "Especial"}.get(f, "Spin-off") + ": opcional",
+            "extra": {"MOVIE": "Película extra", "OVA": "OVA", "SPECIAL": "Especial", "NOVEL": "Novela",
+                      "ONE_SHOT": "One-shot"}.get(f, "Spin-off") + ": opcional",
             "resumen": "Resumen de lo que ya has visto: puedes saltarla",
             "alternativa": ("La misma historia en película: puedes saltarla" if f == "MOVIE"
                             else "Otra versión de la misma historia: elige una"),

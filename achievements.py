@@ -19,8 +19,8 @@ def _L(id_, nombre, desc, emblema, tier, cat, metrica, meta):
 
 
 # Categorías, en el orden en que se enseñan.
-CATEGORIAS = [("biblioteca", "Biblioteca"), ("visionado", "Visionado"),
-              ("constancia", "Constancia"), ("gusto", "Gusto"), ("rango", "Rango ninja")]
+CATEGORIAS = [("biblioteca", "Biblioteca"), ("visionado", "Visionado"), ("sagas", "Sagas y maratones"),
+              ("manga", "Manga"), ("constancia", "Constancia"), ("gusto", "Gusto"), ("rango", "Rango ninja")]
 
 LOGROS = [
     _L("primer_paso",   "Primer paso",   "Añade tu primer título",          "spark", "bronce", "biblioteca", "total", 1),
@@ -44,6 +44,22 @@ LOGROS = [
     _L("critico",       "Crítico",       "Puntúa 20 títulos",               "star",  "plata",  "gusto", "puntuados", 20),
     _L("cronista",      "Cronista",      "Puntúa 100 títulos",              "star",  "oro",    "gusto", "puntuados", 100),
     _L("enamorado",     "Enamorado",     "Marca 10 títulos como favoritos", "heart", "plata",  "gusto", "favoritos", 10),
+    # ── v2.18.32: más logros y más variados ──
+    _L("seriefilo",     "Seriéfilo",     "Completa 10 series que no son anime", "film", "plata", "visionado", "series_completadas", 10),
+    _L("gran_pantalla", "Gran pantalla", "Ve 10 películas de anime",        "film",  "plata",  "visionado", "pelis_anime", 10),
+    _L("tiempo_vida",   "Toda una vida", "2000 horas de visionado",          "clock", "oro",    "visionado", "horas", 2000),
+    _L("saga_cerrada",  "Saga cerrada",  "Termina una saga entera, todas sus temporadas", "layers", "bronce", "sagas", "sagas_completas", 1),
+    _L("cazasagas",     "Cazasagas",     "Termina 10 sagas enteras",         "layers", "oro",   "sagas", "sagas_completas", 10),
+    _L("largo_aliento", "Largo aliento", "Completa un anime de 100 episodios o más", "mountain", "plata", "sagas", "largo", 100),
+    _L("gran_viaje",    "El gran viaje", "Completa un anime de 500 episodios o más", "mountain", "oro", "sagas", "largo", 500),
+    _L("otra_vez",      "Otra vez",      "Vuelve a ver un anime que ya terminaste", "repeat", "bronce", "sagas", "revisiones", 1),
+    _L("obsesion",      "Obsesión sana", "Ve el mismo anime 5 veces",        "repeat", "oro",   "sagas", "max_veces", 5),
+    _L("lector",        "Lector",        "Añade tu primer manga",            "book",  "bronce", "manga", "mangas", 1),
+    _L("devoralibros",  "Devoralibros",  "Lee 500 capítulos de manga",       "book",  "plata",  "manga", "capitulos_manga", 500),
+    _L("biblioteca_viva", "Tomo a tomo", "Lee 2000 capítulos de manga",     "book",  "oro",    "manga", "capitulos_manga", 2000),
+    _L("explorador",    "Explorador",    "Termina títulos de 10 géneros distintos", "compass", "plata", "gusto", "generos", 10),
+    _L("todoterreno",   "Todoterreno",   "Termina títulos de 18 géneros distintos", "compass", "oro", "gusto", "generos", 18),
+    _L("matricula",     "Matrícula de honor", "Pon un 10 a 5 títulos",       "crown", "plata",  "gusto", "dieces", 5),
     # ── Rangos ninja (por horas): se enseñan como una línea de rangos, no en
     # la cuadrícula, pero cuentan como logros (y dan su XP).
     _L("genin",  "Genin",  "10 horas vistas — tu camino ninja empieza",     "kunai",    "bronce", "rango", "horas", 10),
@@ -56,7 +72,10 @@ LOGROS = [
 # Claves que el predicado puede usar; se rellenan a 0 si faltan.
 _KEYS = ("total", "animes", "series", "peliculas", "episodios", "completados",
          "pelis_completadas", "puntuados", "horas", "racha_max", "racha_actual",
-         "favoritos", "racha_apertura_max")
+         "favoritos", "racha_apertura_max",
+         # v2.18.32
+         "series_completadas", "pelis_anime", "sagas_completas", "largo", "revisiones", "max_veces",
+         "mangas", "capitulos_manga", "generos", "dieces")
 
 
 def _num(v) -> float:

@@ -23,6 +23,14 @@ from __future__ import annotations
 import re
 
 EN_EMISION = {"en emisión", "en emision", "releasing", "currently airing", "airing"}
+# v2.18.32: lo que aún no ha salido no se puede dar por visto (ni a mano ni con el
+# ✓ de un grupo).
+SIN_ESTRENAR = {"sin estrenar", "próximamente", "proximamente", "not_yet_released", "not yet released",
+                "not yet aired", "upcoming"}
+
+
+def sin_estrenar(a: dict) -> bool:
+    return (a.get("estado_anime") or "").strip().lower() in SIN_ESTRENAR
 
 
 def en_emision(a: dict) -> bool:
@@ -62,6 +70,8 @@ def tope(a: dict) -> int:
 
 
 def puede_completar(a: dict, vistos: int | None = None) -> bool:
+    if (a.get("tipo") or "anime") != "manga" and sin_estrenar(a):
+        return False
     if (a.get("tipo") or "anime") == "manga" or not en_emision(a):
         return True
     v = int(a.get("episodios_vistos") or 0) if vistos is None else int(vistos)

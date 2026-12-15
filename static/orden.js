@@ -80,7 +80,8 @@
 [data-motion="reducido"] .mor,[data-motion="reducido"] .mor-fondo,[data-motion="reducido"] .mor-paso{animation:none}
 @media (prefers-reduced-motion:reduce){.mor,.mor-fondo,.mor-paso{animation:none}}`;
 
-  const FORMATO = {TV: 'Serie', TV_SHORT: 'Serie corta', ONA: 'Serie web', MOVIE: 'Película', OVA: 'OVA', SPECIAL: 'Especial'};
+  const FORMATO = {TV: 'Serie', TV_SHORT: 'Serie corta', ONA: 'Serie web', MOVIE: 'Película', OVA: 'OVA', SPECIAL: 'Especial',
+                   MANGA: 'Manga', NOVEL: 'Novela', ONE_SHOT: 'One-shot'};
 
   function el(tag, cls, txt) {
     const e = document.createElement(tag);
@@ -94,14 +95,18 @@
   }
   const horas = h => h >= 1 ? '~' + h + ' h' : '<1 h';
 
-  async function abrir(nombre) {
+  // v2.18.32: opts = {tipo: 'anime'|'manga', anilist_id}. Con el ID la saga sale
+  // de lo que ya tienes (fiable); el manga tiene su propia saga y se «lee».
+  async function abrir(nombre, opts) {
     if (!nombre || document.querySelector('.mor-fondo')) return;
+    opts = opts || {};
+    const manga = opts.tipo === 'manga';
     css();
     const fondo = el('div', 'mor-fondo');
     const caja = el('div', 'mor');
     caja.setAttribute('role', 'dialog'); caja.setAttribute('aria-modal', 'true'); caja.setAttribute('aria-labelledby', 'mor-t');
     const cab = el('div', 'mor-cab');
-    const h = el('h2', null, '¿En qué orden lo veo?'); h.id = 'mor-t';
+    const h = el('h2', null, manga ? '¿En qué orden lo leo?' : '¿En qué orden lo veo?'); h.id = 'mor-t';
     const saga = el('p', 'mor-saga'); saga.textContent = nombre; saga.setAttribute('data-no-i18n', '');
     const x = el('button', 'mor-x', '×'); x.type = 'button'; x.setAttribute('aria-label', tr('Cerrar'));
     cab.append(h, saga, x);
@@ -121,24 +126,26 @@
 
     let d = null;
     try {
-      const r = await fetch('/api/orden', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({nombre})});
+      const r = await fetch('/api/orden', {method: 'POST', headers: {'Content-Type': 'application/json'},
+                                           body: JSON.stringify({nombre, tipo: manga ? 'manga' : 'anime', anilist_id: +opts.anilist_id || 0})});
       if (r.ok) d = await r.json();
     } catch (_) { /* sin conexión */ }
     if (!fondo.isConnected) return;
     if (!d || !d.ok || !(d.pasos || []).length) {
-      espera.querySelector('p').textContent = tr(d ? 'No he encontrado más temporadas ni películas: este anime va solo.'
-                                                  : 'Ahora mismo no se puede consultar. Inténtalo en un rato.');
+      espera.querySelector('p').textContent = tr(!d ? 'Ahora mismo no se puede consultar. Inténtalo en un rato.'
+                                                  : manga ? 'No he encontrado más partes ni historias paralelas: este manga va solo.'
+                                                  : 'No he encontrado más temporadas ni películas: este anime va solo.');
       return;
     }
     saga.textContent = d.nombre;
-    pintar(cab, cuerpo, d, cerrar);
+    pintar(cab, cuerpo, d, cerrar, manga);
   }
 
-  function pintar(cab, cuerpo, d, cerrar) {
+  function pintar(cab, cuerpo, d, cerrar, manga) {
     const r = d.resumen || {};
     const res = el('p', 'mor-res');
     const b1 = document.createElement('b');
-    b1.textContent = r.principales + ' ' + tr(r.principales === 1 ? 'imprescindible' : 'imprescindibles') + ' · ' + horas(r.horas_principal);
+    b1.textContent = r.principales + ' ' + tr(r.principales === 1 ? 'imprescindible' : 'imprescindibles') + ' · ' + horas(r.horas_principal) + (manga ? ' ' + tr('de lectura') : '');
     res.append(b1);
     const resto = [];
     if (r.extras) resto.push(r.extras + ' ' + tr(r.extras === 1 ? 'extra opcional' : 'extras opcionales'));
@@ -176,9 +183,12 @@
       if (p.imagen) img.src = p.imagen; else img.style.visibility = 'hidden';
       const t = el('div', 'mor-t');
       const nom = document.createElement('b'); nom.textContent = p.nombre; nom.setAttribute('data-no-i18n', '');
-      if (i === d.siguiente) { const a = el('span', 'mor-aqui', p.mio ? 'Vas por aquí' : 'Empieza aquí'); nom.append(a); }
+      if (i === d.siguiente) {
+        const yaViste = d.pasos.slice(0, i).some(q => q.mio && q.mio.estado === 'completado');
+        nom.append(el('span', 'mor-aqui', p.mio ? 'Vas por aquí' : yaViste ? 'Lo siguiente' : 'Empieza aquí'));
+      }
       const meta = [tr(FORMATO[p.formato] || p.formato)];
-      if (p.formato !== 'MOVIE' && p.capitulos && p.capitulos !== '?') meta.push(p.capitulos + ' eps');
+      if (p.formato !== 'MOVIE' && p.capitulos && p.capitulos !== '?') meta.push(p.capitulos + (manga ? ' caps' : ' eps'));
       meta.push(p.anio ? String(p.anio) : tr('Próximamente'));
       if (p.mio && !visto && p.mio.vistos) meta.push(tr('vas por el') + ' ' + p.mio.vistos);
       const sm = document.createElement('small'); sm.textContent = meta.join(' · '); sm.setAttribute('data-no-i18n', '');
@@ -186,7 +196,7 @@
       t.append(nom, sm, et);
       const acc = el('div', 'mor-acc');
       if (p.mio) {
-        if (visto) acc.append(el('span', 'mor-ok', '✓ Visto'));
+        if (visto) acc.append(el('span', 'mor-ok', manga ? '✓ Leído' : '✓ Visto'));
         else {
           const b = el('button', null, 'Abrir'); b.type = 'button';
           b.onclick = () => { cerrar(); if (typeof window.abrirModal === 'function') window.abrirModal(encodeURIComponent(p.mio.nombre)); else location.href = '/app#anime=' + encodeURIComponent(p.mio.nombre); };
@@ -198,7 +208,7 @@
           b.disabled = true; b.textContent = '…';
           try {
             const rr = await fetch('/api/animes/por-id', {method: 'POST', headers: {'Content-Type': 'application/json'},
-                                                          body: JSON.stringify({anilist_id: p.anilist_id})});
+                                                          body: JSON.stringify({anilist_id: p.anilist_id, tipo: manga ? 'manga' : 'anime'})});
             if (rr.ok || rr.status === 409) {
               const ok = el('span', 'mor-ok', rr.ok ? '✓ Añadido' : '✓ Ya en tu lista'); b.replaceWith(ok);
               window.dispatchEvent(new CustomEvent('miraru-lista-cambio'));
@@ -211,7 +221,8 @@
       lista.append(li);
     });
     cuerpo.innerHTML = '';
-    cuerpo.append(lista, el('p', 'mor-pie', 'Orden de estreno: el recomendado para no perderte ninguna sorpresa.'));
+    cuerpo.append(lista, el('p', 'mor-pie', manga ? 'Orden de publicación: el recomendado para no perderte ninguna sorpresa.'
+                                                  : 'Orden de estreno: el recomendado para no perderte ninguna sorpresa.'));
     ponerModo(solo);
     const aqui = lista.querySelector('.aqui');
     if (aqui && d.siguiente > 2) setTimeout(() => aqui.scrollIntoView({block: 'center'}), 60);

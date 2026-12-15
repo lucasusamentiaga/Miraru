@@ -6,7 +6,8 @@
 <meta name="referrer" content="no-referrer">
 <link rel="manifest" href="/static/manifest.json">
 <meta name="theme-color" content="#7c3aed">
-<link rel="icon" href="/static/icon.ico">
+<link rel="icon" type="image/svg+xml" href="/static/logo.svg?v=b2">
+<link rel="icon" href="/static/icon.ico?v=b2" sizes="any">
 <link rel="preconnect" href="https://s4.anilist.co" crossorigin>
 <link rel="dns-prefetch" href="https://s4.anilist.co">
 <title>Miraru</title>
@@ -693,6 +694,86 @@ body.sel-mode .ac .salir{display:none}
 
 /* Preview modal */
 .preview-header{display:flex;gap:14px;margin-bottom:16px}
+/* v2.18.32: nota 1–10 en la tarjeta */
+.nota-chip{display:inline-flex;align-items:baseline;gap:1px;margin-top:3px;padding:2px 7px;border-radius:99px;border:1px solid var(--border);
+  background:transparent;color:var(--muted);font:600 10.5px/1.3 Inter,system-ui,sans-serif;cursor:pointer;font-variant-numeric:tabular-nums;
+  transition:border-color .15s,color .15s,background .15s}
+.nota-chip:hover{border-color:var(--accent2);color:var(--fg)}
+.nota-chip.on{background:color-mix(in srgb,var(--accent) calc(var(--k) * 1%),transparent);border-color:transparent;color:#fff}
+.nota-chip b{font-size:12px;font-weight:800}
+.nota-chip.on span{opacity:.75;font-size:9.5px}
+.nota-chip:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.ac:not(:hover) .nota-chip:not(.on){opacity:0}
+@media (hover:none){.ac .nota-chip:not(.on){opacity:1}}
+.nota-pop{position:fixed;z-index:400;padding:10px;border-radius:14px;background:var(--card);border:1px solid var(--border);
+  box-shadow:0 14px 36px -12px rgba(0,0,0,.6);animation:notaIn .18s cubic-bezier(.22,1,.36,1)}
+.nota-pop-t{font-size:12px;font-weight:600;color:var(--muted);margin:0 2px 7px}
+.nota-pop-g{display:grid;grid-template-columns:repeat(5,34px);gap:4px}
+.nota-pop-g button{height:32px;border-radius:8px;border:1px solid var(--border);background:var(--card2);color:var(--muted);cursor:pointer;
+  font:700 13px Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;transition:background .12s,color .12s}
+.nota-pop-g button.on{background:color-mix(in srgb,var(--accent) calc(var(--k) * 1%),var(--card2));border-color:transparent;color:#fff}
+.nota-pop-g button:focus-visible{outline:2px solid var(--accent2);outline-offset:1px}
+@keyframes notaIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.nota-pop{animation:none}}
+/* ── v2.18.32: ficha «Editar anime» ───────────────────────────────────── */
+#modal-edit .modal{padding-top:22px}
+#modal-edit .preview-header{gap:16px;margin-bottom:14px;align-items:flex-start}
+#modal-edit .preview-header img{width:92px;height:130px;border-radius:12px;background:linear-gradient(150deg,var(--card2),var(--border))}
+#modal-edit .preview-header .meta h4{font:700 18px/1.25 "Space Grotesk",Inter,system-ui,sans-serif;text-wrap:balance;margin-bottom:5px}
+#edit-title{font-size:13px;font-weight:600;color:var(--muted);margin-bottom:12px}
+.fx-oculto{position:absolute!important;width:1px!important;height:1px!important;opacity:0;pointer-events:none;overflow:hidden}
+.fx-sec{margin:0 0 16px}
+.fx-cab{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:7px}
+.fx-lbl{font-size:12px;font-weight:600;color:var(--muted)}
+.fx-total{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.fx-aviso{margin:7px 0 0;font-size:12px;color:var(--warn,#f59e0b)}
+/* Estado: control segmentado */
+.fx-estado{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;padding:3px;border-radius:12px;background:var(--card2);border:1px solid var(--border)}
+.fx-estado button{border:0;background:transparent;color:var(--muted);border-radius:9px;padding:8px 4px 7px;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;gap:3px;font:600 11.5px/1.1 Inter,system-ui,sans-serif;transition:background .18s,color .18s}
+.fx-estado button .i{display:block;height:16px;line-height:0;opacity:.75;transition:opacity .18s}
+.fx-estado button:hover:not(:disabled){color:var(--fg);background:color-mix(in srgb,var(--fg) 6%,transparent)}
+.fx-estado button[aria-checked="true"]{background:var(--accent);color:#fff;box-shadow:0 2px 10px -2px color-mix(in srgb,var(--accent) 70%,transparent)}
+.fx-estado button[aria-checked="true"] .i{opacity:1}
+.fx-estado button:disabled{opacity:.38;cursor:not-allowed}
+.fx-estado button:focus-visible{outline:2px solid var(--accent2);outline-offset:1px}
+/* Progreso */
+.fx-paso{display:grid;grid-template-columns:38px 76px 38px minmax(0,1fr);align-items:center;gap:6px}
+.fx-paso--c{grid-template-columns:38px 54px 38px minmax(0,1fr)}
+.fx-pb{height:38px;border-radius:10px;border:1px solid var(--border);background:var(--card2);color:var(--fg);font-size:18px;line-height:1;cursor:pointer;transition:border-color .15s,background .15s}
+.fx-pb:hover:not(:disabled){border-color:var(--accent2);background:color-mix(in srgb,var(--accent) 12%,var(--card2))}
+.fx-pb:disabled{opacity:.35;cursor:default}
+.fx-pb:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.fx-paso input{height:38px;text-align:center;font:700 16px Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;padding:0 4px;-moz-appearance:textfield}
+.fx-paso input::-webkit-inner-spin-button,.fx-paso input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.fx-barra{height:6px;border-radius:99px;background:var(--border);overflow:hidden;margin-left:6px}
+.fx-barra i{display:block;height:100%;width:0;border-radius:inherit;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .35s cubic-bezier(.22,1,.36,1)}
+.fx-paso output{display:grid;place-items:center;height:38px;border-radius:10px;background:var(--card2);border:1px solid var(--border);font:700 16px Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.fx-veces-txt{margin-left:6px;font-size:12px;color:var(--muted);line-height:1.35}
+/* Nota 1–10 */
+.fx-nota{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px}
+.fx-nota button{height:36px;border-radius:9px;border:1px solid var(--border);background:var(--card2);color:var(--muted);cursor:pointer;
+  font:700 13px Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;transition:background .15s,color .15s,border-color .15s,transform .15s cubic-bezier(.22,1,.36,1)}
+.fx-nota button:hover{border-color:var(--accent2);color:var(--fg)}
+.fx-nota button.on{background:color-mix(in srgb,var(--accent) calc(var(--k) * 1%),var(--card2));border-color:transparent;color:#fff}
+.fx-nota button[aria-checked="true"]{transform:translateY(-2px);box-shadow:0 4px 12px -4px color-mix(in srgb,var(--accent) 80%,transparent)}
+.fx-nota button:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.fx-nota-v{font-size:13px;color:var(--fg);font-weight:600}
+.fx-nota-v b{font:800 15px "Space Grotesk",Inter,sans-serif;color:var(--light);margin-right:6px;font-variant-numeric:tabular-nums}
+.fx-nota-v .q{font-size:11px;font-weight:500;color:var(--muted);margin-left:8px;cursor:pointer;text-decoration:underline;text-underline-offset:2px;background:none;border:0;padding:0}
+/* Favorito y avisos */
+.fx-chips{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 10px}
+.fx-chip{position:relative;cursor:pointer;user-select:none}
+.fx-chip[hidden]{display:none}
+.fx-chip input{position:absolute;opacity:0;pointer-events:none}
+.fx-chip > span{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:99px;border:1px solid var(--border);background:var(--card2);
+  font-size:12.5px;color:var(--muted);transition:background .15s,border-color .15s,color .15s}
+.fx-chip:hover > span{border-color:var(--accent2);color:var(--fg)}
+.fx-chip input:checked + span{background:color-mix(in srgb,var(--accent) 22%,var(--card2));border-color:var(--accent);color:var(--fg)}
+.fx-chip input:focus-visible + span{outline:2px solid var(--accent);outline-offset:2px}
+[data-theme=light] .fx-nota button.on{color:#fff}
+@media (max-width:480px){.fx-estado button{font-size:10.5px;padding:7px 2px 6px}.fx-nota{grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media (prefers-reduced-motion:reduce){.fx-barra i,.fx-nota button,.fx-estado button{transition:none}}
 .btn-orden{display:flex;align-items:center;gap:9px;width:100%;margin:-4px 0 16px;padding:10px 13px;border-radius:11px;cursor:pointer;
   border:1px solid color-mix(in srgb,var(--accent) 40%,var(--border));background:color-mix(in srgb,var(--accent) 9%,transparent);
   color:var(--fg);font:600 13.5px/1.2 inherit;font-family:inherit;text-align:left;transition:background-color .18s,border-color .18s}
@@ -977,17 +1058,17 @@ body.sel-mode .ac .salir{display:none}
 <!-- Sistema visual unificado (theme.css) -->
 <link rel="stylesheet" href="/static/theme.css">
 <script src="/static/customize.js"></script>
-<script src="/static/retomar.js?v=2.18.31"></script>
-<script src="/static/novedades.js?v=2.18.31" defer></script>
-<script src="/static/selects.js?v=2.18.31" defer></script>
-<script src="/static/temporadas.js?v=2.18.31"></script>
-<script src="/static/primeros.js?v=2.18.31" defer></script>
-<script src="/static/tour.js?v=2.18.31" defer></script>
-<script src="/static/navegador.js?v=2.18.31" defer></script>
-<script src="/static/avisos.js?v=2.18.31" defer></script>
-<script src="/static/queveo.js?v=2.18.31" defer></script>
-<script src="/static/mascota.js?v=2.18.31" defer></script>
-<script src="/static/orden.js?v=2.18.31" defer></script>
+<script src="/static/retomar.js?v=2.18.32"></script>
+<script src="/static/novedades.js?v=2.18.32" defer></script>
+<script src="/static/selects.js?v=2.18.32" defer></script>
+<script src="/static/temporadas.js?v=2.18.32"></script>
+<script src="/static/primeros.js?v=2.18.32" defer></script>
+<script src="/static/tour.js?v=2.18.32" defer></script>
+<script src="/static/navegador.js?v=2.18.32" defer></script>
+<script src="/static/avisos.js?v=2.18.32" defer></script>
+<script src="/static/queveo.js?v=2.18.32" defer></script>
+<script src="/static/mascota.js?v=2.18.32" defer></script>
+<script src="/static/orden.js?v=2.18.32" defer></script>
 <script src="/static/i18n-dom.js" defer></script>
 <script src="/static/dialogos.js" defer></script>
 </head>
@@ -1021,25 +1102,43 @@ fetch('/api/version').then(r => r.json()).then(d => {
       <span>¿En qué orden lo veo?</span><span class="btn-orden-fl" aria-hidden="true">→</span>
     </button>
     <input type="hidden" id="edit-nombre">
-    <div class="field">
-      <label id="lbl-state">Estado</label>
-      <select id="edit-estado">
+    <!-- v2.18.32: ficha rediseñada. Los campos de siempre siguen aquí (algunos
+         ocultos) y guardarEdicion() los lee igual; los controles nuevos los rellenan. -->
+    <div class="fx-sec">
+      <div class="fx-cab"><span class="fx-lbl" id="lbl-state">Estado</span></div>
+      <div class="fx-estado" id="fx-estado" role="radiogroup" aria-labelledby="lbl-state"></div>
+      <select id="edit-estado" class="fx-oculto" tabindex="-1" aria-hidden="true" data-nativo>
         <option value="pendiente" id="opt-pending">Pendiente</option>
         <option value="viendo" id="opt-watching">Viendo</option>
         <option value="completado" id="opt-completed">Completado</option>
-        <option value="abandonado" id="opt-dropped">Abandonado</option>
         <option value="pausa" id="opt-paused">En pausa</option>
+        <option value="abandonado" id="opt-dropped">Abandonado</option>
       </select>
+      <p class="fx-aviso" id="fx-estado-aviso" hidden></p>
     </div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-      <div class="field">
-        <label id="lbl-score">Puntuación (0–10)</label>
-        <input type="number" id="edit-puntuacion" min="0" max="10" step="0.5">
+    <div class="fx-sec fx-prog">
+      <div class="fx-cab"><label class="fx-lbl" id="lbl-seen-ep" for="edit-vistos">Episodios vistos</label><span class="fx-total" id="fx-total"></span></div>
+      <div class="fx-paso">
+        <button type="button" class="fx-pb" id="fx-menos" aria-label="Uno menos">−</button>
+        <input type="number" id="edit-vistos" min="0" inputmode="numeric">
+        <button type="button" class="fx-pb" id="fx-mas" aria-label="Uno más">+</button>
+        <div class="fx-barra" aria-hidden="true"><i id="fx-barra"></i></div>
       </div>
-      <div class="field">
-        <label id="lbl-seen-ep">Episodios vistos</label>
-        <input type="number" id="edit-vistos" min="0">
+    </div>
+    <div class="fx-sec">
+      <div class="fx-cab"><span class="fx-lbl" id="lbl-score">Tu nota</span><span class="fx-nota-v" id="fx-nota-v" aria-live="polite"></span></div>
+      <div class="fx-nota" id="fx-nota" role="radiogroup" aria-labelledby="lbl-score"></div>
+      <input type="hidden" id="edit-puntuacion">
+    </div>
+    <div class="fx-sec fx-veces" id="edit-rewatch-wrap" hidden>
+      <div class="fx-cab"><span class="fx-lbl" id="lbl-rewatch">Veces que lo has visto</span></div>
+      <div class="fx-paso fx-paso--c">
+        <button type="button" class="fx-pb" id="fx-v-menos" aria-label="Una vez menos">−</button>
+        <output id="fx-veces" aria-live="polite">1</output>
+        <button type="button" class="fx-pb" id="fx-v-mas" aria-label="Una vez más">+</button>
+        <small class="fx-veces-txt" id="fx-veces-txt"></small>
       </div>
+      <input type="hidden" id="edit-rewatch" value="0">
     </div>
     <div id="manga-volumes-row" style="display:none;grid-template-columns:1fr 1fr;gap:10px">
       <div class="field">
@@ -1098,20 +1197,9 @@ fetch('/api/version').then(r => r.json()).then(d => {
       <div id="edit-fechas-eps" style="max-height:170px;overflow-y:auto;display:flex;flex-direction:column;gap:4px"></div>
     </div>
     </details>
-    <div style="display:flex;gap:16px;margin-bottom:8px;flex-wrap:wrap">
-      <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:13px;user-select:none">
-        <input type="checkbox" id="edit-favorito" style="accent-color:var(--accent);width:15px;height:15px">
-        ⭐ Favorito
-      </label>
-      <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:13px;user-select:none">
-        <input type="checkbox" id="edit-notif" style="accent-color:var(--accent);width:15px;height:15px">
-        🔔 Notificar nuevos eps
-      </label>
-      <!-- v2.17: cuántas veces lo has vuelto a ver entero -->
-      <label id="edit-rewatch-wrap" style="display:none;align-items:center;gap:6px;font-size:13px;user-select:none" title="Veces que lo has vuelto a ver entero">
-        🔁 <span id="lbl-rewatch">Revisionados</span>
-        <input type="number" id="edit-rewatch" min="0" max="99" style="width:56px;padding:4px 6px">
-      </label>
+    <div class="fx-chips">
+      <label class="fx-chip"><input type="checkbox" id="edit-favorito"><span>⭐ <span>Favorito</span></span></label>
+      <label class="fx-chip"><input type="checkbox" id="edit-notif"><span>🔔 <span>Avisarme de nuevos episodios</span></span></label>
     </div>
     <!-- v2.9: puntuaciones externas -->
     <div id="edit-scores" style="margin-top:12px"></div>
@@ -1236,7 +1324,7 @@ fetch('/api/version').then(r => r.json()).then(d => {
 <div class="modal-bg" id="modal-extension" onclick="if(event.target===this)cerrarModal('modal-extension')">
   <div class="modal ext" role="dialog" aria-modal="true" aria-labelledby="ext-tit">
     <button class="ext-x" type="button" aria-label="Cerrar" onclick="cerrarModal('modal-extension')">×</button>
-    <div class="ext-hero" aria-hidden="true"><span class="ext-av1">AV1</span><span class="ext-ola"><i></i><i></i><i></i></span><img src="/static/logo.svg?v=2.18.31" alt=""></div>
+    <div class="ext-hero" aria-hidden="true"><span class="ext-av1">AV1</span><span class="ext-ola"><i></i><i></i><i></i></span><img src="/static/logo.svg?v=2.18.32" alt=""></div>
     <h3 id="ext-tit">Lo que ves, apuntado solo</h3>
     <p class="ext-sub">Con la extensión del navegador, cada episodio se apunta en Miraru en ese mismo momento. Si no tenías el anime, se añade solo.</p>
     <ul class="ext-donde">
@@ -1319,6 +1407,18 @@ fetch('/api/version').then(r => r.json()).then(d => {
       </div>
     </details>
     <div id="copia-lista"></div>
+    <!-- v2.18.32: una copia que no dependa de este PC ni de tener la nube abierta -->
+    <h4 class="sync-servicio" style="margin-top:16px">Fuera de este PC</h4>
+    <div class="copia-item" id="copia-tg">
+      <span style="font-size:20px" aria-hidden="true">✈️</span>
+      <div><strong>Copia semanal en tu Telegram</strong><small id="copia-tg-txt">Tu bot de Miraru te manda la lista cada semana. Aunque el PC se rompa sin avisar, el archivo sigue en tu móvil.</small></div>
+      <span id="copia-tg-acc" style="display:flex;gap:6px;flex:none"></span>
+    </div>
+    <div class="copia-item">
+      <span style="font-size:20px" aria-hidden="true">📂</span>
+      <div><strong>Recuperar desde un archivo</strong><small>El .zip que te llegó por Telegram, uno descargado o el de otro PC.</small></div>
+      <label class="btn btn-g btn-sm" style="flex:none;cursor:pointer">Elegir archivo<input type="file" accept=".zip,application/zip" hidden onchange="copiaDesdeArchivo(this)"></label>
+    </div>
     <p class="sync-nota" style="margin-top:12px">La copia no lleva contraseñas ni sesiones (AniList, AnimeAV1, correo, PIN del móvil): al recuperarla en otro PC tendrás que volver a conectarlas.</p>
     <div class="modal-actions" style="border-top:1px solid var(--border);padding-top:14px;margin-top:10px">
       <button class="btn btn-g" type="button" onclick="cerrarModal('modal-copia')">Cerrar</button>
@@ -1453,7 +1553,7 @@ fetch('/api/version').then(r => r.json()).then(d => {
 <header>
   <!-- v2.18.20: el logo y el nombre llevan al menú de inicio -->
   <a class="h-home" href="/" title="Menú de inicio" aria-label="Miraru: menú de inicio">
-  <img class="logo" src="/static/logo.png?v=2.18.31" alt="" onerror="this.style.display='none'">
+  <img class="logo" src="/static/logo.png?v=2.18.32" alt="" onerror="this.style.display='none'">
   <span class="app-title" id="h-app-name">Miraru</span></a>
   <span class="app-modo" data-solo="manga">Manga</span>
   <a id="update-badge" href="#" target="_blank" rel="noopener" style="display:none;text-decoration:none;background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#1a1a24;border-radius:99px;padding:3px 10px;font-size:11px;font-weight:700;margin-left:6px" title="Nueva versión disponible en GitHub">⬆ <span id="update-badge-txt">v?</span></a>
@@ -1647,8 +1747,12 @@ fetch('/api/version').then(r => r.json()).then(d => {
   <!-- v2.17: temporadas nuevas (o próximas) de lo que ya completaste -->
   <section id="secuelas-wrap" data-solo="anime" style="display:none;margin-bottom:18px">
     <h2 style="font-size:13px;font-weight:700;color:var(--light);text-transform:uppercase;letter-spacing:.6px;margin-bottom:10px">🆕 <span id="secuelas-tit">Temporadas nuevas de lo que viste</span></h2>
+    <p id="secuelas-auto" class="sec-auto" hidden></p>
     <div id="secuelas-strip"></div>
     <style>
+      .sec-auto{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:-2px 0 10px;font-size:12.5px;color:var(--muted)}
+      .sec-auto b{color:var(--fg);font-weight:600}
+      .sec-auto button{background:none;border:0;padding:0;color:var(--light);font:inherit;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
       /* v2.17.7: temporadas nuevas en cuadrícula (crece hacia abajo) */
       #secuelas-strip{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px}
       #secuelas-strip .secuela{display:flex;gap:10px;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:8px;
@@ -1749,7 +1853,7 @@ function aplicarTraducciones() {
   document.getElementById('opt-sort-prog').textContent  = T('sort_progress');
   // Edit modal
   document.getElementById('lbl-state').textContent   = T('state');
-  document.getElementById('lbl-score').textContent   = T('score_label');
+  document.getElementById('lbl-score').textContent   = _tr('Tu nota');
   document.getElementById('lbl-seen-ep').textContent = T('seen_episodes');
   document.getElementById('lbl-start').textContent   = T('start_date');
   document.getElementById('lbl-end').textContent     = T('end_date');
@@ -2270,6 +2374,48 @@ fetch('/api/netflix/perfiles').then(r => r.ok ? r.json() : null).then(d => {
   sel.hidden = false;
 }).catch(() => {});
 
+// v2.18.32: «Ordenar por» de verdad. Antes, salvo Nombre y Puntuación, los grupos
+// salían siempre arriba en su orden fijo y los sueltos detrás (el orden elegido se
+// perdía al agrupar), y «Progreso» se rompía con los de «?» episodios (NaN).
+// Un grupo se ordena por lo que mejor lo resume: su anime añadido más reciente,
+// su nota media, su progreso total, su primer inicio / último final, o si tiene
+// algún favorito (las fechas: lo más reciente). Lo que no tiene dato, al final.
+function _progresoDe(a) {
+  const t = parseInt(a.capitulos);
+  if (!t || isNaN(t)) return a.estado_usuario === 'completado' ? 1 : -1;
+  return Math.min(1, (a.episodios_vistos || 0) / t);
+}
+function _claveOrden(it, sort, avg) {
+  const ms = it.type === 'fq' ? (it.data._todos || it.data.animes) : [it.data];
+  switch (sort) {
+    case 'name': return it.sortKey;
+    case 'score': return it.type === 'fq' ? avg(it.data) : (+it.data.puntuacion || 0);
+    case 'progress': {
+      if (it.type !== 'fq') return _progresoDe(it.data);
+      let v = 0, t = 0;
+      ms.forEach(a => { const n = parseInt(a.capitulos); if (n && !isNaN(n)) { t += n; v += Math.min(n, a.episodios_vistos || 0); } });
+      return t ? v / t : -1;
+    }
+    case 'inicio': return ms.map(a => a.fecha_inicio || '').filter(Boolean).sort().pop() || '';
+    case 'fin':    return ms.map(a => a.fecha_fin || '').filter(Boolean).sort().pop() || '';
+    case 'favs':   return ms.some(a => a.favorito) ? 1 : 0;
+    default:       return Math.max(...ms.map(a => (+a.id || 0)));   // «Fecha añadido»: lo último añadido primero
+  }
+}
+function _ordenar(todos, sort, avg) {
+  const k = new Map(todos.map(it => [it, _claveOrden(it, sort, avg)]));
+  const añadido = new Map(todos.map(it => [it, _claveOrden(it, 'date', avg)]));
+  const vacio = v => v === '' || v === -1;
+  todos.sort((x, y) => {
+    const a = k.get(x), b = k.get(y);
+    if (sort === 'name') return a.localeCompare(b);
+    if (vacio(a) !== vacio(b)) return vacio(a) ? 1 : -1;      // sin dato, al final
+    const r = typeof a === 'string' ? b.localeCompare(a) : b - a;   // lo más reciente / más alto primero
+    // empate (o sin dato en los dos): lo añadido más recientemente primero, luego por nombre
+    return r || (añadido.get(y) - añadido.get(x)) || x.sortKey.localeCompare(y.sortKey);
+  });
+}
+
 function render() {
   const rawQ   = document.getElementById('f-nombre').value;
   const parsed = _parseSearch(rawQ);
@@ -2298,16 +2444,7 @@ function render() {
     return true;
   });
 
-  if (sort === 'name')     lista.sort((a,b) => a.nombre.localeCompare(b.nombre));
-  else if (sort === 'score') lista.sort((a,b) => (b.puntuacion||0) - (a.puntuacion||0));
-  else if (sort === 'progress') lista.sort((a,b) => {
-    const pa = a.capitulos && a.capitulos !== 'película' ? (a.episodios_vistos||0)/parseInt(a.capitulos) : 0;
-    const pb = b.capitulos && b.capitulos !== 'película' ? (b.episodios_vistos||0)/parseInt(b.capitulos) : 0;
-    return pb - pa;
-  });
-  else if (sort === 'inicio') lista.sort((a,b) => (b.fecha_inicio||'').localeCompare(a.fecha_inicio||''));
-  else if (sort === 'fin')    lista.sort((a,b) => (b.fecha_fin||'').localeCompare(a.fecha_fin||''));
-  else if (sort === 'favs')   lista.sort((a,b) => (b.favorito||0) - (a.favorito||0));
+  // v2.18.32: el orden se decide abajo, una vez juntos grupos y sueltos (_ordenar).
 
   const n = lista.length;
   document.getElementById('count-label').textContent = T(n === 1 ? 'n_results' : 'n_results_plural', {n});
@@ -2452,7 +2589,6 @@ function render() {
     const enc      = encodeURIComponent(a.nombre);
     // v2.18.13: en la tabla la portada es diminuta: se pide la pequeña (pesa ~4 veces menos)
     const thumbSrc = _esc((_tableView ? (a.imagen || '').replace('/cover/large/', '/cover/small/').replace('/cover/medium/', '/cover/small/') : _thumbUrl(a.imagen)) || BLANK_IMG);
-    const curStars = Math.round((a.puntuacion || 0) / 2);
     const delTitle = _esc(T('delete'));
     const favLeft  = conMas1 ? '34px' : '5px';
 
@@ -2480,17 +2616,17 @@ function render() {
         `<div class="atitle">${_esc(_nomVis(a.nombre))}</div>` +
         `<div class="ameta">` +
           `<span style="font-size:10px;color:var(--muted)">${_esc(caps)}</span>` +
-          (a.puntuacion ? `<span class="nota-estrella" style="font-size:10px">${_esc(T('score', {n: a.puntuacion}))}</span>` : '') +
+
           (showProg && vistos > 0 && !EM.emitidos ? `<span style="font-size:10px;color:var(--muted)">${vistos}/${capNum}</span>` : '') +
           (EM.emitidos ? `<span style="font-size:10px;color:var(--muted)" title="${_esc(_tr('Episodios ya emitidos') + (capNum ? ' · ' + capNum + ' ' + _tr('en total') : ''))}">${EM.alDia ? '✓ ' : ''}${vistos}/${EM.emitidos} ${_esc(_tr('emitidos'))}</span>` : '') +
           (!showProg && conMas1 && vistos > 0 ? `<span style="font-size:10px;color:var(--muted)">${isManga ? 'Cap' : 'Ep'} ${vistos}</span>` : '') +
           (isManga && volLeidos > 0 ? `<span style="font-size:10px;color:var(--muted)">${volLeidos}${volTotal > 0 ? '/' + volTotal : ''} vol</span>` : '') +
         `</div>` +
-        `<div style="display:flex;gap:1px;margin-top:2px" data-enc="${_esc(enc)}" data-cur="${curStars}">` +
-          [1,2,3,4,5].map(i =>
-            `<span data-star="${i}" title="${i*2}/10" style="cursor:pointer;font-size:12px;line-height:1;color:${i <= curStars ? '#fbbf24' : 'var(--border)'}">★</span>`
-          ).join('') +
-        `</div>` +
+        // v2.18.32: nota del 1 al 10 (antes 5 estrellas que solo daban notas pares)
+        `<button type="button" class="nota-chip${a.puntuacion ? ' on' : ''}" data-nota="${_esc(enc)}" data-v="${+a.puntuacion || 0}"` +
+          ` style="--k:${28 + Math.round(+a.puntuacion || 0) * 7}" title="${_esc(a.puntuacion ? _tr('Tu nota') + ': ' + a.puntuacion + '/10' : _tr('Ponle nota'))}">` +
+          (a.puntuacion ? `<b>${_esc(String(a.puntuacion).replace('.', ','))}</b><span>/10</span>` : `<span>${_esc(_tr('+ Nota'))}</span>`) +
+        `</button>` +
         (showProg ? `<div class="progress-bar"><div class="fill" style="width:${pct}%"></div></div>` : '') +
         `<div class="ameta" style="margin-top:3px">` +
           gens.map(g => `<span class="badge b-genre">${_esc(g)}</span>`).join('') +
@@ -2509,11 +2645,6 @@ function render() {
     };
     _imgObserver.observe(img);
 
-    // Rating hover (mouseenter/mouseleave no burbujean — necesitan handler local)
-    const rd = card.querySelector('[data-enc][data-cur]');
-    const _paintStars = (n) => rd.querySelectorAll('[data-star]').forEach((x,i) => x.style.color = i < n ? '#fbbf24' : 'var(--border)');
-    rd.onmouseover = (e) => { const s = e.target.closest('[data-star]'); if (s) _paintStars(+s.dataset.star); };
-    rd.onmouseleave = () => _paintStars(+rd.dataset.cur);
 
     return card;
   }
@@ -2557,15 +2688,7 @@ function render() {
   const todos = [];
   franquiciasFiltradas.forEach(fq => todos.push({type:'fq', data: fq, sortKey: fq.nombre.toLowerCase()}));
   animesSueltos.forEach(a => todos.push({type:'anime', data: a, sortKey: a.nombre.toLowerCase()}));
-  if (sort === 'name' || !sort) {
-    todos.sort((a,b) => a.sortKey.localeCompare(b.sortKey));
-  } else if (sort === 'score') {
-    todos.sort((a,b) => {
-      const sa = a.type === 'fq' ? _avgScore(a.data) : (a.data.puntuacion||0);
-      const sb = b.type === 'fq' ? _avgScore(b.data) : (b.data.puntuacion||0);
-      return sb - sa;
-    });
-  }
+  _ordenar(todos, sort, _avgScore);
 
   // ── Función para crear un grupo de franquicia ──
   function _crearGrupo(fq) {
@@ -2615,7 +2738,7 @@ function render() {
       const nm = document.createElement('span');
       nm.style.color = '#fbbf24';
       const media = notas.reduce((x, y) => x + y, 0) / notas.length;
-      nm.textContent = '★ ' + (Math.round(media * 10) / 10) + (notas.length > 1 ? ' · ' + _tr('media de') + ' ' + notas.length : '');
+      nm.textContent = String(Math.round(media * 10) / 10).replace('.', ',') + '/10' + (notas.length > 1 ? ' · ' + _tr('media de') + ' ' + notas.length : '');
       nm.title = _tr('Media de tus notas en esta saga');
       hMeta.appendChild(nm);
     }
@@ -2689,7 +2812,9 @@ function render() {
     bSaga.title = _tr('Completar saga: ver qué temporadas te faltan'); bSaga.setAttribute('aria-label', bSaga.title);
     bSaga.addEventListener('click', e => { e.stopPropagation(); completarSaga(fq); });
     // v2.18.28: completar el grupo entero de una vez (antes, uno por uno).
-    const quedan = (fq._todos || fq.animes).filter(a => a.estado_usuario !== 'completado').length;
+    // Lo que aún no se ha estrenado no cuenta: el ✓ no lo toca.
+    const _sinEst = a => /^(sin estrenar|próximamente|proximamente|not.?yet)/i.test((a.estado_anime || '').trim());
+    const quedan = (fq._todos || fq.animes).filter(a => a.estado_usuario !== 'completado' && !_sinEst(a)).length;
     if (quedan) {
       const bTodo = document.createElement('button');
       bTodo.type = 'button'; bTodo.className = 'fq-btn fq-btn-todo';
@@ -2702,10 +2827,15 @@ function render() {
     const bOrden = document.createElement('button');
     bOrden.type = 'button'; bOrden.className = 'fq-btn';
     bOrden.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M15.5 8.5l-2 5-5 2 2-5z" fill="currentColor"/></svg>';
-    bOrden.title = _tr('¿En qué orden lo veo?'); bOrden.setAttribute('aria-label', bOrden.title);
-    bOrden.addEventListener('click', e => { e.stopPropagation(); window.MiraruOrden && MiraruOrden.abrir(fq.nombre); });
+    const _miembrosFq = fq._todos || fq.animes || [];
+    const _fqManga = _miembrosFq.length && _miembrosFq.every(a => (a.tipo || 'anime') === 'manga');
+    // Desde el miembro más antiguo con ID: la saga sale de lo que tienes, no de adivinar por el nombre.
+    const _fqAid = (_miembrosFq.find(a => +a.anilist_id) || {}).anilist_id || 0;
+    bOrden.title = _tr(_fqManga ? '¿En qué orden lo leo?' : '¿En qué orden lo veo?'); bOrden.setAttribute('aria-label', bOrden.title);
+    bOrden.addEventListener('click', e => { e.stopPropagation(); window.MiraruOrden && MiraruOrden.abrir(fq.nombre, {tipo: _fqManga ? 'manga' : 'anime', anilist_id: +_fqAid}); });
     acc.appendChild(bOrden);
-    acc.appendChild(bSaga); acc.appendChild(bRen); acc.appendChild(bSep);
+    if (!_fqManga) acc.appendChild(bSaga);
+    acc.appendChild(bRen); acc.appendChild(bSep);
     header.appendChild(acc);
 
     const chevron = document.createElement('span');
@@ -3048,10 +3178,16 @@ function abrirModal(enc) {
 
   const _isMangaEdit = (a.tipo || 'anime') === 'manga';
   const _bOrden = document.getElementById('edit-orden');
-  if (_bOrden) _bOrden.hidden = _isMangaEdit;
+  if (_bOrden) {
+    _bOrden.hidden = false;
+    const _sp = _bOrden.querySelector('span'); if (_sp) _sp.textContent = _tr(_isMangaEdit ? '¿En qué orden lo leo?' : '¿En qué orden lo veo?');
+    _bOrden.dataset.tipo = _isMangaEdit ? 'manga' : 'anime';
+    _bOrden.dataset.aid = String(+a.anilist_id || 0);
+  }
   document.getElementById('edit-title').textContent  = _isMangaEdit ? '📖 Editar manga' : T('edit_anime');
   document.getElementById('edit-nombre').value       = nombre;
   const _editImg = document.getElementById('edit-img');
+  _editImg.style.display = '';     // v2.18.32: un onerror anterior la dejaba oculta para siempre
   if (a.imagen) { _editImg.src = a.imagen; _editImg.style.visibility = ''; }
   else { _editImg.removeAttribute('src'); _editImg.style.visibility = 'hidden'; }
   document.getElementById('edit-nombre-display').textContent = _nomVis(a.nombre);
@@ -3074,7 +3210,7 @@ function abrirModal(enc) {
   const optW = document.getElementById('opt-watching');
   if (optW) optW.textContent = _isMangaEdit ? _tr('Leyendo') : T('watching');
   const nLbl = document.getElementById('edit-notif')?.closest('label');
-  if (nLbl) nLbl.style.display = _isMangaEdit ? 'none' : '';
+  if (nLbl) nLbl.hidden = _isMangaEdit;
 
   // Mostrar/ocultar fila de volúmenes (solo manga)
   const volRow = document.getElementById('manga-volumes-row');
@@ -3103,7 +3239,8 @@ function abrirModal(enc) {
     const EMf = window.miraruEmision(a);
     const optC = document.getElementById('opt-completed');
     optC.disabled = !EMf.puedeCompletar && a.estado_usuario !== 'completado';
-    optC.title = optC.disabled ? _tr('Aún está en emisión: no se puede marcar como completado.') : '';
+    optC.title = optC.disabled ? _tr(EMf.sinEstrenar ? 'Aún no se ha estrenado: no se puede marcar como completado.'
+                                                     : 'Aún está en emisión: no se puede marcar como completado.') : '';
     const inpV = document.getElementById('edit-vistos');
     const totalF = parseInt(a.capitulos) || 0;
     if (EMf.emitidos) { inpV.max = Math.max(EMf.emitidos, a.episodios_vistos || 0); inpV.title = EMf.emitidos + ' ' + _tr('emitidos'); }
@@ -3127,12 +3264,10 @@ function abrirModal(enc) {
   _rellenarGruposEditor(a);
   const nEl = document.getElementById('edit-notif');
   if (nEl) nEl.checked = !!a.notif_activa;
-  // v2.17: revisionados (solo tiene sentido con algo ya completado o relleno)
-  const rwWrap = document.getElementById('edit-rewatch-wrap');
+  // v2.17 / v2.18.32: veces que lo has visto (revisionados = vueltas de más)
   const rwEl = document.getElementById('edit-rewatch');
-  const esCompleto = (a.estado_usuario === 'completado' || a.estado_usuario === 'completed');
-  if (rwWrap) rwWrap.style.display = (esCompleto || a.revisionados > 0) ? 'inline-flex' : 'none';
-  if (rwEl) rwEl.value = a.revisionados || 0;
+  if (rwEl) rwEl.value = Math.min(24, a.revisionados || 0);
+  _fxPintar(a);
   // Lo avanzado, plegado — salvo que lo dejaras abierto o haya algo ahí dentro.
   const av = document.getElementById('edit-avanzado');
   if (av) {
@@ -3158,6 +3293,150 @@ function abrirModal(enc) {
   // Personajes y seiyuus (Jikan) — también independiente
   cargarPersonajesModal(nombre);
   abrirModalEl('modal-edit');
+}
+
+// ── v2.18.32: controles de la ficha (estado, progreso, nota 1–10, veces) ────
+const _FX_NOTAS = ['', 'Horrible', 'Muy malo', 'Malo', 'Flojo', 'Pasable', 'Decente', 'Bueno', 'Muy bueno', 'Excelente', 'Obra maestra'];
+let _fxA = null;
+function _fxTotal(a) {
+  if (!a) return 0;
+  if (a.capitulos === 'película') return 1;
+  return parseInt(a.capitulos) || 0;
+}
+function _fxPintar(a) {
+  _fxA = a;
+  const manga = (a.tipo || 'anime') === 'manga';
+  const sel = document.getElementById('edit-estado');
+  const cont = document.getElementById('fx-estado');
+  const _I = d => '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>';
+  const ESTADOS = [['pendiente', _I('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'), manga ? 'Para leer' : 'Para ver'],
+                   ['viendo', _I('<path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/>'), manga ? 'Leyendo' : 'Viendo'],
+                   ['completado', _I('<path d="M5 12.5l4.5 4.5L19 7.5"/>'), manga ? 'Leído' : 'Visto'],
+                   ['pausa', _I('<path d="M9 6v12M15 6v12"/>'), 'En pausa'],
+                   ['abandonado', _I('<path d="M7 7l10 10M17 7L7 17"/>'), 'Abandonado']];
+  cont.innerHTML = '';
+  ESTADOS.forEach(([v, ico, txt]) => {
+    const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'radio'); b.dataset.v = v;
+    const opt = [...sel.options].find(o => o.value === v);
+    b.disabled = !!(opt && opt.disabled);
+    if (opt && opt.title) b.title = opt.title;
+    const i = document.createElement('span'); i.className = 'i'; i.innerHTML = ico; i.setAttribute('aria-hidden', 'true');
+    const t = document.createElement('span'); t.textContent = _tr(txt);
+    b.append(i, t);
+    b.onclick = () => _fxEstado(v);
+    cont.appendChild(b);
+  });
+  cont.onkeydown = e => {
+    if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
+    const bs = [...cont.querySelectorAll('button:not(:disabled)')];
+    const i = bs.indexOf(document.activeElement);
+    const sig = bs[(i + (e.key === 'ArrowRight' ? 1 : -1) + bs.length) % bs.length];
+    if (sig) { e.preventDefault(); sig.focus(); sig.click(); }
+  };
+  _fxMarcarEstado();
+  // Progreso
+  const tot = _fxTotal(a);
+  const EM = window.miraruEmision(a);
+  document.getElementById('fx-total').textContent = a.capitulos === 'película' ? _tr('Película')
+    : EM.emitidos ? EM.emitidos + ' ' + _tr('emitidos') + (tot ? ' · ' + tot + ' ' + _tr('en total') : '')
+    : tot ? '/ ' + tot : '';
+  const v = document.getElementById('edit-vistos');
+  v.oninput = _fxBarra;
+  document.getElementById('fx-menos').onclick = () => { v.value = Math.max(0, (+v.value || 0) - 1); _fxBarra(); };
+  document.getElementById('fx-mas').onclick = () => {
+    const tope = v.max ? +v.max : Infinity;
+    v.value = Math.min(tope, (+v.value || 0) + 1); _fxBarra();
+    if (tot && +v.value >= tot && sel.value !== 'completado' && EM.puedeCompletar !== false && !manga) {
+      const opt = [...sel.options].find(o => o.value === 'completado');
+      if (opt && !opt.disabled) _fxEstado('completado');
+    }
+  };
+  _fxBarra();
+  // Nota
+  const n = document.getElementById('fx-nota');
+  n.innerHTML = '';
+  for (let k = 1; k <= 10; k++) {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = k; b.setAttribute('role', 'radio');
+    b.setAttribute('aria-label', k + ' — ' + _tr(_FX_NOTAS[k])); b.title = _tr(_FX_NOTAS[k]);
+    b.style.setProperty('--k', String(28 + k * 7));
+    b.onclick = () => { const p = document.getElementById('edit-puntuacion'); p.value = (+p.value === k) ? '' : k; _fxNota(); };
+    b.onmouseenter = () => _fxNota(k); b.onmouseleave = () => _fxNota();
+    n.appendChild(b);
+  }
+  _fxNota();
+  // Veces
+  const rw = document.getElementById('edit-rewatch');
+  document.getElementById('fx-v-menos').onclick = () => { rw.value = Math.max(0, (+rw.value || 0) - 1); _fxVeces(); };
+  document.getElementById('fx-v-mas').onclick = () => { rw.value = Math.min(24, (+rw.value || 0) + 1); _fxVeces(); };
+  _fxVeces();
+}
+function _fxMarcarEstado() {
+  const sel = document.getElementById('edit-estado');
+  document.querySelectorAll('#fx-estado button').forEach(b => {
+    const on = b.dataset.v === sel.value;
+    b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1;
+  });
+  const av = document.getElementById('fx-estado-aviso');
+  const c = document.querySelector('#fx-estado button[data-v="completado"]');
+  av.hidden = !(c && c.disabled);
+  if (!av.hidden) av.textContent = c.title;
+  const rw = document.getElementById('edit-rewatch');
+  document.getElementById('edit-rewatch-wrap').hidden = !(sel.value === 'completado' || (+rw.value || 0) > 0);
+}
+function _fxEstado(v) {
+  const sel = document.getElementById('edit-estado');
+  sel.value = v;
+  sel.dispatchEvent(new Event('change', {bubbles: true}));
+  // Visto = todos sus episodios (antes había que poner el número a mano).
+  if (v === 'completado' && _fxA) {
+    const tot = _fxTotal(_fxA), inp = document.getElementById('edit-vistos');
+    if (tot && (+inp.value || 0) < tot) inp.value = tot;
+    const fin = document.getElementById('edit-fin');
+    if (fin && !fin.value) fin.value = new Date().toISOString().slice(0, 10);
+    _fxBarra();
+  }
+  _fxMarcarEstado();
+}
+function _fxBarra() {
+  const v = +document.getElementById('edit-vistos').value || 0;
+  const EM = _fxA ? window.miraruEmision(_fxA) : {};
+  const tope = (EM && EM.emitidos) || _fxTotal(_fxA);
+  document.getElementById('fx-barra').style.width = tope ? Math.min(100, v / tope * 100) + '%' : (v ? '100%' : '0');
+  document.getElementById('fx-menos').disabled = v <= 0;
+  const inp = document.getElementById('edit-vistos');
+  document.getElementById('fx-mas').disabled = !!inp.max && v >= +inp.max;
+}
+function _fxNota(prev) {
+  const val = parseFloat(document.getElementById('edit-puntuacion').value) || 0;
+  const ver = prev || val;
+  document.querySelectorAll('#fx-nota button').forEach((b, i) => {
+    b.classList.toggle('on', i + 1 <= ver);
+    b.setAttribute('aria-checked', String(i + 1 === Math.round(val)));
+  });
+  const out = document.getElementById('fx-nota-v');
+  out.innerHTML = '';
+  if (ver) {
+    const b = document.createElement('b'); b.textContent = String(ver).replace('.', ',');
+    out.append(b, _tr(_FX_NOTAS[Math.max(1, Math.min(10, Math.round(ver)))]));
+    if (!prev && val) {
+      const q = document.createElement('button'); q.type = 'button'; q.className = 'q'; q.textContent = _tr('Quitar');
+      q.onclick = () => { document.getElementById('edit-puntuacion').value = ''; _fxNota(); };
+      out.append(q);
+    }
+  } else out.textContent = _tr('Sin nota');
+}
+function _fxVeces() {
+  const rw = +document.getElementById('edit-rewatch').value || 0;
+  const veces = rw + 1;
+  document.getElementById('fx-veces').textContent = veces;
+  document.getElementById('fx-v-menos').disabled = rw <= 0;
+  document.getElementById('fx-v-mas').disabled = rw >= 24;
+  const tot = _fxTotal(_fxA);
+  const peli = _fxA && _fxA.capitulos === 'película';
+  document.getElementById('fx-veces-txt').textContent = veces === 1
+    ? _tr('Súmalo si lo has vuelto a ver entero')
+    : (tot && !peli ? veces + ' × ' + tot + ' = ' + (veces * tot) + ' ' + _tr('episodios en tus estadísticas')
+                    : _tr('Cuenta') + ' ' + veces + ' ' + _tr('veces en tus estadísticas'));
 }
 
 // v2.17: «lo vi el sábado, no hoy». Corrige el día de cada episodio apuntado
@@ -3506,7 +3785,7 @@ async function cargarExtraModal(nombre) {
       const card = document.createElement('a');
       card.href = s.link || '#';
       card.target = '_blank'; card.rel = 'noopener';
-      card.title = s.nombre + (s.puntuacion ? ' · ★' + s.puntuacion : '');
+      card.title = s.nombre + (s.puntuacion ? ' · ' + s.puntuacion + '/10' : '');
       card.style.cssText = 'flex:0 0 70px;text-decoration:none;color:var(--light)';
       const img = document.createElement('img');
       miraruPortada(img, s.imagen);
@@ -3622,7 +3901,7 @@ async function guardarEdicion() {
   }
   const body   = {
     estado_usuario:   document.getElementById('edit-estado').value,
-    puntuacion:       parseFloat(document.getElementById('edit-puntuacion').value) || null,
+    puntuacion:       parseFloat(document.getElementById('edit-puntuacion').value) || 0,   // 0 = sin nota (null no se guardaba)
     episodios_vistos: parseInt(document.getElementById('edit-vistos').value) || null,
     fecha_inicio:     document.getElementById('edit-inicio').value || null,
     fecha_fin:        document.getElementById('edit-fin').value || null,
@@ -3805,8 +4084,9 @@ async function renombrarGrupo(fq) {
 function abrirOrden(nombre) {
   const n = nombre || (document.getElementById('edit-nombre') || {}).value;
   if (!n || !window.MiraruOrden) return;
+  const b = document.getElementById('edit-orden') || {dataset: {}};
   if (!nombre) cerrarModal('modal-edit');
-  window.MiraruOrden.abrir(n);
+  window.MiraruOrden.abrir(n, nombre ? {} : {tipo: b.dataset.tipo, anilist_id: +b.dataset.aid || 0});
 }
 window.addEventListener('miraru-lista-cambio', () => { try { cargar(); } catch (_) {} });
 
@@ -4176,7 +4456,26 @@ async function cargarSecuelas() {
   } catch (_) { return; }
   const ids = new Set(ANIMES.map(a => a.anilist_id).filter(Boolean));
   items = items.filter(x => !ids.has(x.anilist_id)).slice(0, 8);
-  if (!items.length) { wrap.style.display = 'none'; return; }
+  // v2.18.32: las temporadas nuevas entran solas en tu lista (y en su grupo).
+  let auto = null;
+  try { auto = await (await fetch('/api/temporadas-auto', {cache: 'no-store'})).json(); } catch (_) {}
+  const pa = document.getElementById('secuelas-auto');
+  if (pa && auto) {
+    pa.innerHTML = '';
+    const btn = (t, v) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = _tr(t);
+      b.onclick = async () => { await fetch('/api/temporadas-auto', {method: 'POST', headers: {'Content-Type': 'application/json'},
+                                                                     body: JSON.stringify({activa: v})}); cargarSecuelas(); }; return b; };
+    if (auto.activa && (auto.ultimas || []).length) {
+      const b = document.createElement('b'); b.setAttribute('data-no-i18n', ''); b.textContent = auto.ultimas.join(', ');
+      pa.append('✓ ' + _tr('Añadidas solas a tu lista, cada una en su grupo:') + ' ', b, btn('No añadir solas', false));
+    } else if (auto.activa && items.length) {
+      pa.append('✓ ' + _tr('Miraru las añadirá solas a tu lista en su próxima revisión.') + ' ', btn('No añadir solas', false));
+    } else if (!auto.activa && items.length) {
+      pa.append(_tr('Las temporadas nuevas no se añaden solas.') + ' ', btn('Añadirlas solas', true));
+    }
+    pa.hidden = !pa.childNodes.length;
+  }
+  if (!items.length && !(auto && auto.activa && (auto.ultimas || []).length)) { wrap.style.display = 'none'; return; }
   strip.innerHTML = '';
   items.forEach(x => {
     const card = document.createElement('div');
@@ -4237,6 +4536,37 @@ async function cargarSecuelas() {
   wrap.style.display = 'block';
 }
 
+// v2.18.32: elegir nota del 1 al 10 desde la tarjeta, sin abrir la ficha.
+function _abrirNotaRapida(btn) {
+  document.querySelectorAll('.nota-pop').forEach(p => p.remove());
+  const enc = btn.dataset.nota, actual = +btn.dataset.v || 0;
+  const pop = document.createElement('div'); pop.className = 'nota-pop'; pop.setAttribute('role', 'dialog');
+  pop.setAttribute('aria-label', _tr('Tu nota'));
+  const t = document.createElement('div'); t.className = 'nota-pop-t'; t.textContent = _tr('Tu nota');
+  const grid = document.createElement('div'); grid.className = 'nota-pop-g';
+  const cerrar = () => { pop.remove(); document.removeEventListener('mousedown', fuera, true); document.removeEventListener('keydown', esc, true); };
+  const fuera = e => { if (!pop.contains(e.target) && e.target !== btn) cerrar(); };
+  const esc = e => { if (e.key === 'Escape') { e.stopPropagation(); cerrar(); btn.focus(); } };
+  for (let k = 1; k <= 10; k++) {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = k; b.title = _tr(_FX_NOTAS[k]);
+    b.style.setProperty('--k', String(28 + k * 7));
+    if (k <= actual) b.classList.add('on');
+    if (k === Math.round(actual)) b.setAttribute('aria-pressed', 'true');
+    b.onmouseenter = () => grid.querySelectorAll('button').forEach((x, i) => x.classList.toggle('on', i < k));
+    b.onclick = () => { cerrar(); setRating(enc, k === Math.round(actual) ? 0 : k); };
+    grid.appendChild(b);
+  }
+  grid.onmouseleave = () => grid.querySelectorAll('button').forEach((x, i) => x.classList.toggle('on', i < actual));
+  pop.append(t, grid);
+  document.body.appendChild(pop);
+  const r = btn.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight;
+  const left = Math.min(window.innerWidth - w - 8, Math.max(8, r.left + r.width / 2 - w / 2));
+  const top = r.bottom + h + 8 < window.innerHeight ? r.bottom + 6 : r.top - h - 6;
+  pop.style.left = left + 'px'; pop.style.top = top + 'px';
+  setTimeout(() => { document.addEventListener('mousedown', fuera, true); document.addEventListener('keydown', esc, true); }, 0);
+  (grid.querySelector('[aria-pressed="true"]') || grid.firstChild).focus();
+}
+
 // v2.4: rating rápido inline desde la tarjeta (sin abrir modal)
 async function setRating(enc, score) {
   const nombre = decodeURIComponent(enc);
@@ -4247,9 +4577,9 @@ async function setRating(enc, score) {
     });
     if (!r.ok) { toast(T('error'), 'err'); return; }
     const idx = ANIMES.findIndex(a => a.nombre === nombre);
-    if (idx >= 0) ANIMES[idx].puntuacion = score;
+    if (idx >= 0) ANIMES[idx].puntuacion = score || null;
     render();
-    toast('★ ' + score + '/10 · ' + nombre);
+    toast(score ? score + '/10 · ' + nombre : _tr('Nota quitada') + ' · ' + nombre);
   } catch(_) { toast(T('error'), 'err'); }
 }
 
@@ -5630,11 +5960,11 @@ function _corregirPrincipal(sp, ents, fuente) {
 
 const _FORMATO_SAGA = {TV: 'Serie', TV_SHORT: 'Serie corta', ONA: 'ONA', MOVIE: 'Película', OVA: 'OVA', SPECIAL: 'Especial'};
 
-async function _pedirSaga(nombre) {
+async function _pedirSaga(nombre, anilist_id) {
   try {
     const r = await fetch('/api/buscar/franquicia', {
       method: 'POST', headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({nombre})
+      body: JSON.stringify({nombre, anilist_id: +anilist_id || 0})
     });
     if (!r.ok) return null;
     const d = await r.json();
@@ -5701,7 +6031,7 @@ function _pintarSaga(cont, d, {abierta = false, grupo = null, alTerminar = null}
   bOrd.type = 'button'; bOrd.className = 'sp-saga-btn';
   bOrd.textContent = '🧭 ' + _tr('Ver orden');
   bOrd.title = _tr('¿En qué orden lo veo?');
-  bOrd.onclick = (e) => { e.stopPropagation(); if (!window.MiraruOrden) return; if (abierta) cerrarModal('modal-saga'); else cerrarPreview(); MiraruOrden.abrir(d.nombre); };
+  bOrd.onclick = (e) => { e.stopPropagation(); if (!window.MiraruOrden) return; if (abierta) cerrarModal('modal-saga'); else cerrarPreview(); MiraruOrden.abrir(d.nombre, {anilist_id: +((ents.find(e => e.raiz) || {}).anilist_id) || 0}); };
   bar.appendChild(bOrd);
   cont.appendChild(bar);
 
@@ -5811,7 +6141,10 @@ async function completarSaga(fq) {
   cuerpo.appendChild(cargando);
   abrirModalEl('modal-saga');
   const miembros = fq._todos || fq.animes;
-  let d = await _pedirSaga(fq.nombre);
+  // v2.18.32: desde un miembro con ID (fiable); por nombre solo si no hay.
+  const conId = miembros.find(a => +a.anilist_id);
+  let d = conId ? await _pedirSaga(fq.nombre, conId.anilist_id) : null;
+  if (!d) d = await _pedirSaga(fq.nombre);
   if (!d && miembros[0]) d = await _pedirSaga(miembros[0].nombre);
   if (!document.getElementById('modal-saga').classList.contains('open')) return;
   if (!d) { cargando.textContent = _tr('No he encontrado más temporadas de esta saga.'); return; }
@@ -5993,16 +6326,9 @@ function selectAllVisible() {
 {
   const _lista = document.getElementById('lista');
   _lista.addEventListener('click', (e) => {
-    // Star rating
-    const star = e.target.closest('[data-star]');
-    if (star) {
-      const rd = star.parentElement;
-      if (rd && rd.dataset.enc) {
-        e.stopPropagation();
-        setRating(rd.dataset.enc, (+star.dataset.star) * 2);
-        return;
-      }
-    }
+    // v2.18.32: nota 1–10
+    const nb = e.target.closest('[data-nota]');
+    if (nb) { e.stopPropagation(); _abrirNotaRapida(nb); return; }
     // +1 button
     const plus = e.target.closest('.plus1');
     if (plus) {
@@ -6287,6 +6613,7 @@ async function abrirCopia() {
 
 async function _pintarCopia() {
   _marcarBotonCopia();
+  _pintarCopiaTelegram();
   const d = await _copiaDatos();
   const est = document.getElementById('copia-estado');
   const acc = document.getElementById('copia-acciones');
@@ -6385,6 +6712,54 @@ async function _pintarCopia() {
     lista.appendChild(p);
     d.semanales.forEach(c => lista.appendChild(_itemCopia({...c, servicio: d.servicio, este_pc: true})));
   }
+}
+
+// v2.18.32: copia semanal por Telegram y recuperar desde un archivo
+async function _pintarCopiaTelegram() {
+  const acc = document.getElementById('copia-tg-acc'), txt = document.getElementById('copia-tg-txt');
+  if (!acc) return;
+  acc.innerHTML = '';
+  let d = null;
+  try { d = await (await fetch('/api/copia/telegram', {cache: 'no-store'})).json(); } catch (_) {}
+  if (!d) return;
+  const btn = (t, cls, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn-sm ' + cls;
+    b.textContent = _tr(t); b.onclick = fn; acc.append(b); return b; };
+  if (!d.disponible) {
+    txt.textContent = _tr('Conecta tu bot de Telegram (en Avisos) y Miraru te mandará la lista cada semana: aunque el PC se rompa sin avisar, la tendrás en el móvil.');
+    btn('Conectar', 'btn-g', () => { cerrarModal('modal-copia'); if (window.MiraruAvisos && MiraruAvisos.abrir) MiraruAvisos.abrir(); else location.href = '/app#avisos'; });
+    return;
+  }
+  txt.textContent = d.activa
+    ? (d.ts ? _tr('Activada. Última copia enviada') + ': ' + _fechaCorta(d.ts) : _tr('Activada. La primera copia sale en un rato.'))
+    : _tr('Apagada: la lista solo se guarda en este PC y en la nube que elijas arriba.');
+  btn('Mandar ahora', 'btn-p', async e => {
+    const b = e.target; b.disabled = true; b.textContent = '…';
+    const r = await fetch('/api/copia/telegram', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ahora: true})});
+    const j = await r.json().catch(() => ({}));
+    toast(r.ok ? '✈️ ' + _tr('Copia enviada a tu Telegram') : _tr(j.detail || 'Error'), r.ok ? '' : 'err');
+    _pintarCopiaTelegram();
+  });
+  btn(d.activa ? 'Apagar' : 'Activar', 'btn-g', async () => {
+    await fetch('/api/copia/telegram', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({activa: !d.activa})});
+    _pintarCopiaTelegram();
+  });
+}
+
+async function copiaDesdeArchivo(inp) {
+  const f = inp.files && inp.files[0];
+  inp.value = '';
+  if (!f) return;
+  const txt = _tr('¿Recuperar la lista de este archivo?') + '\n\n' + f.name + '\n\n' +
+    _tr('Sustituye la lista de este PC (antes se guarda una copia de seguridad por si acaso).');
+  if (!(await miraruConfirmar(txt, {ok: 'Recuperar'}))) return;
+  const fd = new FormData(); fd.append('file', f);
+  const r = await fetch('/api/copia/recuperar-archivo', {method: 'POST', body: fd});
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) { toast(_tr(d.detail || 'Error'), 'err'); return; }
+  toast('🎉 ' + _tr('Lista recuperada') + ': ' + (d.animes ?? '') + ' animes');
+  cerrarModal('modal-copia');
+  await cargar();
+  if (typeof cargarContinuar === 'function') cargarContinuar();
 }
 
 function _itemCopia(c) {

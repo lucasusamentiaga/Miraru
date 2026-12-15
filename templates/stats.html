@@ -4,7 +4,8 @@
 <meta charset="UTF-8">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="icon" href="/static/icon.ico">
+<link rel="icon" type="image/svg+xml" href="/static/logo.svg?v=b2">
+<link rel="icon" href="/static/icon.ico?v=b2" sizes="any">
 <title>Estadísticas — Miraru</title>
 <style>
 :root{--bg:#0f0f13;--card:#1a1a24;--border:#2a2a38;--fg:#e2e2e8;--muted:#6b6b88;--accent:#7c3aed;--light:#a78bfa}
@@ -43,6 +44,26 @@ main{padding:20px;max-width:900px;margin:0 auto}
 .vo-kpis .kpi{border:0;border-radius:0;background:var(--card);box-shadow:none}
 [data-theme=light] .vo-kpis .kpi{background:#fff}
 /* v2.14.1: dos columnas que en el móvil se salían de la pantalla. */
+@media (min-width:761px){#kpis{grid-template-columns:repeat(5,minmax(0,1fr))}}
+.kpi-sub{font-size:11px;color:var(--muted);margin-top:3px;opacity:.85}
+/* ── v2.18.32: pestaña Total ── */
+.tt-recap{font-size:15px;line-height:1.6;color:var(--fg);max-width:70ch;text-wrap:pretty;margin:0}
+.tt-recap b{color:var(--light);font-variant-numeric:tabular-nums}
+.tt-barra{display:flex;gap:2px;height:22px;margin:18px 0 12px;border-radius:6px;overflow:hidden}
+.tt-barra span{display:block;min-width:3px;background:var(--c);transition:filter .15s}
+.tt-barra span:hover,.tt-barra span:focus-visible{filter:brightness(1.18);outline:none}
+.tt-ley{list-style:none;display:flex;flex-wrap:wrap;gap:8px 18px;margin:0;padding:0;font-size:13px}
+.tt-ley li{display:flex;align-items:center;gap:7px;color:var(--fg)}
+.tt-ley i{width:10px;height:10px;border-radius:3px;background:var(--c);flex:none}
+.tt-ley small{color:var(--muted);font-variant-numeric:tabular-nums}
+.tt-tip{position:fixed;z-index:50;pointer-events:none;padding:7px 10px;border-radius:9px;background:var(--card);border:1px solid var(--border);
+  font-size:12px;color:var(--fg);box-shadow:0 8px 24px -8px rgba(0,0,0,.6)}
+.tt-tabla{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:10px}
+.tt-tabla th,.tt-tabla td{text-align:left;padding:5px 6px;border-top:1px solid var(--border)}
+.tt-tabla td:not(:first-child),.tt-tabla th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
+.tt-det summary{cursor:pointer;font-size:12px;color:var(--muted);margin-top:12px;width:max-content}
+:root{--tt1:#9887ef;--tt2:#e76624;--tt3:#00a888;--tt4:#d28e05;--tt5:#e24d8b}
+[data-theme=light]{--tt1:#6a4ce2;--tt2:#f47230;--tt3:#00b894;--tt4:#f2a600;--tt5:#ee7fac}
 .grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 @media (max-width:640px){.grid-2{grid-template-columns:minmax(0,1fr)}}
 .kpi{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:18px;text-align:center}
@@ -385,14 +406,14 @@ a.anime-row:hover{background:var(--card2)}
 <!-- Sistema visual unificado (theme.css) -->
 <link rel="stylesheet" href="/static/theme.css">
 <script src="/static/customize.js"></script>
-<script src="/static/mascota.js?v=2.18.31" defer></script>
-<script src="/static/tour.js?v=2.18.31" defer></script>
+<script src="/static/mascota.js?v=2.18.32" defer></script>
+<script src="/static/tour.js?v=2.18.32" defer></script>
 <script src="/static/i18n-dom.js" defer></script>
 <script src="/static/dialogos.js" defer></script>
 </head>
 <body>
 <header>
-  <a href="/" title="Menú de inicio" aria-label="Miraru: menú de inicio" style="display:contents"><img src="/static/logo.png?v=2.18.31" alt="" onerror="this.style.display='none'"></a>
+  <a href="/" title="Menú de inicio" aria-label="Miraru: menú de inicio" style="display:contents"><img src="/static/logo.png?v=2.18.32" alt="" onerror="this.style.display='none'"></a>
   <h1 id="h-stats">Estadísticas</h1>
   <a href="/api/export/share" id="btn-compartir" class="back-btn" style="margin-left:auto"
      title="Descarga una página HTML con toda tu biblioteca para compartir o subir a GitHub Pages">🔗 Compartir biblioteca</a>
@@ -403,6 +424,7 @@ a.anime-row:hover{background:var(--card2)}
     <button type="button" role="tab" data-vista="anime" aria-selected="true">📺 Anime</button>
     <button type="button" role="tab" data-vista="manga" aria-selected="false">📖 Manga</button>
     <button type="button" role="tab" data-vista="media" aria-selected="false">🎬 Series y pelis</button>
+    <button type="button" role="tab" data-vista="total" aria-selected="false">∑ Total</button>
   </nav>
   <div id="vista-anime">
   <div class="grid" id="kpis">
@@ -411,10 +433,21 @@ a.anime-row:hover{background:var(--card2)}
       <div class="value" id="k-total">–</div>
       <div class="label" id="lbl-total">Total animes</div>
     </div>
+    <div class="kpi" title="Una saga entera (todas sus temporadas) cuenta como un título">
+      <div class="kpi-icon">🗂️</div>
+      <div class="value" id="k-titulos">–</div>
+      <div class="label">Títulos vistos</div>
+    </div>
     <div class="kpi">
       <div class="kpi-icon">▶️</div>
       <div class="value" id="k-eps">–</div>
       <div class="label" id="lbl-eps">Episodios vistos</div>
+      <div class="kpi-sub" id="k-eps-sub" hidden></div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-icon">🎬</div>
+      <div class="value" id="k-pelis">–</div>
+      <div class="label">Películas vistas</div>
     </div>
     <div class="kpi">
       <div class="kpi-icon">⏱️</div>
@@ -629,7 +662,7 @@ function makeAnimeRow(a, showScore=false, opts={}) {
   if (showScore && a.puntuacion) {
     const sc = document.createElement('span');
     sc.className = 'score-badge';
-    sc.textContent = '⭐ ' + a.puntuacion;
+    sc.textContent = String(a.puntuacion).replace('.', ',') + '/10';
     row.appendChild(sc);
   }
   return row;
@@ -729,7 +762,15 @@ async function loadStats() {
   const d = await r.json();
 
   document.getElementById('k-total').textContent = d.total || 0;
-  document.getElementById('k-eps').textContent   = d.total_episodes || 0;
+  document.getElementById('k-eps').textContent   = (d.total_episodes || 0).toLocaleString('es-ES');
+  // v2.18.32: películas aparte (antes contaban como un episodio) y títulos (saga = 1)
+  document.getElementById('k-pelis').textContent = d.total_movies || 0;
+  document.getElementById('k-titulos').textContent = d.titles_watched != null ? d.titles_watched : '–';
+  if (d.rewatches) {
+    const sub = document.getElementById('k-eps-sub');
+    sub.textContent = (window.miraruTraducir ? miraruTraducir('con las veces que repetiste') : 'con las veces que repetiste');
+    sub.hidden = false;
+  }
   document.getElementById('k-score').textContent = d.avg_score || '–';
   document.getElementById('k-genre').textContent = d.favorite_genre || '–';
 
@@ -1139,7 +1180,7 @@ async function abrirListaKpi(tipo) {
         .map(a => {
           const tot = parseInt(a.capitulos) || 0, v = a.episodios_vistos || 0;
           return {nombre: a.nombre, imagen: a.imagen,
-                  meta: tipo === 'viendo' ? (tot ? 'Ep ' + v + ' de ' + tot : 'Ep ' + v) : (a.puntuacion ? '⭐ ' + a.puntuacion : (tot ? tot + ' eps' : ''))};
+                  meta: tipo === 'viendo' ? (tot ? 'Ep ' + v + ' de ' + tot : 'Ep ' + v) : (a.puntuacion ? a.puntuacion + '/10' : (tot ? tot + ' eps' : ''))};
         });
     }
   } catch (_) { miraruAviso('No se pudo cargar la lista'); return; }
@@ -1289,7 +1330,7 @@ function _pintarWrapped(fondo, d) {
         const t = _wEl('div', 't');
         const vas = a.completado ? ' · ' + _wTr('terminado')
           : Number(a.vas_por || 0) > a.episodios ? ' · ' + _wTr('vas por el ep {n}').replace('{n}', a.vas_por) : '';
-        t.append(_wEl('strong', null, a.nombre), _wEl('small', null, a.episodios + ' episodios' + vas + (a.puntuacion ? ' · ⭐ ' + a.puntuacion : '')));
+        t.append(_wEl('strong', null, a.nombre), _wEl('small', null, a.episodios + ' episodios' + vas + (a.puntuacion ? ' · ' + a.puntuacion + '/10' : '')));
         li.append(img, t);
         ol.append(li);
       });
@@ -1905,17 +1946,107 @@ async function _pintarOtro(tipo) {
   cont.append(tres);
 }
 
+// v2.18.32: «Total»: todo junto (anime, manga, series y pelis) y un resumen.
+async function _pintarTotal() {
+  const cont = document.getElementById('vista-otro');
+  cont.innerHTML = '<div class="vo-vacio"><div class="wrap-spin"></div></div>';
+  let d;
+  try { d = await (await fetch('/api/stats/total', {cache: 'no-store'})).json(); }
+  catch (_) { cont.innerHTML = ''; cont.append(_voSeccion('Sin datos aún', document.createElement('div'))); return; }
+  cont.innerHTML = '';
+  const fmt = n => Number(n || 0).toLocaleString('es-ES');
+  const h = n => fmt(Math.round(n || 0));
+  // Resumen
+  const rec = document.createElement('div'); rec.className = 'section';
+  const t = document.createElement('h2'); t.textContent = _stTr('Tu resumen');
+  const p = document.createElement('p'); p.className = 'tt-recap';
+  const P = {}; (d.partes || []).forEach(x => { P[x.id] = x; });
+  p.append(_stTr('Llevas') + ' ');
+  const bh = document.createElement('b'); bh.textContent = h(d.horas) + ' h';
+  p.append(bh, ' ' + _stTr('entre anime, manga, series y películas') + ' (≈ ');
+  const bd = document.createElement('b'); bd.textContent = fmt(d.dias); p.append(bd, ' ' + _stTr('días seguidos') + '). ');
+  const frase = [];
+  if (P.anime && P.anime.horas) frase.push([h(P.anime.horas) + ' h', 'de anime']);
+  if (P.pelis_anime && P.pelis_anime.horas) frase.push([h(P.pelis_anime.horas) + ' h', 'en películas de anime']);
+  if (P.manga && P.manga.horas) frase.push([h(P.manga.horas) + ' h', 'leyendo manga']);
+  if (P.series && P.series.horas) frase.push([h(P.series.horas) + ' h', 'de series']);
+  if (P.pelis && P.pelis.horas) frase.push([h(P.pelis.horas) + ' h', 'de cine']);
+  frase.forEach(([v, txt], i) => {
+    const b = document.createElement('b'); b.textContent = v;
+    p.append(i === 0 ? '' : (i === frase.length - 1 ? ' ' + _stTr('y') + ' ' : ', '), b, ' ' + _stTr(txt));
+  });
+  if (frase.length) p.append('. ');
+  const bt = document.createElement('b'); bt.textContent = fmt(d.titulos_vistos);
+  p.append(_stTr('Has terminado') + ' ', bt, ' ' + _stTr('títulos (cada saga cuenta como uno)') + '.');
+  rec.append(t, p);
+  // Barra de reparto de horas (una sola barra: parte de un todo)
+  const partes = (d.partes || []).filter(x => x.minutos > 0);
+  if (partes.length) {
+    const barra = document.createElement('div'); barra.className = 'tt-barra'; barra.setAttribute('role', 'img');
+    barra.setAttribute('aria-label', partes.map(x => _stTr(x.nombre) + ' ' + x.pct + '%').join(', '));
+    const tip = document.createElement('div'); tip.className = 'tt-tip'; tip.hidden = true; document.body.append(tip);
+    const ley = document.createElement('ul'); ley.className = 'tt-ley';
+    partes.forEach((x, i) => {
+      const c = 'var(--tt' + (i + 1) + ')';
+      const sp = document.createElement('span'); sp.style.flex = String(x.minutos); sp.style.setProperty('--c', c); sp.tabIndex = 0;
+      const texto = _stTr(x.nombre) + ' · ' + h(x.horas) + ' h · ' + String(x.pct).replace('.', ',') + '%';
+      const ver = e => { tip.textContent = texto; tip.hidden = false; const r = sp.getBoundingClientRect();
+        tip.style.left = Math.min(innerWidth - tip.offsetWidth - 8, Math.max(8, (e && e.clientX || r.left + r.width / 2) - tip.offsetWidth / 2)) + 'px';
+        tip.style.top = (r.top - tip.offsetHeight - 8) + 'px'; };
+      sp.onmousemove = ver; sp.onfocus = () => ver(); sp.onmouseleave = sp.onblur = () => { tip.hidden = true; };
+      barra.append(sp);
+      const li = document.createElement('li'); li.style.setProperty('--c', c);
+      const ic = document.createElement('i'); ic.setAttribute('aria-hidden', 'true');
+      const sm = document.createElement('small'); sm.textContent = h(x.horas) + ' h · ' + String(x.pct).replace('.', ',') + '%';
+      li.append(ic, _stTr(x.nombre) + ' ', sm); ley.append(li);
+    });
+    // Tabla (la misma información, accesible y para imprimir)
+    const det = document.createElement('details'); det.className = 'tt-det';
+    const sum = document.createElement('summary'); sum.textContent = _stTr('Ver como tabla');
+    const tb = document.createElement('table'); tb.className = 'tt-tabla';
+    tb.innerHTML = '<thead><tr><th></th><th></th><th>%</th></tr></thead>';
+    tb.querySelectorAll('th')[0].textContent = _stTr('Apartado'); tb.querySelectorAll('th')[1].textContent = _stTr('Horas');
+    const tbody = document.createElement('tbody');
+    partes.forEach(x => { const tr = document.createElement('tr');
+      [_stTr(x.nombre), h(x.horas), String(x.pct).replace('.', ',')].forEach(v => { const td = document.createElement('td'); td.textContent = v; tr.append(td); });
+      tbody.append(tr); });
+    tb.append(tbody); det.append(sum, tb);
+    rec.append(barra, ley, det);
+  }
+  cont.append(rec);
+  // Cifras
+  const kp = document.createElement('div'); kp.className = 'grid vo-kpis'; kp.style.marginBottom = '16px';
+  kp.append(_voKpi('🗂️', fmt(d.titulos_vistos), 'Títulos vistos'), _voKpi('▶️', fmt(d.episodios), 'Episodios vistos'),
+            _voKpi('🎬', fmt(d.peliculas), 'Películas vistas'), _voKpi('📄', fmt(d.capitulos), 'Capítulos leídos'),
+            _voKpi('🔁', fmt(d.revisiones), 'Veces que repetiste algo'), _voKpi('⭐', d.nota_media ? String(d.nota_media).replace('.', ',') : '–', 'Nota media'),
+            _voKpi('📚', fmt(d.titulos), 'Títulos en tu biblioteca'), _voKpi('🏆', fmt(d.terminados), 'Terminados'));
+  cont.append(kp);
+  // Géneros + mejor valorados
+  const dos = document.createElement('div'); dos.className = 'grid-2'; dos.style.marginBottom = '16px';
+  const gc = document.createElement('div'); gc.className = 'genre-cloud';
+  Object.entries(d.generos || {}).forEach(([g, n]) => {
+    const pill = document.createElement('span'); pill.className = 'genre-pill';
+    const c = document.createElement('span'); c.className = 'count'; c.textContent = '×' + n;
+    pill.append(document.createTextNode(g + ' '), c); gc.append(pill);
+  });
+  const hrefDe = a => a.tipo === 'media' ? '/peliculas' : a.tipo === 'manga' ? '/manga' : '/app#anime=' + encodeURIComponent(a.nombre);
+  dos.append(_voSeccion('Tus géneros', gc),
+             _voSeccion('Lo mejor de todo', _voLista(d.top || [], (a, i) => makeAnimeRow(a, true, {rank: i + 1, href: hrefDe(a)}))));
+  cont.append(dos);
+}
+
 function _vistaStats(v, guardar) {
-  if (!['anime', 'manga', 'media'].includes(v)) v = 'anime';
+  if (!['anime', 'manga', 'media', 'total'].includes(v)) v = 'anime';
   document.querySelectorAll('.st-tabs [data-vista]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.vista === v)));
   document.getElementById('vista-anime').hidden = v !== 'anime';
   document.getElementById('vista-otro').hidden = v === 'anime';
-  if (v !== 'anime') _pintarOtro(v);
+  if (v === 'total') _pintarTotal();
+  else if (v !== 'anime') _pintarOtro(v);
   if (guardar) history.replaceState(null, '', v === 'anime' ? location.pathname : '#' + v);
 }
 document.querySelectorAll('.st-tabs [data-vista]').forEach(b => b.addEventListener('click', () => _vistaStats(b.dataset.vista, true)));
-if (location.hash === '#manga' || location.hash === '#media' || location.hash === '#series') {
-  _vistaStats(location.hash === '#manga' ? 'manga' : 'media', false);
+if (location.hash === '#manga' || location.hash === '#media' || location.hash === '#series' || location.hash === '#total') {
+  _vistaStats(location.hash === '#manga' ? 'manga' : location.hash === '#total' ? 'total' : 'media', false);
 }
 </script>
 

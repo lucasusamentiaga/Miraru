@@ -330,6 +330,22 @@ def guardar_copia(carpeta: Optional[Path] = None, forzar: bool = False) -> dict:
     return {"ok": True, "carpeta": str(carpeta), "animes": animes}
 
 
+def zip_en_memoria() -> tuple[bytes, dict]:
+    """v2.18.32: la misma copia (sin secretos) como bytes, para mandarla fuera
+    del PC (Telegram) o descargarla."""
+    with tempfile.TemporaryDirectory() as tmp:
+        foto = Path(tmp) / "anime_tracker.db"
+        animes = _foto_sin_secretos(foto)
+        info = {"app": "Miraru", "formato": 1, "animes": animes,
+                "fecha": datetime.datetime.now().isoformat(timespec="seconds"),
+                "equipo": nombre_equipo()}
+        zip_tmp = Path(tmp) / "copia.zip"
+        with zipfile.ZipFile(zip_tmp, "w", zipfile.ZIP_DEFLATED) as z:
+            z.write(foto, "anime_tracker.db")
+            z.writestr("miraru.json", json.dumps(info, ensure_ascii=False))
+        return zip_tmp.read_bytes(), info
+
+
 # v2.18.10: además de la copia al día, una por semana (las 4 últimas) en
 # «semanales/». Si un día se borra algo sin querer, la copia al día se
 # actualiza con el error en 90 s; la de la semana pasada, no.

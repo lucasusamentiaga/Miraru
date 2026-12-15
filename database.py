@@ -5,6 +5,7 @@ Google Sheets es sincronización opcional.
 """
 from __future__ import annotations
 
+import datetime
 import json
 import os
 import sqlite3
@@ -571,6 +572,27 @@ def id_ocupado(nombre: str, anilist_id, tipo: Optional[str] = None) -> Optional[
     return otro[0] if otro else None
 
 
+def _al_completar(actual: dict, campos: dict) -> dict:
+    """v2.18.32: al pasar a «completado», que cuadre todo. Antes se quedaba
+    «completado» con 3/12 episodios (y las estadísticas contaban 3), las películas
+    con 0 vistas (no contaban), sin fecha de fin y, en manga, sin volúmenes."""
+    if campos.get("estado_usuario") != "completado":
+        return campos
+    campos = dict(campos)
+    caps = str(actual.get("capitulos") or "").strip().lower()
+    total = int(caps) if caps.isdigit() else (1 if caps in ("película", "pelicula") else 0)
+    vistos = int(campos.get("episodios_vistos", actual.get("episodios_vistos")) or 0)
+    if total and vistos < total:
+        campos["episodios_vistos"] = total
+    if (actual.get("tipo") or "anime") == "manga":
+        vt = int(actual.get("volumenes_totales") or 0)
+        if vt and int(campos.get("volumenes_leidos", actual.get("volumenes_leidos")) or 0) < vt:
+            campos["volumenes_leidos"] = vt
+    if actual.get("estado_usuario") != "completado" and not campos.get("fecha_fin") and not actual.get("fecha_fin"):
+        campos["fecha_fin"] = datetime.date.today().isoformat()
+    return campos
+
+
 def actualizar_anime(nombre: str, campos: dict) -> tuple[bool, str]:
     allowed = {"estado_usuario","puntuacion","fecha_inicio","fecha_fin","episodios_vistos","notas","temporada","lista_personalizada","favorito","notif_activa","anilist_id","tipo","volumenes_leidos","volumenes_totales","grupo","revisionados","eps_emitidos"}
     campos  = {k: v for k, v in campos.items() if k in allowed}
@@ -583,6 +605,7 @@ def actualizar_anime(nombre: str, campos: dict) -> tuple[bool, str]:
         actual = obtener_anime(nombre)
         if actual:
             campos = emision.ajustar(actual, campos)
+            campos = _al_completar(actual, campos)
     if not campos:
         return False, "sin campos válidos"
     sets   = ", ".join(f"{k}=?" for k in campos)

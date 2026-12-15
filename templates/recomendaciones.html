@@ -4,7 +4,8 @@
 <meta charset="UTF-8">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="icon" href="/static/icon.ico">
+<link rel="icon" type="image/svg+xml" href="/static/logo.svg?v=b2">
+<link rel="icon" href="/static/icon.ico?v=b2" sizes="any">
 <title>Recomendaciones — Miraru</title>
 <style>
 :root{--bg:#0f0f13;--card:#1a1a24;--border:#2a2a38;--fg:#e2e2e8;--muted:#6b6b88;--accent:#7c3aed;--light:#a78bfa;--card2:#12121a;--success:#34d399}
@@ -50,6 +51,17 @@ main{max-width:900px;margin:0 auto;padding:20px}
 .add-btn:hover{background:var(--accent2)}
 .add-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .add-btn:disabled{opacity:.4}
+/* v2.18.32: al añadir, «Ya lo he visto» o «Para ver» */
+.add-elige{display:flex;gap:4px;margin-top:4px;width:100%;animation:aeIn .22s cubic-bezier(.22,1,.36,1)}
+.add-elige button{flex:1;min-width:0;border-radius:6px;padding:5px 6px;font:600 10.5px/1.15 Inter,system-ui,sans-serif;cursor:pointer;
+  border:1px solid var(--border);background:var(--card2);color:var(--fg);transition:background .15s,border-color .15s}
+.add-elige button:hover{border-color:var(--accent2)}
+.add-elige button.ver{background:var(--accent);border-color:var(--accent);color:#fff}
+.add-elige button.ver:hover{background:var(--accent2)}
+.add-elige button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.top-f .add-elige{width:auto;margin:0;flex-direction:column;min-width:96px}
+@keyframes aeIn{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.add-elige{animation:none}}
 .subtitle{font-size:12px;color:var(--muted);margin-bottom:16px}
 /* v2.18.9: «+ Ver más» y «Animes mejor valorados» */
 .mas-wrap{display:flex;justify-content:center;margin:18px 0 6px}
@@ -94,8 +106,8 @@ main{max-width:900px;margin:0 auto;padding:20px}
 <!-- Sistema visual unificado (theme.css) -->
 <link rel="stylesheet" href="/static/theme.css">
 <script src="/static/customize.js"></script>
-<script src="/static/mascota.js?v=2.18.31" defer></script>
-<script src="/static/tour.js?v=2.18.31" defer></script>
+<script src="/static/mascota.js?v=2.18.32" defer></script>
+<script src="/static/tour.js?v=2.18.32" defer></script>
 <script src="/static/i18n-dom.js" defer></script>
 </head>
 <body>
@@ -127,10 +139,10 @@ main{max-width:900px;margin:0 auto;padding:20px}
   <hr style="border:none;border-top:1px solid var(--border);margin:26px 0 18px">
   <section id="top-sec" aria-labelledby="top-h">
     <h2 class="sec-h" id="top-h">🏆 Animes mejor valorados</h2>
-    <p class="subtitle">Los 50 con mejor nota media de la comunidad. Los que ya tienes salen marcados.</p>
+    <p class="subtitle">Los 100 con mejor nota media de la comunidad. Los que ya tienes salen marcados.</p>
     <ol class="top-lista" id="top-lista"><li class="loading" style="list-style:none"><div class="spin"></div>Cargando el ranking…</li></ol>
     <div class="mas-wrap" id="top-mas-wrap" hidden>
-      <button type="button" class="btn-mas" id="top-mas"><span class="mas" aria-hidden="true">+</span><span>Ver los 50</span></button>
+      <button type="button" class="btn-mas" id="top-mas"><span class="mas" aria-hidden="true">+</span><span>Ver los 100</span></button>
     </div>
   </section>
 </main>
@@ -147,13 +159,48 @@ function toast(msg) {
 
 // v2.18.26: se añade por el ID exacto (antes por el título visible, que podía
 // caer en otra ficha o no ver que ya la tenías con otro nombre).
-function anadirAnime(id, nombre) {
-  return id
-    ? fetch('/api/animes/por-id', {method: 'POST', headers: {'Content-Type': 'application/json'},
-                                   body: JSON.stringify({anilist_id: id})})
-    : fetch('/api/animes', {method: 'POST', headers: {'Content-Type': 'application/json'},
-                            body: JSON.stringify({nombre: nombre, fuente: 'anilist'})});
+async function anadirAnime(id, nombre, estado) {
+  estado = estado || 'pendiente';
+  if (id) return fetch('/api/animes/por-id', {method: 'POST', headers: {'Content-Type': 'application/json'},
+                                              body: JSON.stringify({anilist_id: id, estado})});
+  const r = await fetch('/api/animes', {method: 'POST', headers: {'Content-Type': 'application/json'},
+                                        body: JSON.stringify({nombre: nombre, fuente: 'anilist'})});
+  if (r.ok && estado !== 'pendiente') {
+    try {
+      const d = await r.clone().json();
+      const n = (d.data && d.data.nombre) || d.nombre || nombre;
+      await fetch('/api/animes/' + encodeURIComponent(n), {method: 'PATCH', headers: {'Content-Type': 'application/json'},
+                                                           body: JSON.stringify({estado_usuario: estado})});
+    } catch (_) { /* se queda como «Para ver» */ }
+  }
+  return r;
 }
+
+// v2.18.32: al pulsar «+ Añadir», se elige cómo entra: ya visto o para ver.
+// Devuelve 'completado' | 'pendiente', o null si se cancela (Escape o clic fuera).
+function elegirEstado(btn) {
+  return new Promise(resolve => {
+    const caja = document.createElement('div'); caja.className = 'add-elige';
+    caja.setAttribute('role', 'group'); caja.setAttribute('aria-label', '¿Cómo lo añado?');
+    const visto = document.createElement('button'); visto.type = 'button'; visto.textContent = '✓ Ya lo he visto';
+    const ver = document.createElement('button'); ver.type = 'button'; ver.className = 'ver'; ver.textContent = '+ Para ver';
+    caja.append(visto, ver);
+    btn.replaceWith(caja);
+    ver.focus();
+    let hecho = false;
+    const fin = v => {
+      if (hecho) return; hecho = true;
+      document.removeEventListener('mousedown', fuera, true); document.removeEventListener('keydown', esc, true);
+      if (v) { caja.replaceWith(btn); resolve(v); } else { caja.replaceWith(btn); btn.focus(); resolve(null); }
+    };
+    const fuera = e => { if (!caja.contains(e.target)) fin(null); };
+    const esc = e => { if (e.key === 'Escape') { e.stopPropagation(); fin(null); } };
+    visto.onclick = e => { e.preventDefault(); e.stopPropagation(); fin('completado'); };
+    ver.onclick = e => { e.preventDefault(); e.stopPropagation(); fin('pendiente'); };
+    setTimeout(() => { document.addEventListener('mousedown', fuera, true); document.addEventListener('keydown', esc, true); }, 0);
+  });
+}
+const _txtAnadido = (r, estado) => r.status === 409 ? '✓ Ya en tu lista' : (estado === 'completado' ? '✓ Visto' : '✓ Para ver');
 
 // Lo que ya se añadió (o ya estaba) en esta visita no vuelve a salir al recargar
 // la sección, aunque la ficha de la lista tenga otro ID (otra temporada, etc.).
@@ -166,12 +213,14 @@ function mkAdd(nombre, alAnadir, id) {
   b.textContent = '+ Añadir a mi lista';
   b.onclick = async (e) => {
     e.preventDefault(); e.stopPropagation();
+    const estado = await elegirEstado(b);
+    if (!estado) return;
     b.disabled = true; b.textContent = '...';
     try {
-      const r = await anadirAnime(id, nombre);
+      const r = await anadirAnime(id, nombre, estado);
       if (r.ok || r.status === 409) {
         if (id) _yaTengo.add(id);
-        b.textContent = r.status === 409 ? '✓ Ya en tu lista' : '✓ Añadido';
+        b.textContent = _txtAnadido(r, estado);
         b.style.background = 'var(--success)';
         if (r.ok) toast('✓ ' + nombre + ' añadido');
         // Desvanecer la card tras un momento
@@ -296,12 +345,14 @@ function crearCarta(a) {
       addBtn.onclick = async (e) => {
         e.preventDefault();
         e.stopPropagation();
+        const estado = await elegirEstado(addBtn);
+        if (!estado) return;
         addBtn.disabled = true;
         addBtn.textContent = '...';
         try {
-          const r2 = await anadirAnime(a.id, a.nombre);
+          const r2 = await anadirAnime(a.id, a.nombre, estado);
           if (r2.ok || r2.status === 409) {
-            addBtn.textContent = r2.status === 409 ? '✓ Ya en tu lista' : '✓ Añadido';
+            addBtn.textContent = _txtAnadido(r2, estado);
             addBtn.style.background = 'var(--success)';
             if (r2.ok) toast('✓ ' + a.nombre + ' añadido');
             setTimeout(() => { card.style.transition = 'opacity .4s'; card.style.opacity = '0'; setTimeout(() => card.remove(), 400); }, 800);
@@ -352,7 +403,7 @@ async function verMas() {
 }
 document.getElementById('btn-mas')?.addEventListener('click', verMas);
 
-// v2.18.9: «Animes mejor valorados» (top 50), en ranking: 10 a la vista y «Ver los 50».
+// v2.18.9: «Animes mejor valorados» (top 100 desde v2.18.32), en ranking: 10 a la vista y «Ver los 100».
 async function cargarTop() {
   const ol = document.getElementById('top-lista');
   if (!ol) return;
@@ -390,11 +441,13 @@ async function cargarTop() {
       } else {
         const add = document.createElement('button'); add.type = 'button'; add.className = 'add-btn'; add.textContent = '+ Añadir';
         add.onclick = async () => {
+          const estado = await elegirEstado(add);
+          if (!estado) return;
           add.disabled = true; add.textContent = '…';
           try {
-            const r2 = await anadirAnime(a.id, a.romaji || a.nombre);
+            const r2 = await anadirAnime(a.id, a.romaji || a.nombre, estado);
             if (r2.ok || r2.status === 409) {
-              const y = document.createElement('span'); y.className = 'ya'; y.textContent = '✓ En tu lista';
+              const y = document.createElement('span'); y.className = 'ya'; y.textContent = _txtAnadido(r2, estado);
               add.replaceWith(y);
               if (r2.ok) toast('✓ ' + a.nombre + ' añadido');
             } else { add.disabled = false; add.textContent = '+ Añadir'; toast('No se pudo añadir'); }

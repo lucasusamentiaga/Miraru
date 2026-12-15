@@ -40,13 +40,48 @@ def anime_vistos(a: dict) -> tuple[int, int]:
     caps_total = int(nums[0]) if nums else 0
     ep_man = int(a.get("episodios_vistos") or 0)
     completado = estado in _COMPLETADO
+    rev = veces_extra(a)
     if es_pelicula:
-        return (1, MOVIE_MIN) if (completado or ep_man > 0) else (0, 0)
+        return (1 + rev, (1 + rev) * MOVIE_MIN) if (completado or ep_man > 0) else (0, 0)
     # Bug heredado v<2.6.2: capitulos="200" falso en animes importados.
     if caps_total == 200 and ep_man == 0:
         return 0, 0
     vistos = max(ep_man, caps_total) if completado else ep_man
+    # v2.18.32: visto N veces = N veces sus episodios (cada vuelta, la serie entera).
+    vistos += rev * (caps_total or vistos)
     return vistos, vistos * EP_MIN
+
+
+MAX_VECES = 25
+
+
+def veces_extra(a: dict) -> int:
+    """Vueltas de más (visto 3 veces → 2). Tope: 25 veces en total."""
+    try:
+        return max(0, min(MAX_VECES - 1, int(a.get("revisionados") or 0)))
+    except (TypeError, ValueError):
+        return 0
+
+
+def es_pelicula_anime(a: dict) -> bool:
+    return "pel" in str(a.get("capitulos") or "").lower()
+
+
+def resumen_anime(animes: list[dict]) -> dict:
+    """Episodios (sin películas), películas y horas del anime, con las
+    revisiones contadas. Las películas ya NO cuentan como episodios."""
+    eps = pelis = minutos = min_pelis = 0
+    for a in animes:
+        if es_manga(a):
+            continue
+        e, mi = anime_vistos(a)
+        if es_pelicula_anime(a):
+            pelis += e
+            min_pelis += mi
+        else:
+            eps += e
+        minutos += mi
+    return {"episodios": eps, "peliculas": pelis, "minutos": minutos, "minutos_peliculas": min_pelis}
 
 
 def media_vistos(m: dict) -> tuple[int, int]:

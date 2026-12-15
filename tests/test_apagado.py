@@ -117,7 +117,8 @@ def test_todas_las_paginas_declaran_el_icono(client_local, ruta):
     """Regresión: solo index y peliculas lo traían, así que el logo desaparecía
     al salir del menú."""
     html = client_local.get(ruta).text
-    assert '<link rel="icon" href="/static/icon.ico">' in html
+    # v2.18.32: con ?v= (Opera GX guardaba el icono viejo por su URL) y versión SVG
+    assert '<link rel="icon" href="/static/icon.ico?v=' in html and 'rel="icon" type="image/svg+xml"' in html
 
 
 # ── Actualizar con un clic (/api/actualizar) ──────────────────────────────────

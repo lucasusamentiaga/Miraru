@@ -351,6 +351,7 @@ class AniListScraper(BaseScraper):
 # de Attack on Titan solo enlazan así con la serie, y al juntar «Shingeki no
 # Kyojin» con «Attack on Titan» se quedaban en una carpeta aparte.
 RELACIONES_SAGA = {"SEQUEL", "PREQUEL", "PARENT", "SIDE_STORY", "ALTERNATIVE", "SUMMARY", "COMPILATION"}
+FORMATOS_MANGA = {"MANGA", "NOVEL", "ONE_SHOT"}
 RELACIONES_VERSION = "2"     # sube si cambia el conjunto: se vuelven a pedir
 FORMATOS_SAGA = {"TV", "TV_SHORT", "ONA", "MOVIE", "OVA", "SPECIAL"}
 _MAX_FRANQUICIA = 60
@@ -372,17 +373,17 @@ _CAMPOS_FRANQUICIA = """
 """
 
 QUERY_FRANQUICIA_BUSCAR = """
-query ($search: String) {
+query ($search: String, $tipo: MediaType) {
   Page(perPage: 30) {
-    media(search: $search, type: ANIME, sort: SEARCH_MATCH, isAdult: false) {CAMPOS}
+    media(search: $search, type: $tipo, sort: SEARCH_MATCH, isAdult: false) {CAMPOS}
   }
 }
 """.replace("{CAMPOS}", "{" + _CAMPOS_FRANQUICIA + "}")
 
 QUERY_FRANQUICIA_IDS = """
-query ($ids: [Int]) {
+query ($ids: [Int], $tipo: MediaType) {
   Page(perPage: 50) {
-    media(id_in: $ids, type: ANIME) {CAMPOS}
+    media(id_in: $ids, type: $tipo) {CAMPOS}
   }
 }
 """.replace("{CAMPOS}", "{" + _CAMPOS_FRANQUICIA + "}")
@@ -399,12 +400,13 @@ query ($ids: [Int]) {
 """
 
 
-def relacionados_saga(media: dict) -> list[int]:
-    """IDs de anime relacionados con `media` como parte de la misma saga."""
+def relacionados_saga(media: dict, tipo: str = "ANIME") -> list[int]:
+    """IDs relacionados con `media` como parte de la misma saga (del mismo tipo:
+    anime con anime, manga con manga)."""
     out = []
     for e in ((media.get("relations") or {}).get("edges") or []):
         node = e.get("node") or {}
-        if e.get("relationType") in RELACIONES_SAGA and node.get("type") == "ANIME" and node.get("id"):
+        if e.get("relationType") in RELACIONES_SAGA and node.get("type") == tipo and node.get("id"):
             out.append(int(node["id"]))
     return out
 
@@ -579,19 +581,61 @@ def _post(query: str, variables: dict, timeout: int = 15, cancelado=None) -> dic
     return (resp.json() or {}).get("data") or {}
 
 
-def franquicia(nombre: str, post=_post, max_saltos: int = 5) -> list[dict]:
-    """Todas las entradas de la saga del anime que mejor casa con `nombre`.
+# Coletillas que rompen la búsqueda de AniList y no cambian de qué saga se habla
+# («Kimetsu no Yaiba: Mugen Ressha-hen Arc TV» → 0 resultados; sin «Arc TV», 8).
+_COLETILLAS = re.compile(
+    r"(\s*[-:(\[]?\s*\b(?:tv|arc|hen|part|parte|cour|season|temporada|the movie|movie|película|"
+    r"\d+(?:st|nd|rd|th)?|ii+|iv|vi*|final|special|ova|ona)\b\s*[)\]]?)+$", re.I)
+
+
+def _variantes_busqueda(nombre: str) -> list[str]:
+    """La búsqueda tal cual y, por si no da nada, versiones más cortas."""
+    out = [nombre.strip()]
+    sin = _COLETILLAS.sub("", nombre).strip(" -:")
+    if sin and sin.casefold() != out[0].casefold():
+        out.append(sin)
+    palabras = (sin or nombre).split()
+    for n in (len(palabras) - 1, len(palabras) - 2):      # quitando la última palabra (o dos)
+        if n >= 2:
+            out.append(" ".join(palabras[:n]).strip(" -:"))
+    vistos, res = set(), []
+    for v in out:
+        if v and v.casefold() not in vistos:
+            vistos.add(v.casefold())
+            res.append(v)
+    return res[:4]
+
+
+def franquicia(nombre: str, post=_post, max_saltos: int = 5, tipo: str = "ANIME",
+               desde_id: int | None = None) -> list[dict]:
+    """Todas las entradas de la saga del anime (o manga, `tipo="MANGA"`) que mejor
+    casa con `nombre`, o que empieza en `desde_id` si se sabe (v2.18.32: es lo
+    fiable cuando ya está en tu lista; por nombre, AniList falla con coletillas).
 
     Una búsqueda (30 resultados con sus relaciones) suele traer ya toda la saga;
     lo que falte se pide por IDs (máx. `max_saltos` peticiones más). Devuelve
     dicts {anilist_id, nombre, formato, capitulos, estado_anime, imagen, genero,
     anio, mes, dia, raiz} ordenados por fecha de estreno; [] si no hay nada.
     Nunca lanza."""
-    try:
-        medias = ((post(QUERY_FRANQUICIA_BUSCAR, {"search": nombre}).get("Page") or {})
-                  .get("media") or [])
-    except Exception:
-        return []
+    tipo = "MANGA" if str(tipo).upper() == "MANGA" else "ANIME"
+    medias: list = []
+    if desde_id:
+        try:
+            medias = ((post(QUERY_FRANQUICIA_IDS, {"ids": [int(desde_id)], "tipo": tipo}).get("Page") or {})
+                      .get("media") or [])
+        except Exception:
+            medias = []
+    if not medias:
+        for q in _variantes_busqueda(nombre or ""):
+            try:
+                medias = ((post(QUERY_FRANQUICIA_BUSCAR, {"search": q, "tipo": tipo}).get("Page") or {})
+                          .get("media") or [])
+            except Exception:
+                medias = []
+            medias = [m for m in medias if m and m.get("id")]
+            if medias:
+                nombre = q
+                break
     medias = [m for m in medias if m and m.get("id")]
     if not medias:
         return []
@@ -599,7 +643,7 @@ def franquicia(nombre: str, post=_post, max_saltos: int = 5) -> list[dict]:
     # v2.14.1: como en la búsqueda normal, un sinónimo exacto de una serie
     # minoritaria no debe ganar a la saga que la gente busca ("Demon Slayer").
     primero = medias[0]
-    if not _titulo_casa(nombre, primero):
+    if not desde_id and not _titulo_casa(nombre, primero):
         casan = [m for m in medias if _titulo_casa(nombre, m)]
         if casan:
             mejor = max(casan, key=lambda m: m.get("popularity") or 0)
@@ -618,7 +662,7 @@ def franquicia(nombre: str, post=_post, max_saltos: int = 5) -> list[dict]:
             if m is None:
                 faltan.append(i)
                 continue
-            for j in relacionados_saga(m):
+            for j in relacionados_saga(m, tipo):
                 if j not in visto and len(visto) < _MAX_FRANQUICIA:
                     visto.add(j)
                     siguiente.append(j)
@@ -627,7 +671,7 @@ def franquicia(nombre: str, post=_post, max_saltos: int = 5) -> list[dict]:
                 break
             saltos += 1
             try:
-                nuevos = ((post(QUERY_FRANQUICIA_IDS, {"ids": faltan[:50]}).get("Page") or {})
+                nuevos = ((post(QUERY_FRANQUICIA_IDS, {"ids": faltan[:50], "tipo": tipo}).get("Page") or {})
                           .get("media") or [])
             except Exception:
                 nuevos = []
@@ -641,11 +685,11 @@ def franquicia(nombre: str, post=_post, max_saltos: int = 5) -> list[dict]:
     out = []
     for i in visto:
         m = por_id.get(i)
-        if not m or (m.get("format") or "") not in FORMATOS_SAGA:
+        if not m or (m.get("format") or "") not in (FORMATOS_MANGA if tipo == "MANGA" else FORMATOS_SAGA):
             continue
         if adulto.es_adulto(m):
             continue
-        d = _parse_media(m, "", "anilist")
+        d = _parse_media(m, "", "anilist", tipo)
         if not d:
             continue
         sd = m.get("startDate") or {}
@@ -661,7 +705,7 @@ def franquicia(nombre: str, post=_post, max_saltos: int = 5) -> list[dict]:
             "mes": sd.get("month") or 0,
             "dia": sd.get("day") or 0,
             "raiz": i == raiz,
-            "url": f"https://anilist.co/anime/{i}",
+            "url": f"https://anilist.co/{'manga' if tipo == 'MANGA' else 'anime'}/{i}",
             "titulos": [t for t in (m.get("title") or {}).values() if t],
             # v2.18.30: para «¿En qué orden lo veo?» (orden_visionado.py)
             "popularidad": m.get("popularity") or 0,

@@ -1,5 +1,27 @@
 # Changelog
 
+## v2.18.32 — Sagas, nota 1–10, revisiones, Total y copia fuera del PC
+
+- **Sagas completas** (`sagas.py`): se recorren las relaciones de AniList también por lo que NO tienes (S1 y S3 sin la
+  S2 iban a cajas distintas) y cada anime recibe la raíz de su saga (`config.sagas_v1`); los que no tienen ID se buscan
+  por nombre. `agrupar_franquicias(raiz_de=)` y relaciones extra. Una vez al día en el hilo de avisos.
+- **Temporadas nuevas solas**: lo de «Temporadas nuevas de lo que viste» entra en la lista como «Para ver» y va a su
+  grupo; si la quitas no vuelve (`temporadas_auto_hechas`); se apaga en `/api/temporadas-auto`.
+- **Búsqueda de saga más robusta**: `anilist.franquicia` reintenta sin coletillas («… Arc TV» daba 0 resultados),
+  acepta `desde_id` (desde lo que ya tienes) y `tipo="MANGA"`.
+- **¿En qué orden lo leo?** para manga (`orden_visionado.ordenar(tipo_obra="manga")`); `/api/orden` con `tipo` y
+  `anilist_id`; `/api/animes/por-id` con `tipo` y `estado`.
+- **Ordenar por** funciona en todos los criterios (también con grupos: antes solo nombre y nota).
+- **Completar** rellena episodios (película = 1), volúmenes del manga y la fecha de fin; nada «Sin estrenar» se puede
+  completar (tampoco con el ✓ del grupo).
+- **Nota 1–10** en tarjeta y ficha (0 = sin nota: antes no se podía quitar). **Ficha rediseñada**.
+- **Revisiones**: «Veces que lo has visto» (1–25) multiplica los episodios en las estadísticas; películas aparte de
+  episodios; «Títulos vistos» (saga = 1); pestaña **Total** (`/api/stats/total`); 15 logros nuevos y 5 emblemas.
+- **Recomendaciones**: «Ya lo he visto / Para ver» al añadir; ranking de 100.
+- **Copia fuera del PC**: semanal por Telegram (`avisos_telegram.mandar_copia`, `/copia`) y «Recuperar desde un
+  archivo» (`/api/copia/recuperar-archivo`).
+- Icono de la pestaña con URL nueva (Opera GX guardaba el viejo) y versión SVG.
+
 ## v2.18.31 — Depuración con los datos reales
 
 - **Calendario vacío** (regresión de 2.18.26): era una búsqueda con alias por anime (25 de los 30 puntos/min de

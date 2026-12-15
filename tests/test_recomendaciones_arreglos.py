@@ -53,7 +53,7 @@ def test_anadir_por_id_y_repetido(cliente, db, monkeypatch):
     ficha = SimpleNamespace(nombre="Koe no Katachi", fuente="anilist", anilist_id=20954, capitulos=1,
                             imagen="", genero=[], sinopsis="", estado_anime="Finalizado")
     monkeypatch.setitem(main.SCRAPERS, "anilist",
-                        SimpleNamespace(buscar_por_ids=lambda ids: {20954: ficha} if 20954 in ids else {}))
+                        SimpleNamespace(buscar_por_ids=lambda ids, media_type="ANIME": {20954: ficha} if 20954 in ids else {}))
     r = c.post("/api/animes/por-id", json={"anilist_id": 20954})
     assert r.status_code == 200 and r.json()["nombre"] == "Koe no Katachi"
     # La segunda vez no se duplica ni se quita: dice que ya está

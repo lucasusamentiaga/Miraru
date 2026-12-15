@@ -44,6 +44,41 @@ def construir_stats(animes: list[dict], media: list[dict], ep_streak: dict) -> d
         "favoritos":         sum(1 for a in animes if a.get("favorito")) + sum(1 for m in media if m.get("favorito")),
         "mangas":            g.get("mangas", 0),
         "capitulos_manga":   g.get("capitulos_manga", 0),
+        **_extra_v2_18_32(animes, media, comp),
+    }
+
+
+def _extra_v2_18_32(animes: list[dict], media: list[dict], comp) -> dict:
+    """Métricas de los logros nuevos (sagas, revisiones, géneros, manga…)."""
+    import re
+
+    import franquicias
+    import generos as gen_mod
+    import stats_util
+    solo_anime = [a for a in animes if not stats_util.es_manga(a)]
+    ra = stats_util.resumen_anime(solo_anime)
+
+    def _caps(a):
+        n = re.findall(r"\d+", str(a.get("capitulos") or ""))
+        return int(n[0]) if n else 0
+    try:
+        grupos = franquicias.agrupar_franquicias(solo_anime)
+    except Exception:
+        grupos = []
+    sagas = sum(1 for g in grupos if len(g.get("animes") or []) >= 2 and all(comp(a) for a in g["animes"]))
+    gens = set()
+    for x in list(animes) + list(media):
+        if comp(x):
+            gens.update(gen_mod.separar(x.get("genero")))
+    return {
+        "series_completadas": sum(1 for m in media if m.get("tipo") == "serie" and comp(m)),
+        "pelis_anime":       ra["peliculas"],
+        "sagas_completas":   sagas,
+        "largo":             max([_caps(a) for a in solo_anime if comp(a) and not stats_util.es_pelicula_anime(a)] or [0]),
+        "revisiones":        sum(stats_util.veces_extra(a) for a in solo_anime),
+        "max_veces":         max([1 + stats_util.veces_extra(a) for a in solo_anime if comp(a)] or [0]),
+        "generos":           len(gens),
+        "dieces":            sum(1 for x in list(animes) + list(media) if float(x.get("puntuacion") or 0) >= 10),
     }
 
 
