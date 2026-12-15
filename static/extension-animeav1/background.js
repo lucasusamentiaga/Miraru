@@ -607,6 +607,21 @@ async function comprobarPlus() {
   }
   return !!(miraruPlus && miraruPlus.plus);
 }
+// v1.17: la apariencia de Miraru (solo Plus). Se guarda para pintarla al instante.
+async function aparienciaMiraru() {
+  try {
+    const r = await fetch(`http://127.0.0.1:${await puerto()}/api/extension/apariencia`,
+                          {cache: 'no-store', headers: {'X-Miraru-Extension': '1'}});
+    if (r.ok) {
+      const d = await r.json();
+      await chrome.storage.local.set({miraruApariencia: d});
+      return d;
+    }
+  } catch (_) { /* Miraru cerrado: la guardada */ }
+  const {miraruApariencia} = await chrome.storage.local.get('miraruApariencia');
+  const {miraruPlus} = await chrome.storage.local.get('miraruPlus');
+  return miraruPlus && miraruPlus.plus ? miraruApariencia : {plus: false};
+}
 async function abrirPlus(seccion) {
   chrome.tabs.create({url: `http://127.0.0.1:${await puerto()}/app#plus${seccion ? '=' + seccion : ''}`});
 }
@@ -616,6 +631,7 @@ chrome.alarms.onAlarm.addListener(a => { if (a.name === 'plus') comprobarPlus();
 chrome.runtime.onStartup.addListener(comprobarPlus);
 chrome.runtime.onMessage.addListener((msg, _s, responder) => {
   if (msg && msg.tipo === 'plus?') { comprobarPlus().then(plus => responder({plus})); return true; }
+  if (msg && msg.tipo === 'apariencia') { aparienciaMiraru().then(responder); return true; }
   if (msg && msg.tipo === 'abrir-plus') { abrirPlus(msg.seccion || 'saltar'); return false; }
   return false;
 });

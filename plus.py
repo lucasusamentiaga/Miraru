@@ -74,7 +74,7 @@ VENTAJAS = [
     {"id": "wrapped", "icono": "✨", "titulo": "«Mi año en anime» premium",
      "texto": "Más tarjetas en tu resumen del año: tu hora favorita, tu día de la semana y tu mes más fuerte."},
     {"id": "temas", "icono": "🎨", "titulo": "Temas exclusivos",
-     "texto": "Colores que solo tiene Plus para darle a Miraru tu estilo."},
+     "texto": "Colores que solo tiene Plus para darle a Miraru tu estilo. La extensión del navegador se viste igual que Miraru."},
 ]
 
 _lock = threading.Lock()

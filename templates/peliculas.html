@@ -126,21 +126,50 @@ select:focus,.modal input:focus{border-color:var(--accent)}
 .keybox input{flex:1}
 .keybox .warn-box{background:rgba(251,191,36,.1);border:1px solid rgba(251,191,36,.35);border-radius:10px;padding:10px 12px;font-size:12px;color:var(--fg);line-height:1.5;margin-bottom:14px}
 .keybox code{background:var(--card);border:1px solid var(--border);border-radius:5px;padding:1px 6px;font-size:11px;font-family:ui-monospace,monospace}
+
+/* ── v2.18.34: cabecera con accesos y barra ordenada ── */
+.pl-logo{display:inline-flex;flex:none;border-radius:8px}
+.pl-logo:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.pl-nav{display:flex;gap:2px;flex-wrap:wrap;align-items:center;min-width:0}
+.pl-link{display:inline-flex;align-items:center;gap:5px;padding:6px 10px;border-radius:8px;font-size:12.5px;font-weight:500;color:var(--muted);white-space:nowrap;transition:background .15s,color .15s}
+.pl-link:hover{background:rgba(124,58,237,.1);color:var(--light)}
+.pl-link:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.pl-link--acc{color:var(--light)}
+header .head-stats{margin-left:auto}
+#collection-bar{row-gap:10px}
+#collection-bar > select,#collection-bar > .seg,#collection-bar > .btn{height:40px}
+.pl-icono{width:40px;padding:0;justify-content:center;flex:none}
+.pl-acciones{margin-left:auto;display:flex;gap:8px;flex:none}
+#content{padding-bottom:96px}           /* los botones flotantes de abajo no tapan la última fila */
+@media (max-width:1180px){.pl-nav{order:5;flex-basis:100%;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}.pl-nav::-webkit-scrollbar{display:none}}
+@media (max-width:900px){#collection-bar #filter-local{flex-basis:100%}.pl-acciones{margin-left:0}}
+@media (max-width:560px){header{padding:10px 12px;gap:8px}.app-title{font-size:15px}.toolbar{padding:12px}
+  #collection-bar > select{flex:1 1 140px;min-width:0!important}.seg{flex:1 1 100%}.seg button{flex:1}}
 </style>
 <!-- Sistema visual unificado (theme.css) -->
 <link rel="stylesheet" href="/static/theme.css">
 <script src="/static/customize.js"></script>
-<script src="/static/mascota.js?v=2.18.33" defer></script>
-<script src="/static/tour.js?v=2.18.33" defer></script>
-<script src="/static/selects.js?v=2.18.33" defer></script>
+<script src="/static/mascota.js?v=2.18.34" defer></script>
+<script src="/static/tour.js?v=2.18.34" defer></script>
+<script src="/static/selects.js?v=2.18.34" defer></script>
 <script src="/static/i18n-dom.js" defer></script>
 <script src="/static/dialogos.js" defer></script>
 </head>
 <body>
 
 <header>
-  <a href="/app" class="back-btn">← <span>Anime</span></a>
+  <a href="/" class="pl-logo" title="Menú de inicio"><img src="/static/logo.svg?v=b2" alt="" width="28" height="28"></a>
   <span class="app-title">🎬 Series y pelis</span>
+  <!-- v2.18.34: los mismos accesos que en Anime -->
+  <nav class="pl-nav" aria-label="Secciones de Miraru">
+    <a href="/app" class="pl-link pl-link--acc"><span aria-hidden="true">🎌</span>Anime</a>
+    <a href="/manga" class="pl-link"><span aria-hidden="true">📖</span>Manga</a>
+    <a href="/stats" class="pl-link"><span aria-hidden="true">📊</span>Estadísticas</a>
+    <a href="/novedades" class="pl-link"><span aria-hidden="true">🎬</span>Novedades</a>
+    <a href="/noticias" class="pl-link"><span aria-hidden="true">📰</span>Noticias</a>
+    <a href="/calendario" class="pl-link"><span aria-hidden="true">📅</span>Calendario</a>
+    <a href="/recomendaciones" class="pl-link"><span aria-hidden="true">💡</span>Recomendados</a>
+  </nav>
   <div class="head-stats" id="head-stats"></div>
   <a href="/" class="back-btn" title="Menú principal">⌂ Inicio</a>
 </header>
@@ -177,10 +206,10 @@ select:focus,.modal input:focus{border-color:var(--accent)}
   <select id="filter-perfil" onchange="render()" style="width:auto;min-width:150px" aria-label="Perfil de Netflix" hidden>
     <option value="">Todos los perfiles</option>
   </select>
-  <button class="btn btn-ghost" id="fav-toggle" onclick="toggleFavFilter()" title="Solo favoritos">⭐</button>
-  <div style="margin-left:auto;display:flex;gap:8px">
+  <button class="btn btn-ghost pl-icono" id="fav-toggle" onclick="toggleFavFilter()" title="Solo favoritos" aria-label="Solo favoritos">⭐</button>
+  <div class="pl-acciones">
     <a class="btn btn-ghost" href="/api/media/export/csv" title="Exportar CSV">⬇ CSV</a>
-    <button class="btn btn-ghost" onclick="abrirAjustesKey()" title="Configurar TMDB">⚙️</button>
+    <button class="btn btn-ghost pl-icono" onclick="abrirAjustesKey()" title="Ajustes de TMDB" aria-label="Ajustes de TMDB">⚙️</button>
   </div>
 </div>
 
@@ -279,6 +308,9 @@ function esc(s){ const d=document.createElement('div'); d.textContent=s||''; ret
 function _thumbUrl(url) { return url ? url.replace('/cover/large/', '/cover/medium/') : ''; }
 
 async function cargar(){
+  // v2.18.34: al volver de ⚙ la barra de filtros seguía oculta (parecía que no se podía volver)
+  const _bar = document.getElementById('collection-bar');
+  if (_bar) _bar.style.display = '';
   try{
     const r = await fetch('/api/media');
     const d = await r.json();
@@ -426,10 +458,12 @@ function render(){
     // Barra de progreso para series en curso
     let progreso = '';
     if (m.tipo==='serie' && m.duracion>0 && m.episodios_vistos>0){
-      const pct = Math.min(100, Math.round(m.episodios_vistos/m.duracion*100));
+      // v2.18.34: nunca «16/8 ep» (Netflix cuenta los episodios a su manera)
+      const _vistosM = Math.min(m.episodios_vistos, m.duracion);
+      const pct = Math.min(100, Math.round(_vistosM/m.duracion*100));
       progreso = `<div style="margin-top:6px;height:4px;background:var(--card2);border-radius:99px;overflow:hidden">
         <div style="height:100%;width:${pct}%;background:var(--grad-accent)"></div></div>
-        <div style="font-size:9.5px;color:var(--muted);margin-top:3px">${m.episodios_vistos}/${m.duracion} ep</div>`;
+        <div style="font-size:9.5px;color:var(--muted);margin-top:3px">${_vistosM}/${m.duracion} ep</div>`;
     }
     const rew = (m.rewatches>0) ? `<span title="Re-visionados">🔁${m.rewatches}</span>` : '';
 

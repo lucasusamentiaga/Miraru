@@ -1,5 +1,21 @@
 # Changelog
 
+## v2.18.34 — Series y pelis en orden, relleno, copia en cualquier nube
+
+- **`reparar_media.py`**: lo de «Series y pelis» que es anime (TMDB: idioma `ja` + Animación, o sin TMDB y casa en
+  AniList; se busca por el título inglés de TMDB, que AniList sí casa) pasa a Anime con su progreso (tope en el total)
+  y se quita de aquí; lo que no tiene TMDB («Monster: Capítulo 1») se busca con el nombre limpio y se completa la ficha.
+  Copia de la BD antes. Cada media se revisa una vez (`media_revisada`). En el ciclo de 30 min y `POST /api/media/reparar`.
+- **Series y pelis**: accesos como en Anime, barra en una fila, ⚙ → «Volver» ya enseña la barra, `16/8 ep` nunca más
+  (tope en el total), hueco para los botones flotantes.
+- **Guía de relleno** (`relleno.py`, Jikan: `filler`/`recap` por episodio; 14 días de caché; `GET /api/relleno`).
+- **Copia**: todas las nubes gratis siempre a la vista (Google Drive, MEGA, Dropbox, pCloud, Proton Drive, OneDrive),
+  «Elegir carpeta…» con el selector de Windows (`POST /api/copia/elegir-carpeta`) y Telegram se conecta en la ventana.
+- **Extensión 1.17.0**: apariencia de Miraru (solo Plus): `POST /api/apariencia` desde `customize.js`,
+  `GET /api/extension/apariencia`, `apariencia.js` en la ventana y la bienvenida.
+- «Lo nuevo de Miraru» en el inicio (`/api/novedades/ultimas`); «Ajustes» → «Apuntar en Excel» (es el asistente de
+  Google Sheets); la vista tabla/portadas se recuerda.
+
 ## v2.18.33 — Extensión 1.16: más plataformas y perfiles de Netflix
 
 - **Plataformas** (permiso opcional desde la ventana de la extensión, para no desactivarla a nadie al actualizar):

@@ -13,6 +13,24 @@ from __future__ import annotations
 # pasos (opcional): frases cortas → «Cómo empezar», numeradas.
 NOVEDADES: list[dict] = [
     {
+        "version": "2.18.34",
+        "titulo": "Series y pelis, en orden",
+        "puntos": [
+            {"icono": "🧹", "titulo": "Cada cosa en su sitio",
+             "texto": "Los animes que se habían colado en «Series y pelis» al importar Netflix pasan solos a tu lista de anime, con lo que llevabas visto. Y las fichas sin portada se completan."},
+            {"icono": "🧭", "titulo": "Series y pelis, rehecha",
+             "texto": "Los mismos accesos que en Anime (Manga, Estadísticas, Calendario…), la barra ordenada, sin episodios de más y el ⚙ ya deja volver."},
+            {"icono": "⏩", "titulo": "Guía de relleno",
+             "texto": "En la ficha de cada anime: qué episodios son relleno o resumen y si el siguiente que te toca te lo puedes saltar."},
+            {"icono": "☁️", "titulo": "Tu copia, donde quieras",
+             "texto": "Google Drive, MEGA, Dropbox, pCloud, Proton Drive, OneDrive o cualquier carpeta (también un USB). Y Telegram se conecta desde la misma ventana."},
+            {"icono": "🎨", "titulo": "La extensión, con tu apariencia",
+             "texto": "Con Miraru Plus, la extensión del navegador usa los mismos colores que Miraru."},
+            {"icono": "🆕", "titulo": "Lo nuevo, a mano",
+             "texto": "En el inicio, «Lo nuevo de Miraru» enseña las novedades de las dos últimas versiones cuando quieras."},
+        ],
+    },
+    {
         "version": "2.18.33",
         "titulo": "La extensión, en todas tus plataformas",
         "puntos": [

@@ -133,6 +133,9 @@ body.sel-mode .ac.selected{opacity:1}
 .copia-nube small{font-weight:400;color:var(--muted);font-size:10.5px}
 .copia-otra{font-size:12px;color:var(--muted);margin-bottom:6px}
 .copia-otra input{background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--fg);padding:6px 9px;font-size:12px}
+.copia-tg-conectar{margin:8px 0 0;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--card2);font-size:12.5px}
+.copia-tg-pasos{margin:0 0 4px 18px;display:grid;gap:4px;line-height:1.45}
+.copia-tg-conectar a:not(.btn){color:var(--light);font-weight:600;text-decoration:underline;text-underline-offset:2px}
 .copia-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border:1px solid var(--border);border-radius:10px;margin-top:8px;font-size:12.5px}
 .copia-item div{flex:1;min-width:0}
 .copia-item small{color:var(--muted);display:block}
@@ -761,6 +764,16 @@ body.sel-mode .ac .salir{display:none}
 .fx-nota-v{font-size:13px;color:var(--fg);font-weight:600}
 .fx-nota-v b{font:800 15px "Space Grotesk",Inter,sans-serif;color:var(--light);margin-right:6px;font-variant-numeric:tabular-nums}
 .fx-nota-v .q{font-size:11px;font-weight:500;color:var(--muted);margin-left:8px;cursor:pointer;text-decoration:underline;text-underline-offset:2px;background:none;border:0;padding:0}
+/* Guía de relleno */
+.fx-relleno{margin:4px 0 14px;padding:11px 13px;border-radius:12px;border:1px solid var(--border);background:var(--card2)}
+.fx-rel{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;margin:3px 0;font-size:12.5px;line-height:1.45}
+.fx-rel b{font-weight:700}
+.fx-rel.r b{color:var(--warn,#f59e0b)}
+.fx-rel.s b{color:var(--light)}
+.fx-rel span{color:var(--muted);font-variant-numeric:tabular-nums}
+.fx-rel-ok{margin:2px 0;font-size:12.5px;color:var(--success,#34d399)}
+.fx-rel-aviso{margin:8px 0 2px;font-size:12.5px;color:var(--fg)}
+.fx-rel-pie{display:block;margin-top:6px;font-size:10.5px;color:var(--muted)}
 /* Favorito y avisos */
 .fx-chips{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 10px}
 .fx-chip{position:relative;cursor:pointer;user-select:none}
@@ -1058,17 +1071,17 @@ body.sel-mode .ac .salir{display:none}
 <!-- Sistema visual unificado (theme.css) -->
 <link rel="stylesheet" href="/static/theme.css">
 <script src="/static/customize.js"></script>
-<script src="/static/retomar.js?v=2.18.33"></script>
-<script src="/static/novedades.js?v=2.18.33" defer></script>
-<script src="/static/selects.js?v=2.18.33" defer></script>
-<script src="/static/temporadas.js?v=2.18.33"></script>
-<script src="/static/primeros.js?v=2.18.33" defer></script>
-<script src="/static/tour.js?v=2.18.33" defer></script>
-<script src="/static/navegador.js?v=2.18.33" defer></script>
-<script src="/static/avisos.js?v=2.18.33" defer></script>
-<script src="/static/queveo.js?v=2.18.33" defer></script>
-<script src="/static/mascota.js?v=2.18.33" defer></script>
-<script src="/static/orden.js?v=2.18.33" defer></script>
+<script src="/static/retomar.js?v=2.18.34"></script>
+<script src="/static/novedades.js?v=2.18.34" defer></script>
+<script src="/static/selects.js?v=2.18.34" defer></script>
+<script src="/static/temporadas.js?v=2.18.34"></script>
+<script src="/static/primeros.js?v=2.18.34" defer></script>
+<script src="/static/tour.js?v=2.18.34" defer></script>
+<script src="/static/navegador.js?v=2.18.34" defer></script>
+<script src="/static/avisos.js?v=2.18.34" defer></script>
+<script src="/static/queveo.js?v=2.18.34" defer></script>
+<script src="/static/mascota.js?v=2.18.34" defer></script>
+<script src="/static/orden.js?v=2.18.34" defer></script>
 <script src="/static/i18n-dom.js" defer></script>
 <script src="/static/dialogos.js" defer></script>
 </head>
@@ -1202,6 +1215,8 @@ fetch('/api/version').then(r => r.json()).then(d => {
       <label class="fx-chip"><input type="checkbox" id="edit-notif"><span>🔔 <span>Avisarme de nuevos episodios</span></span></label>
     </div>
     <!-- v2.9: puntuaciones externas -->
+    <!-- v2.18.34: guía de relleno (MyAnimeList) -->
+    <div id="edit-relleno" class="fx-relleno" hidden></div>
     <div id="edit-scores" style="margin-top:12px"></div>
     <!-- v2.4: tráiler, dónde verlo y similares (AniList, carga diferida) -->
     <div id="edit-extra" style="margin-top:12px"></div>
@@ -1324,7 +1339,7 @@ fetch('/api/version').then(r => r.json()).then(d => {
 <div class="modal-bg" id="modal-extension" onclick="if(event.target===this)cerrarModal('modal-extension')">
   <div class="modal ext" role="dialog" aria-modal="true" aria-labelledby="ext-tit">
     <button class="ext-x" type="button" aria-label="Cerrar" onclick="cerrarModal('modal-extension')">×</button>
-    <div class="ext-hero" aria-hidden="true"><span class="ext-av1">AV1</span><span class="ext-ola"><i></i><i></i><i></i></span><img src="/static/logo.svg?v=2.18.33" alt=""></div>
+    <div class="ext-hero" aria-hidden="true"><span class="ext-av1">AV1</span><span class="ext-ola"><i></i><i></i><i></i></span><img src="/static/logo.svg?v=2.18.34" alt=""></div>
     <h3 id="ext-tit">Lo que ves, apuntado solo</h3>
     <p class="ext-sub">Con la extensión del navegador, cada episodio se apunta en Miraru en ese mismo momento. Si no tenías el anime, se añade solo.</p>
     <ul class="ext-donde">
@@ -1414,6 +1429,7 @@ fetch('/api/version').then(r => r.json()).then(d => {
       <div><strong>Copia semanal en tu Telegram</strong><small id="copia-tg-txt">Tu bot de Miraru te manda la lista cada semana. Aunque el PC se rompa sin avisar, el archivo sigue en tu móvil.</small></div>
       <span id="copia-tg-acc" style="display:flex;gap:6px;flex:none"></span>
     </div>
+    <div id="copia-tg-conectar" class="copia-tg-conectar" hidden></div>
     <div class="copia-item">
       <span style="font-size:20px" aria-hidden="true">📂</span>
       <div><strong>Recuperar desde un archivo</strong><small>El .zip que te llegó por Telegram, uno descargado o el de otro PC.</small></div>
@@ -1553,7 +1569,7 @@ fetch('/api/version').then(r => r.json()).then(d => {
 <header>
   <!-- v2.18.20: el logo y el nombre llevan al menú de inicio -->
   <a class="h-home" href="/" title="Menú de inicio" aria-label="Miraru: menú de inicio">
-  <img class="logo" src="/static/logo.png?v=2.18.33" alt="" onerror="this.style.display='none'">
+  <img class="logo" src="/static/logo.png?v=2.18.34" alt="" onerror="this.style.display='none'">
   <span class="app-title" id="h-app-name">Miraru</span></a>
   <span class="app-modo" data-solo="manga">Manga</span>
   <a id="update-badge" href="#" target="_blank" rel="noopener" style="display:none;text-decoration:none;background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#1a1a24;border-radius:99px;padding:3px 10px;font-size:11px;font-weight:700;margin-left:6px" title="Nueva versión disponible en GitHub">⬆ <span id="update-badge-txt">v?</span></a>
@@ -1609,7 +1625,7 @@ fetch('/api/version').then(r => r.json()).then(d => {
         <button class="btn btn-ghost btn-sm" role="menuitem" onclick="abrirNavegador();toggleMenuMas(false)" title="En qué navegador se abre Miraru" id="btn-navegador">🧭<span class="lbl">Navegador</span></button>
         <button class="btn btn-ghost btn-sm" role="menuitem" onclick="abrirReporte();toggleMenuMas(false)" title="Cuéntame un fallo o una idea" id="btn-reporte">🐞<span class="lbl">Reportar un bug</span></button>
         <a href="https://ko-fi.com/miraru" target="_blank" rel="noopener" class="btn btn-ghost btn-sm" role="menuitem" title="Miraru es gratis y sin anuncios: si te gusta, puedes invitarme a un café">☕<span class="lbl">Apoyar Miraru</span></a>
-        <a href="/setup" class="btn btn-ghost btn-sm" role="menuitem" title="Configuración">⚙<span class="lbl">Ajustes</span></a>
+        <a href="/setup" class="btn btn-ghost btn-sm" role="menuitem" title="Conectar una hoja de Google Sheets donde se apunta tu lista">📗<span class="lbl">Apuntar en Excel</span></a>
         <a href="/" class="btn btn-ghost btn-sm" role="menuitem" title="Menú inicio">⌂<span class="lbl">Menú de inicio</span></a>
       </div>
     </div>
@@ -3284,6 +3300,7 @@ function abrirModal(enc) {
   cargarExtraModal(nombre);
   // v2.9: puntuaciones externas (AniList, MAL, Kitsu)
   cargarScoresModal(nombre);
+  cargarRellenoModal(nombre, a);
   // v2.9: diario de notas por episodio
   cargarDiarioModal(nombre);
   // v2.17: fechas de cada episodio visto
@@ -3585,6 +3602,47 @@ async function cargarTemasModal(nombre) {
 }
 
 // v2.4: enriquece la ficha con datos de AniList — tráiler, streaming y similares.
+// v2.18.34: qué episodios son relleno o resumen (te los puedes saltar).
+async function cargarRellenoModal(nombre, a) {
+  const box = document.getElementById('edit-relleno');
+  if (!box) return;
+  box.hidden = true; box.innerHTML = '';
+  const total = parseInt(a && a.capitulos) || 0;
+  if (!a || (a.tipo || 'anime') === 'manga' || a.capitulos === 'película' || (total && total < 12)) return;
+  let d = null;
+  try { const r = await fetch('/api/relleno?nombre=' + encodeURIComponent(nombre)); if (r.ok) d = await r.json(); } catch (_) {}
+  if (document.getElementById('edit-nombre').value !== nombre || !d || !d.ok) return;
+  const fmt = rs => rs.map(([x, y]) => x === y ? String(x) : x + '–' + y).join(', ');
+  const cab = document.createElement('div'); cab.className = 'fx-cab';
+  const t = document.createElement('span'); t.className = 'fx-lbl'; t.textContent = _tr('Guía de relleno');
+  cab.append(t);
+  box.append(cab);
+  if (!(d.relleno || []).length && !(d.resumen || []).length) {
+    const p = document.createElement('p'); p.className = 'fx-rel-ok'; p.textContent = '✓ ' + _tr('Sin relleno: todos los episodios cuentan.');
+    box.append(p);
+  } else {
+    const fila = (cls, n, txt, rs) => {
+      const p = document.createElement('p'); p.className = 'fx-rel ' + cls;
+      const b = document.createElement('b'); b.textContent = n + ' ' + _tr(txt);
+      const sm = document.createElement('span'); sm.textContent = _tr('Episodios') + ' ' + fmt(rs);
+      p.append(b, sm); return p;
+    };
+    if ((d.relleno || []).length) box.append(fila('r', d.relleno.length, d.relleno.length === 1 ? 'de relleno' : 'de relleno · te los puedes saltar', d.rangos_relleno));
+    if ((d.resumen || []).length) box.append(fila('s', d.resumen.length, d.resumen.length === 1 ? 'resumen' : 'resúmenes', d.rangos_resumen));
+    const vistos = +(a.episodios_vistos || 0);
+    const sig = vistos + 1;
+    if ((d.relleno || []).includes(sig)) {
+      let hasta = sig; while (d.relleno.includes(hasta + 1)) hasta++;
+      const p = document.createElement('p'); p.className = 'fx-rel-aviso';
+      p.textContent = _tr('Tu siguiente episodio es relleno.') + ' ' + (hasta > sig ? _tr('Puedes saltar del') + ' ' + sig + ' ' + _tr('al') + ' ' + hasta + '.' : '');
+      box.append(p);
+    }
+  }
+  const pie = document.createElement('small'); pie.className = 'fx-rel-pie'; pie.textContent = _tr('Según MyAnimeList');
+  box.append(pie);
+  box.hidden = false;
+}
+
 async function cargarScoresModal(nombre) {
   const cont = document.getElementById('edit-scores');
   if (!cont) return;
@@ -6166,12 +6224,15 @@ function toggleView() {
   const btn = document.getElementById('btn-view-toggle');
   lista.classList.toggle('table-view', _tableView);
   render();
+  try { localStorage.setItem('miraru_vista_tabla', _tableView ? '1' : '0'); } catch (_) {}   // v2.18.34: se recuerda
   document.querySelectorAll('.tbv').forEach(b => {
     const on = (b.dataset.v === 'tabla') === _tableView;
     b.classList.toggle('on', on);
     b.setAttribute('aria-checked', on ? 'true' : 'false');
   });
 }
+// v2.18.34: al abrir, la vista que dejaste (antes volvía siempre a portadas)
+try { if (localStorage.getItem('miraru_vista_tabla') === '1') setTimeout(() => { if (!_tableView) toggleView(); }, 0); } catch (_) {}
 
 
 // ── Drag & drop to change list ───────────────────────────────────────────────
@@ -6591,7 +6652,7 @@ async function abrirAniList() {
 }
 
 // ── Copia en la nube (v2.15) ────────────────────────────────────────────────
-const _ICONO_NUBE = {'OneDrive': '☁️', 'Google Drive': '🟢', 'Dropbox': '📦', 'iCloud Drive': '🍎', 'carpeta': '📁'};
+const _ICONO_NUBE = {'OneDrive': '☁️', 'Google Drive': '🟢', 'Dropbox': '📦', 'iCloud Drive': '🍎', 'MEGA': '🔴', 'pCloud': '🔵', 'Proton Drive': '🟣', 'Box': '🗃️', 'Nextcloud': '🌐', 'carpeta': '📁'};
 
 function _fechaCorta(ts) {
   if (!ts) return '';
@@ -6677,20 +6738,46 @@ async function _pintarCopia() {
     b.onclick = () => copiaElegir(ruta);
     nubes.appendChild(b);
   });
+  // v2.18.34: además de las que tienes, todas las gratis (antes solo salían si no había ninguna)
+  // y cualquier carpeta (otra nube, un USB, otro disco) con el selector de Windows.
+  const tienes = new Set((d.nubes || []).map(n => n.servicio));
+  const gratis = [['Google Drive', 'https://www.google.com/drive/download/', '15 GB gratis'],
+                  ['MEGA', 'https://mega.io/desktop', '20 GB gratis'],
+                  ['Dropbox', 'https://www.dropbox.com/install', '2 GB gratis'],
+                  ['pCloud', 'https://www.pcloud.com/download-free-online-cloud-file-storage.html', '10 GB gratis'],
+                  ['Proton Drive', 'https://proton.me/drive/download', '5 GB gratis'],
+                  ['OneDrive', 'https://www.microsoft.com/microsoft-365/onedrive/download', '5 GB gratis']].filter(([n]) => !tienes.has(n));
   if (!(d.nubes || []).length) {
-    // Sin nube: lo más fácil es instalar una (se detecta sola al volver aquí).
     const n = document.createElement('p');
-    n.className = 'sync-nota';
-    n.style.gridColumn = '1 / -1';
+    n.className = 'sync-nota'; n.style.gridColumn = '1 / -1';
     n.textContent = _tr('No hay ninguna nube en este PC. Instala una (es gratis) y vuelve aquí: Miraru la usará sola.');
     nubes.appendChild(n);
-    [['Google Drive', 'https://www.google.com/drive/download/', '15 GB gratis'],
-     ['OneDrive', 'https://www.microsoft.com/microsoft-365/onedrive/download', '5 GB gratis'],
-     ['Dropbox', 'https://www.dropbox.com/install', '2 GB gratis']].forEach(([nom, url, extra]) => {
+  }
+  const elegir = document.createElement('button');
+  elegir.type = 'button'; elegir.className = 'copia-nube';
+  elegir.innerHTML = '<span class="ico">📁</span>';
+  const et = document.createElement('span'); et.textContent = _tr('Elegir carpeta…');
+  const es = document.createElement('small'); es.textContent = _tr('Otra nube, un USB u otro disco');
+  elegir.append(et, es);
+  elegir.onclick = async () => {
+    elegir.disabled = true;
+    try {
+      const r = await fetch('/api/copia/elegir-carpeta', {method: 'POST'});
+      const j = await r.json().catch(() => ({}));
+      if (r.ok && j.ruta) await copiaElegir(j.ruta);
+      else if (!r.ok) toast(_tr(j.detail || 'No se pudo abrir el selector de carpetas'), 'err');
+    } finally { elegir.disabled = false; }
+  };
+  nubes.appendChild(elegir);
+  if (gratis.length) {
+    const h = document.createElement('p'); h.className = 'sync-nota'; h.style.cssText = 'grid-column:1/-1;margin:6px 0 0';
+    h.textContent = _tr('¿Prefieres otra nube? Instálala (todas tienen plan gratis) y aparecerá aquí sola:');
+    nubes.appendChild(h);
+    gratis.forEach(([nom, url, extra]) => {
       const a = document.createElement('a');
       a.className = 'copia-nube'; a.href = url; a.target = '_blank'; a.rel = 'noopener';
       const ico = document.createElement('span'); ico.className = 'ico'; ico.textContent = _ICONO_NUBE[nom] || '☁';
-      const t = document.createElement('span'); t.textContent = _tr('Instalar') + ' ' + nom;
+      const t = document.createElement('span'); t.textContent = _tr('Instalar') + ' ' + nom; t.setAttribute('data-no-i18n', '');
       const sm = document.createElement('small'); sm.textContent = _tr(extra);
       a.append(ico, t, sm);
       nubes.appendChild(a);
@@ -6725,8 +6812,9 @@ async function _pintarCopiaTelegram() {
   const btn = (t, cls, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn-sm ' + cls;
     b.textContent = _tr(t); b.onclick = fn; acc.append(b); return b; };
   if (!d.disponible) {
-    txt.textContent = _tr('Conecta tu bot de Telegram (en Avisos) y Miraru te mandará la lista cada semana: aunque el PC se rompa sin avisar, la tendrás en el móvil.');
-    btn('Conectar', 'btn-g', () => { cerrarModal('modal-copia'); if (window.MiraruAvisos && MiraruAvisos.abrir) MiraruAvisos.abrir(); else location.href = '/app#avisos'; });
+    // v2.18.34: se conecta aquí mismo (antes te mandaba a Avisos)
+    txt.textContent = _tr('Miraru te manda la lista cada semana a tu propio bot de Telegram: aunque el PC se rompa sin avisar, la tendrás en el móvil.');
+    btn('Conectar', 'btn-p', () => _copiaTelegramConectar());
     return;
   }
   txt.textContent = d.activa
@@ -6743,6 +6831,60 @@ async function _pintarCopiaTelegram() {
     await fetch('/api/copia/telegram', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({activa: !d.activa})});
     _pintarCopiaTelegram();
   });
+}
+
+// Conectar el bot de Telegram sin salir de la ventana de la copia.
+async function _copiaTelegramConectar() {
+  const cont = document.getElementById('copia-tg-conectar');
+  if (!cont) return;
+  cont.hidden = false; cont.innerHTML = '';
+  let d = null;
+  try { d = await (await fetch('/api/plus/telegram', {cache: 'no-store'})).json(); } catch (_) {}
+  if (!d) { cont.textContent = _tr('Ahora mismo no se puede consultar. Inténtalo en un rato.'); return; }
+  const p = (txt) => { const e = document.createElement('p'); e.className = 'sync-nota'; e.style.margin = '6px 0'; e.textContent = _tr(txt); return e; };
+  if (d.conectado) {
+    await fetch('/api/copia/telegram', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({activa: true, ahora: true})});
+    cont.hidden = true; toast('✈️ ' + _tr('Copia enviada a tu Telegram'));
+    _pintarCopiaTelegram();
+    return;
+  }
+  if (!d.tiene_token) {
+    const ol = document.createElement('ol'); ol.className = 'copia-tg-pasos';
+    const li1 = document.createElement('li');
+    const a = document.createElement('a'); a.href = 'https://t.me/BotFather'; a.target = '_blank'; a.rel = 'noopener'; a.textContent = '@BotFather';
+    li1.append(_tr('Abre') + ' ', a, ' ' + _tr('en Telegram y escríbele /newbot.'));
+    const li2 = document.createElement('li'); li2.textContent = _tr('De nombre pon Miraru; de usuario, uno que acabe en «bot».');
+    const li3 = document.createElement('li'); li3.textContent = _tr('Te contesta con un token (123456789:AAH…): pégalo aquí.');
+    ol.append(li1, li2, li3);
+    const f = document.createElement('form'); f.style.cssText = 'display:flex;gap:8px;margin-top:8px';
+    const inp = document.createElement('input'); inp.type = 'text'; inp.placeholder = '123456789:AAH…'; inp.autocomplete = 'off';
+    inp.spellcheck = false; inp.style.flex = '1'; inp.setAttribute('aria-label', _tr('Token de tu bot'));
+    const ok = document.createElement('button'); ok.type = 'submit'; ok.className = 'btn btn-p btn-sm'; ok.textContent = _tr('Conectar');
+    const err = p(''); err.style.color = 'var(--danger)'; err.hidden = true;
+    f.append(inp, ok);
+    f.onsubmit = async ev => {
+      ev.preventDefault(); ok.disabled = true; err.hidden = true;
+      const r = await fetch('/api/plus/telegram/token', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({token: inp.value.trim()})});
+      const j = await r.json().catch(() => ({}));
+      ok.disabled = false;
+      if (!r.ok) { err.textContent = _tr(j.detail || 'No se pudo conectar'); err.hidden = false; return; }
+      _copiaTelegramConectar();
+    };
+    cont.append(ol, f, err, p('El token es la llave de tu bot: no lo compartas. Miraru solo lo guarda en este PC.'));
+    inp.focus();
+    return;
+  }
+  // Tiene token: falta pulsar «Iniciar» en el chat del bot
+  const ab = document.createElement('a'); ab.className = 'btn btn-p btn-sm'; ab.href = d.enlace; ab.target = '_blank'; ab.rel = 'noopener';
+  ab.textContent = _tr('Abrir en Telegram') + ' · @' + d.bot; ab.setAttribute('data-no-i18n', '');
+  cont.append(p('Abre el chat con tu bot y pulsa «Iniciar». Miraru lo detecta solo.'), ab, p('Esperando a que pulses «Iniciar»…'));
+  const vigilar = async n => {
+    if (!cont.isConnected || cont.hidden) return;
+    const e = await fetch('/api/plus/telegram', {cache: 'no-store'}).then(r => r.json()).catch(() => null);
+    if (e && e.conectado) { _copiaTelegramConectar(); return; }
+    if (n < 150) setTimeout(() => vigilar(n + 1), 2000);
+  };
+  setTimeout(() => vigilar(0), 2000);
 }
 
 async function copiaDesdeArchivo(inp) {

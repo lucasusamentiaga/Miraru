@@ -163,6 +163,8 @@ def detalle(tmdb_id: int, tipo: str, api_key: str, lang: str = "es-ES") -> Optio
             duracion=int(d.get("runtime") or 0),
             estado_media=d.get("status", ""),
             puntuacion_tmdb=round(float(d.get("vote_average") or 0), 1),
+            original=d.get("original_title", "") or "",
+            idioma=d.get("original_language", "") or "",
         )
     return MediaData(
         titulo=d.get("name", "") or d.get("original_name", ""),
@@ -176,6 +178,8 @@ def detalle(tmdb_id: int, tipo: str, api_key: str, lang: str = "es-ES") -> Optio
         temporadas=int(d.get("number_of_seasons") or 0),
         estado_media=d.get("status", ""),
         puntuacion_tmdb=round(float(d.get("vote_average") or 0), 1),
+        original=d.get("original_name", "") or "",
+        idioma=d.get("original_language", "") or "",
     )
 
 

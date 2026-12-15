@@ -2578,7 +2578,29 @@ def temporadas_auto_poner(req: TemporadasAutoRequest):
     return temporadas_auto_estado()
 
 
+@app.post("/api/media/reparar")
+async def media_reparar():
+    """v2.18.34: pasa a Anime lo que es anime en «Series y pelis» y completa las
+    fichas sin portada. Antes guarda una copia de la base de datos."""
+    import reparar_media
+    loop = asyncio.get_running_loop()
+    return await loop.run_in_executor(executor, reparar_media.reparar)
+
+
+@app.get("/api/media/reparada")
+def media_reparada():
+    try:
+        return json.loads(db.get_config("media_reparada_ultima") or "{}")
+    except ValueError:
+        return {}
+
+
 def _ciclo_sagas() -> None:
+    try:
+        import reparar_media
+        reparar_media.reparar()          # v2.18.34: anime fuera de «Series y pelis», portadas
+    except Exception as e:  # noqa: BLE001
+        _sync_log.warning("reparar series y pelis: %s", e)
     try:
         cambio = _actualizar_sagas()
     except Exception as e:  # noqa: BLE001
@@ -4303,6 +4325,61 @@ def novedades_estado():
     return {"version": VERSION, "mostrar": bool(versiones), "versiones": versiones}
 
 
+_HEX = r"^#[0-9a-fA-F]{6}$"
+
+
+class AparienciaRequest(BaseModel):
+    theme: Literal["dark", "light"] = "dark"
+    accent: str = Field("violeta", max_length=30)
+    a: str = "#7c3aed"
+    b: str = "#a855f7"
+    c: str = "#d946ef"
+    light: str = "#c4b1ff"
+    ink: str = "#5b34d6"
+
+
+@app.post("/api/apariencia")
+def apariencia_guardar(req: AparienciaRequest):
+    """v2.18.34: la apariencia elegida en Miraru, para que la extensión (Plus) la use."""
+    d = req.model_dump() if hasattr(req, "model_dump") else req.dict()
+    if not all(re.match(_HEX, str(d[k])) for k in ("a", "b", "c", "light", "ink")):
+        raise HTTPException(422, "color no válido")
+    db.set_config("apariencia", json.dumps(d))
+    return {"ok": True}
+
+
+@app.get("/api/extension/apariencia")
+def apariencia_extension(request: Request):
+    if request.headers.get("X-Miraru-Extension") != "1":
+        raise HTTPException(403, "Solo la extensión de Miraru puede usar esta ruta")
+    import plus as plus_mod
+    if not plus_mod.estado().get("plus"):
+        return {"plus": False}
+    try:
+        d = json.loads(db.get_config("apariencia") or "{}")
+    except ValueError:
+        d = {}
+    return {"plus": True, **d}
+
+
+@app.get("/api/relleno")
+async def relleno_api(nombre: str):
+    """v2.18.34: guía de relleno: qué episodios son relleno o resumen (MyAnimeList)."""
+    import relleno
+    a = db.obtener_anime(nombre)
+    if not a or (a.get("tipo") or "anime") == "manga":
+        raise HTTPException(404, "No está en tu lista")
+    loop = asyncio.get_running_loop()
+    return await loop.run_in_executor(executor, relleno.guia, int(a.get("anilist_id") or 0))
+
+
+@app.get("/api/novedades/ultimas")
+def novedades_ultimas(n: int = 2):
+    """v2.18.34: lo nuevo de las últimas versiones, a mano (botón del inicio)."""
+    import novedades as _nov
+    return {"version": VERSION, "mostrar": True, "versiones": _nov.NOVEDADES[:max(1, min(5, n))]}
+
+
 @app.post("/api/aviso-novedades/visto")
 def novedades_visto():
     db.set_config(_CLAVE_NOVEDADES, VERSION)
@@ -4429,6 +4506,29 @@ def copia_recuperar_archivo(file: UploadFile = File(...)):
     _relaciones_cache = None
     _franquicias_cache = None
     return r
+
+
+@app.post("/api/copia/elegir-carpeta")
+def copia_elegir_carpeta_dialogo():
+    """v2.18.34: el selector de carpetas de Windows (otra nube, un USB, otro disco).
+    Solo desde este PC (el guardián de origen ya impide que otra web lo pida)."""
+    import subprocess
+    import sys as _sys
+    if _sys.platform != "win32":
+        raise HTTPException(400, "Solo en Windows")
+    ps = ("$s=New-Object -ComObject Shell.Application;"
+          "$f=$s.BrowseForFolder(0,'Miraru: elige dónde guardar la copia de tu lista',0x51,0);"
+          "if($f){[Console]::OutputEncoding=[Text.Encoding]::UTF8;$f.Self.Path}")
+    try:
+        r = subprocess.run(["powershell", "-NoProfile", "-STA", "-Command", ps], capture_output=True, text=True,
+                           encoding="utf-8", timeout=600, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    except Exception as e:  # noqa: BLE001
+        raise HTTPException(500, "No se pudo abrir el selector de carpetas") from e
+    ruta = (r.stdout or "").strip().splitlines()[-1:] or [""]
+    ruta = ruta[0].strip()
+    if not ruta:
+        return {"ruta": ""}
+    return {"ruta": str(Path(ruta) / "Miraru")}
 
 
 @app.get("/api/copia/telegram")

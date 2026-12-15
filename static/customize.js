@@ -131,6 +131,21 @@
       localStorage.setItem(KEY, JSON.stringify(p));
       localStorage.setItem("theme", p.theme);   // compatibilidad con el código existente
     } catch (e) {}
+    compartir(p);
+  }
+
+  // v2.18.34: la extensión (Plus) se viste igual que Miraru: se le cuenta aquí.
+  var _compT = 0;
+  function compartir(p) {
+    clearTimeout(_compT);
+    _compT = setTimeout(function () {
+      try {
+        var A = ACCENTS[p.accent] || ACCENTS.violeta;
+        fetch("/api/apariencia", {method: "POST", headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({theme: p.theme, accent: p.accent, a: A.a, b: A.b, c: A.c, light: A.light, ink: A.ink})})
+          .catch(function () {});
+      } catch (e) {}
+    }, 400);
   }
 
   function hexToRgb(h) {
@@ -181,6 +196,7 @@
 
   // Aplicar YA (evita el flash de tema incorrecto)
   apply();
+  try { if (!sessionStorage.getItem("miraru_apariencia_ok")) { sessionStorage.setItem("miraru_apariencia_ok", "1"); compartir(read()); } } catch (e) {}
 
   // ── Panel de apariencia ───────────────────────────────────────────────────
   function el(tag, css, txt) {
