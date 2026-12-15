@@ -13,6 +13,18 @@ from __future__ import annotations
 # pasos (opcional): frases cortas → «Cómo empezar», numeradas.
 NOVEDADES: list[dict] = [
     {
+        "version": "2.18.33",
+        "titulo": "La extensión, en todas tus plataformas",
+        "puntos": [
+            {"icono": "📺", "titulo": "Prime Video, Disney+, Max y más",
+             "texto": "La extensión apunta sola lo que ves también en Prime Video, Disney+, Max, Apple TV+, SkyShowtime, Movistar Plus+, Filmin y Paramount+. El anime va a tu lista; las series y pelis, a «Series y pelis».",
+             "pasos": ["Abre la ventana de la extensión Miraru (icono del navegador).",
+                       "En «Más plataformas», pulsa «Activar» y acepta el permiso."]},
+            {"icono": "👤", "titulo": "Tu perfil de Netflix",
+             "texto": "La primera vez que entres en un perfil, Miraru te pregunta si es tuyo. Lo que se vea en el perfil de otra persona ya no se mezcla con tu lista."},
+        ],
+    },
+    {
         "version": "2.18.32",
         "titulo": "Sagas en orden, notas del 1 al 10 y tu lista a salvo",
         "puntos": [

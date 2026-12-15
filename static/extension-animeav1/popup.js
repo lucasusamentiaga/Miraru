@@ -11,7 +11,9 @@ function hace(ms) {
   return new Date(ms).toLocaleDateString(I.lang, {day: 'numeric', month: 'short'});
 }
 
-const NOMBRE_SERV = {animeav1: 'AnimeAV1', animeflv: 'AnimeFLV', animefenix: 'AnimeFenix', netflix: 'Netflix', crunchyroll: 'Crunchyroll'};
+const NOMBRE_SERV = {animeav1: 'AnimeAV1', animeflv: 'AnimeFLV', animefenix: 'AnimeFenix', netflix: 'Netflix', crunchyroll: 'Crunchyroll',
+  primevideo: 'Prime Video', disneyplus: 'Disney+', max: 'Max', appletv: 'Apple TV+', skyshowtime: 'SkyShowtime',
+  movistarplus: 'Movistar Plus+', filmin: 'Filmin', paramountplus: 'Paramount+'};
 // Webs con la pastilla «✓ Marcar visto» (el vídeo va en un marco de otra web).
 const PASTILLA = ['animeflv', 'animefenix'];
 function pintarServ(el, s) {
@@ -123,7 +125,9 @@ async function pintar() {
     // v1.9.1: «¡Completado!» solo si de verdad acabas de completarlo. Si marcaste un
     // episodio anterior al que tenía Miraru, se dice qué pasó.
     const marcado = Number(ultimo.marcado) || 0;
-    $('u-etq').textContent = ultimo.accion === 'corregido' ? tr('↺ Corregido: vas por el ep {e}', {e: ultimo.episodio})
+    $('u-etq').textContent = ultimo.accion === 'otro perfil' ? tr('Perfil de otra persona: no se apunta en tu lista')
+      : ultimo.accion === 'serie' || ultimo.accion === 'pelicula' ? tr('✓ Apuntado en Series y pelis')
+      : ultimo.accion === 'corregido' ? tr('↺ Corregido: vas por el ep {e}', {e: ultimo.episodio})
       : ultimo.accion === 'ya visto' ? tr('Marcaste el ep {e}', {e: marcado})
       : tr(ultimo.accion === 'deshecho' ? '↩ Deshecho' : ultimo.accion === 'añadido' ? '＋ Añadido a tu lista'
       : ultimo.estado === 'completado' && ultimo.accion !== 'sin cambios' ? '🏁 ¡Completado!' : '✓ Apuntado en Miraru');
@@ -299,6 +303,27 @@ async function iniciar() {
     }
     const r = await chrome.runtime.sendMessage({tipo: 'lector-activar'}).catch(() => null);
     pintarLector(r && r.activo);
+  });
+  // v1.16: Prime Video, Disney+, Max… (permiso opcional, pedido tras un clic)
+  let _origenesPlat = [];
+  const pintarPlat = activo => {
+    const b = $('btn-plataformas');
+    b.textContent = I.tr(activo ? 'Apagar' : 'Activar');
+    b.classList.toggle('sec', !activo);
+    b.dataset.activo = activo ? '1' : '';
+  };
+  chrome.runtime.sendMessage({tipo: 'plataformas-estado'}).then(r => { _origenesPlat = (r && r.origenes) || []; pintarPlat(r && r.activo); }).catch(() => {});
+  $('btn-plataformas').addEventListener('click', async () => {
+    const b = $('btn-plataformas');
+    if (!_origenesPlat.length) return;
+    if (b.dataset.activo) {
+      await chrome.permissions.remove({origins: _origenesPlat}).catch(() => {});
+    } else {
+      const ok = await chrome.permissions.request({origins: _origenesPlat}).catch(() => false);
+      if (!ok) return;
+    }
+    const r = await chrome.runtime.sendMessage({tipo: 'plataformas-activar'}).catch(() => null);
+    pintarPlat(r && r.activo);
   });
   $('btn-nf').addEventListener('click', () => chrome.tabs.create({url: 'https://www.netflix.com/settings/viewed#miraru-importar'}));
 

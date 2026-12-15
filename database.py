@@ -1222,6 +1222,14 @@ def guardar_aparte(perfil: str, entradas: list[dict]) -> int:
     return len(filas)
 
 
+def anadir_aparte(perfil: str, titulo: str) -> None:
+    """v2.18.33: un episodio visto desde el perfil de otra persona (sin borrar lo de antes)."""
+    perfil = (perfil or "").strip()[:60] or "Netflix"
+    with get_conn() as conn:
+        conn.execute("INSERT INTO netflix_aparte (perfil, titulo, fecha) VALUES (?,?,?)",
+                     (perfil, str(titulo)[:400], datetime.date.today().isoformat()))
+
+
 def leer_aparte(perfil: str) -> list[dict]:
     with get_conn() as conn:
         return [{"titulo": t, "fecha": f} for t, f in

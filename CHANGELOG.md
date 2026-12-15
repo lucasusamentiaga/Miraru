@@ -1,5 +1,17 @@
 # Changelog
 
+## v2.18.33 — Extensión 1.16: más plataformas y perfiles de Netflix
+
+- **Plataformas** (permiso opcional desde la ventana de la extensión, para no desactivarla a nadie al actualizar):
+  Prime Video, Disney+, Max, Apple TV+, SkyShowtime, Movistar Plus+, Filmin y Paramount+ (`streaming.leerPlataforma`:
+  selectores de cada web → `navigator.mediaSession` → título de la pestaña). Se registran con
+  `chrome.scripting.registerContentScripts`.
+- **Series y pelis no-anime** desde cualquier plataforma (antes solo Netflix); en AnimeFLV/AnimeFenix/Crunchyroll no.
+- **Perfil de Netflix al ver**: cada episodio va con el perfil; `config.streaming_perfiles` ({servicio: {perfil: mio|otro}});
+  lo de un perfil «otro» va a `netflix_aparte` sin tocar la lista. Pregunta en la página una vez por perfil; lo que
+  eliges al importar el historial también cuenta. `GET/POST /api/streaming/perfiles`.
+- Temporada/episodio: «Temporada 1, Ep. 3», «Season 1 Episode 3», «1x03».
+
 ## v2.18.32 — Sagas, nota 1–10, revisiones, Total y copia fuera del PC
 
 - **Sagas completas** (`sagas.py`): se recorren las relaciones de AniList también por lo que NO tienes (S1 y S3 sin la

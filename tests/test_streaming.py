@@ -138,7 +138,7 @@ def test_extension_declara_netflix_y_crunchyroll():
     scripts = [x for c in m["content_scripts"] for x in c["matches"]]
     assert "https://www.netflix.com/*" in scripts and "https://static.crunchyroll.com/*" in scripts
     assert any(c.get("all_frames") for c in m["content_scripts"])      # el reproductor de Crunchyroll va en un marco
-    assert m["version"] == "1.15.0"
+    assert m["version"] == "1.16.0"
 
 
 # ── v1.6 (Miraru 2.17.3): AnimeFLV, la ficha de Netflix y «Deshacer» ──────────
@@ -226,11 +226,11 @@ def test_extension_se_actualiza_desde_miraru(db, tmp_path, monkeypatch):
     monkeypatch.setenv("MIRARU_EXT_DIR", str(tmp_path / "ext"))
     c = TestClient(main.app, client=("127.0.0.1", 1))
     v = c.get("/api/extension/version").json()
-    assert v["version"] == "1.15.0" and v["en_carpeta"] == ""
+    assert v["version"] == "1.16.0" and v["en_carpeta"] == ""
     assert c.post("/api/extension/actualizar").status_code == 403               # sin la cabecera, no
     r = c.post("/api/extension/actualizar", headers={"X-Miraru-Extension": "1"}).json()
-    assert r["ok"] and r["version"] == "1.15.0" and (tmp_path / "ext" / "manifest.json").is_file()
-    assert c.get("/api/extension/version").json()["en_carpeta"] == "1.15.0"
+    assert r["ok"] and r["version"] == "1.16.0" and (tmp_path / "ext" / "manifest.json").is_file()
+    assert c.get("/api/extension/version").json()["en_carpeta"] == "1.16.0"
     lejos = TestClient(main.app, client=("192.168.1.50", 1))
     assert lejos.post("/api/extension/actualizar", headers={"X-Miraru-Extension": "1"}).status_code == 403
 
@@ -269,3 +269,52 @@ def test_animefenix_url_y_evento(db, monkeypatch):
     r = c.post("/api/streaming/evento", headers={"X-Miraru-Extension": "1"},
                json={"servicio": "animefenix", "serie": "Shingeki no Kyojin 3", "temporada": 1, "episodio": 1})
     assert r.status_code == 200 and r.json()["accion"] == "añadido"
+
+
+# ── v1.16 (Miraru 2.18.33): más plataformas, series no-anime y perfiles ──────
+def test_plataformas_leen_serie_y_episodio():
+    doc = ("(m)=>({title:'',querySelector:(q)=>m[q]?{textContent:m[q]}:null})")
+    r = _js(f"(()=>{{const d={doc};return [s.leerPlataforma(d({{'.atvwebplayersdk-title-text':'The Boys',"
+            f"'.atvwebplayersdk-subtitle-text':'Temporada 4, Ep. 2 Vida'}}),s.plataformaDe('www.primevideo.com'),null),"
+            f"s.leerPlataforma(d({{}}),s.plataformaDe('www.disneyplus.com'),{{title:'T1:E3 Cap',artist:'Andor'}}),"
+            f"s.leerPlataforma({{title:'Ver Dune | Max',querySelector:()=>null}},s.plataformaDe('play.max.com'),null),"
+            f"s.plataformaDe('www.netflix.com')]}})()")
+    assert r[0] == {"servicio": "primevideo", "serie": "The Boys", "temporada": 4, "episodio": 2, "titulo_ep": "Vida"}
+    assert (r[1]["servicio"], r[1]["serie"], r[1]["episodio"]) == ("disneyplus", "Andor", 3)
+    assert r[2] == {"servicio": "max", "serie": "Dune"} and r[3] is None
+    assert _js("['Season 2 Episode 10','1x03'].map(s.leerTemporadaEpisodio)") == [
+        {"temporada": 2, "episodio": 10}, {"temporada": 1, "episodio": 3}]
+
+
+def test_plataformas_son_permiso_opcional():
+    """Pedirlas en el manifiesto desactivaría la extensión a todos al actualizar."""
+    m = json.loads((JS.parent / "manifest.json").read_text(encoding="utf-8"))
+    obligatorios = set(m["host_permissions"]) | {x for c in m["content_scripts"] for x in c["matches"]}
+    assert not any("disneyplus" in x or "primevideo" in x for x in obligatorios)
+    assert "https://www.disneyplus.com/*" in m["optional_host_permissions"]
+
+
+def test_series_de_otras_plataformas_y_perfiles(db, monkeypatch):
+    import lectura
+    import main
+    importlib.reload(main)
+    monkeypatch.setattr(streaming, "resolver", lambda serie, t, e, tn="", post=None: {"media": None, "episodio": e, "local": None})
+    llamadas = []
+    monkeypatch.setattr(lectura, "registrar_no_anime",
+                        lambda serie, t, e: llamadas.append(serie) or {"ok": True, "accion": "serie", "nombre": serie, "id": 7})
+    c = TestClient(main.app, client=("127.0.0.1", 1))
+    h = {"X-Miraru-Extension": "1"}
+    r = c.post("/api/streaming/evento", json={"servicio": "disneyplus", "serie": "Andor", "temporada": 1, "episodio": 3}, headers=h)
+    assert r.status_code == 200 and r.json()["accion"] == "serie" and llamadas == ["Andor"]
+    # En una web de anime, lo que no es anime no se apunta
+    assert c.post("/api/streaming/evento", json={"servicio": "animeflv", "serie": "Andor", "episodio": 1}, headers=h).status_code == 404
+    # Perfil de otra persona: aparte, sin tocar la lista
+    c.post("/api/streaming/perfiles", json={"servicio": "netflix", "perfil": "Mamá", "mio": False})
+    r = c.post("/api/streaming/evento", json={"servicio": "netflix", "serie": "Friends", "temporada": 1, "episodio": 1,
+                                              "perfil": "Mamá"}, headers=h).json()
+    assert r["accion"] == "otro perfil" and llamadas == ["Andor"] and db.leer_aparte("Mamá")[0]["titulo"].startswith("Friends")
+    c.post("/api/streaming/perfiles", json={"servicio": "netflix", "perfil": "Lucas", "mio": True})
+    assert c.get("/api/streaming/perfiles").json()["netflix"] == {"Mamá": "otro", "Lucas": "mio"}
+    r = c.post("/api/streaming/evento", json={"servicio": "netflix", "serie": "Dark", "temporada": 1, "episodio": 1,
+                                              "perfil": "Lucas"}, headers=h).json()
+    assert r["accion"] == "serie" and llamadas[-1] == "Dark"

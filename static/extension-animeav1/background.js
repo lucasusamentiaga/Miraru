@@ -311,9 +311,14 @@ chrome.alarms.onAlarm.addListener(a => {
 });
 chrome.runtime.onStartup.addListener(() => { enviarCola(); sincronizarListas(); });
 // ── v1.5: Netflix y Crunchyroll (v1.6: y AnimeFLV) ─────────────────────────
-async function apuntarStreaming(d, accion) {
+const NOMBRE_SERVICIO = {netflix: 'Netflix', crunchyroll: 'Crunchyroll', animeflv: 'AnimeFLV', animefenix: 'AnimeFenix',
+  primevideo: 'Prime Video', disneyplus: 'Disney+', max: 'Max', appletv: 'Apple TV+', skyshowtime: 'SkyShowtime',
+  movistarplus: 'Movistar Plus+', filmin: 'Filmin', paramountplus: 'Paramount+'};
+
+async function apuntarStreaming(d, accion, perfil) {
   if (!d || !d.serie) return;
   const ev = {ruta: '/api/streaming/evento', servicio: d.servicio, serie: String(d.serie).slice(0, 300)};
+  if (perfil) ev.perfil = String(perfil).slice(0, 60);       // v1.16: de quién es (Netflix)
   if (accion === 'desmarcar') ev.accion = 'desmarcar';
   if (d.temporada) ev.temporada = Number(d.temporada);
   if (d.episodio) ev.episodio = Number(d.episodio);
@@ -334,7 +339,15 @@ chrome.runtime.onMessage.addListener((msg, sender, responder) => {
       .then(enviarCola).catch(() => {});
     return false;
   }
-  if (msg && msg.tipo === 'streaming-visto') { apuntarStreaming(msg.datos); return false; }
+  if (msg && msg.tipo === 'streaming-visto') {
+    // v1.16: en Netflix va con el nombre del perfil (lo de otra persona no toca tu lista).
+    if (msg.datos && msg.datos.servicio === 'netflix' && sender.tab && chrome.scripting) {
+      chrome.scripting.executeScript({target: {tabId: sender.tab.id}, world: 'MAIN', func: perfilNetflix})
+        .then(r => apuntarStreaming(msg.datos, undefined, (r && r[0] && r[0].result) || ''))
+        .catch(() => apuntarStreaming(msg.datos));
+    } else apuntarStreaming(msg.datos);
+    return false;
+  }
   // v1.12: un capítulo de manga leído en cualquier web (lector.js)
   if (msg && msg.tipo === 'manga-leido' && msg.titulo && Number(msg.capitulo) > 0) {
     // v1.13: primero directo (así la página puede decir «apuntado» con Deshacer); si Miraru
@@ -380,7 +393,7 @@ chrome.runtime.onMessage.addListener((msg, sender, responder) => {
     return false;
   }
   if (msg && msg.tipo === 'streaming-sin-datos') {
-    I18N.cargar().then(() => apuntarFallo({titulo: {netflix: 'Netflix', animeflv: 'AnimeFLV', animefenix: 'AnimeFenix'}[msg.servicio] || 'Crunchyroll'},
+    I18N.cargar().then(() => apuntarFallo({titulo: NOMBRE_SERVICIO[msg.servicio] || 'Crunchyroll'},
                  I18N.tr('No pude leer el nombre del episodio en la página'))).then(() =>
       marcar('?', '#d97706', I18N.tr('No pude leer qué episodio era')));
     return false;
@@ -752,6 +765,69 @@ chrome.runtime.onMessage.addListener((msg, _s, responder) => {
   if (msg && msg.tipo === 'abrir-miraru') {
     puerto().then(p => chrome.tabs.create({url: `http://127.0.0.1:${p}/app`}));
     return false;
+  }
+  return false;
+});
+
+
+// ── v1.16: más plataformas (Prime Video, Disney+, Max…) y perfiles de Netflix ──
+// Se activan desde la ventana (permiso opcional: actualizar la extensión no la
+// desactiva a nadie por pedir permisos nuevos).
+const PLATAFORMAS_ID = 'miraru-plataformas';
+const PLATAFORMAS = ['https://www.primevideo.com/*', 'https://*.primevideo.com/*', 'https://www.amazon.es/*', 'https://www.amazon.com/*',
+  'https://www.disneyplus.com/*', 'https://play.max.com/*', 'https://*.max.com/*', 'https://play.hbomax.com/*', 'https://tv.apple.com/*',
+  'https://www.skyshowtime.com/*', 'https://*.skyshowtime.com/*', 'https://ver.movistarplus.es/*', 'https://*.movistarplus.es/*',
+  'https://www.filmin.es/*', 'https://*.filmin.es/*', 'https://www.paramountplus.com/*'];
+// En Amazon solo el reproductor de vídeo, no la tienda.
+const PLATAFORMAS_MATCHES = PLATAFORMAS.filter(u => !/amazon\./.test(u)).concat(
+  ['https://www.amazon.es/gp/video/*', 'https://www.amazon.com/gp/video/*', 'https://www.amazon.es/*/dp/*', 'https://www.amazon.com/*/dp/*']);
+
+async function plataformasActivas() {
+  try { return await chrome.permissions.contains({origins: PLATAFORMAS}); } catch (_) { return false; }
+}
+async function registrarPlataformas() {
+  if (!chrome.scripting) return false;
+  const activo = await plataformasActivas();
+  const ya = await chrome.scripting.getRegisteredContentScripts({ids: [PLATAFORMAS_ID]}).catch(() => []);
+  if (!activo) {
+    if (ya.length) await chrome.scripting.unregisterContentScripts({ids: [PLATAFORMAS_ID]}).catch(() => {});
+    return false;
+  }
+  if (!ya.length) {
+    await chrome.scripting.registerContentScripts([{id: PLATAFORMAS_ID, js: ['streaming.js'], matches: PLATAFORMAS_MATCHES,
+      runAt: 'document_idle', allFrames: false, persistAcrossSessions: true}]).catch(() => {});
+  }
+  return true;
+}
+chrome.runtime.onInstalled.addListener(() => { registrarPlataformas(); });
+chrome.runtime.onStartup.addListener(() => { registrarPlataformas(); });
+if (chrome.permissions && chrome.permissions.onAdded) chrome.permissions.onAdded.addListener(() => registrarPlataformas());
+if (chrome.permissions && chrome.permissions.onRemoved) chrome.permissions.onRemoved.addListener(() => registrarPlataformas());
+
+async function perfilesMiraru(metodo, cuerpo) {
+  try {
+    const r = await fetch(`http://127.0.0.1:${await puerto()}/api/streaming/perfiles`, {
+      method: metodo || 'GET', headers: {'Content-Type': 'application/json', 'X-Miraru-Extension': '1'},
+      body: cuerpo ? JSON.stringify(cuerpo) : undefined});
+    return r.ok ? await r.json() : null;
+  } catch (_) { return null; }
+}
+chrome.runtime.onMessage.addListener((msg, sender, responder) => {
+  if (msg && msg.tipo === 'plataformas-estado') { plataformasActivas().then(a => responder({activo: a, origenes: PLATAFORMAS})); return true; }
+  if (msg && msg.tipo === 'plataformas-activar') { registrarPlataformas().then(a => responder({activo: a})); return true; }
+  // ¿Este perfil de Netflix es tuyo? (lo pregunta streaming.js una vez por perfil)
+  if (msg && msg.tipo === 'netflix-perfil-estado' && sender.tab && chrome.scripting) {
+    chrome.scripting.executeScript({target: {tabId: sender.tab.id}, world: 'MAIN', func: perfilNetflix})
+      .then(async r => {
+        const perfil = (r && r[0] && r[0].result) || '';
+        const d = perfil ? await perfilesMiraru() : null;
+        responder({perfil, estado: d ? ((d.netflix || {})[perfil] || '') : 'sin-miraru'});
+      }).catch(() => responder({perfil: '', estado: ''}));
+    return true;
+  }
+  if (msg && msg.tipo === 'netflix-perfil-decidir' && msg.perfil) {
+    perfilesMiraru('POST', {servicio: 'netflix', perfil: String(msg.perfil).slice(0, 60), mio: !!msg.mio}).then(responder);
+    return true;
   }
   return false;
 });

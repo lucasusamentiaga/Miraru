@@ -6437,8 +6437,48 @@ def _accion_evento(local: dict, cambios: dict, ep) -> str:
 
 
 # ── v2.17: Netflix y Crunchyroll (la misma extensión) ─────────────────────────
+SERVICIOS_STREAMING = ("netflix", "crunchyroll", "animeflv", "animefenix",
+                       # v2.18.33: las demás plataformas (extensión 1.16)
+                       "primevideo", "disneyplus", "max", "appletv", "skyshowtime", "movistarplus", "filmin", "paramountplus")
+_SOLO_ANIME = ("animeflv", "animefenix", "crunchyroll")      # webs de anime: lo demás no se apunta
+
+
+def _perfiles_streaming() -> dict:
+    """{servicio: {perfil: "mio" | "otro"}}"""
+    try:
+        d = json.loads(db.get_config("streaming_perfiles") or "{}")
+        return d if isinstance(d, dict) else {}
+    except ValueError:
+        return {}
+
+
+def _poner_perfil(servicio: str, perfil: str, mio: bool) -> dict:
+    d = _perfiles_streaming()
+    d.setdefault(servicio, {})[perfil.strip()[:60]] = "mio" if mio else "otro"
+    db.set_config("streaming_perfiles", json.dumps(d, ensure_ascii=False))
+    return d
+
+
+class PerfilStreamingRequest(BaseModel):
+    servicio: Literal["netflix"] = "netflix"
+    perfil: str = Field(..., min_length=1, max_length=60)
+    mio: bool
+
+
+@app.get("/api/streaming/perfiles")
+def streaming_perfiles():
+    """v2.18.33: qué perfiles de Netflix son tuyos (lo de los demás no toca tu lista)."""
+    return _perfiles_streaming()
+
+
+@app.post("/api/streaming/perfiles")
+def streaming_perfil_poner(req: PerfilStreamingRequest):
+    return _poner_perfil(req.servicio, req.perfil, req.mio)
+
+
 class StreamingEventoRequest(BaseModel):
-    servicio: Literal["netflix", "crunchyroll", "animeflv", "animefenix"]
+    servicio: Literal[SERVICIOS_STREAMING]  # type: ignore[valid-type]
+    perfil: str = Field("", max_length=60)    # v2.18.33: perfil de Netflix desde el que se vio
     serie: str = Field(..., min_length=1, max_length=300)
     temporada: Optional[int] = Field(default=None, ge=0, le=100)
     episodio: Optional[int] = Field(default=None, ge=0, le=100000)
@@ -6481,6 +6521,13 @@ async def streaming_evento(req: StreamingEventoRequest, request: Request):
         raise HTTPException(403, "Solo la extensión de Miraru puede usar esta ruta")
     import streaming
     loop = asyncio.get_running_loop()
+    etiqueta0 = req.serie + (f" · T{req.temporada or 1}:E{req.episodio}" if req.episodio else "")
+    perfil = (req.perfil or "").strip()
+    if perfil and _perfiles_streaming().get(req.servicio, {}).get(perfil) == "otro":
+        # v2.18.33: el perfil de otra persona: se guarda aparte, tu lista no cambia.
+        if req.accion != "desmarcar":
+            db.anadir_aparte(perfil, etiqueta0)
+        return {"ok": True, "accion": "otro perfil", "nombre": req.serie, "perfil": perfil, "origen": etiqueta0, "imagen": ""}
     try:
         r = await asyncio.wait_for(loop.run_in_executor(
             executor, streaming.resolver, req.serie, req.temporada, req.episodio, req.temporada_nombre), timeout=40)
@@ -6500,10 +6547,13 @@ async def streaming_evento(req: StreamingEventoRequest, request: Request):
         return _respuesta_evento(local["nombre"], local, "deshecho" if cambios else "sin cambios", origen=etiqueta)
     if local is None and media is None:
         # v2.18.10: lo que no es anime (Netflix) va a «Series y pelis».
-        if req.servicio == "netflix" and db.get_config("extension_no_anime") != "0":
+        # v2.18.33: desde cualquier plataforma de series y pelis (antes solo Netflix).
+        if req.servicio not in _SOLO_ANIME and db.get_config("extension_no_anime") != "0":
             import lectura
             r2 = await loop.run_in_executor(executor, lectura.registrar_no_anime, req.serie, req.temporada, req.episodio)
             if r2.get("ok"):
+                if perfil:
+                    db.marcar_perfil("media", r2.get("id"), perfil)
                 return {**r2, "origen": etiqueta, "imagen": ""}
         raise HTTPException(404, f"«{req.serie}» no parece un anime (no está en AniList con ese nombre)")
     if local is None:
@@ -6604,6 +6654,10 @@ def _importar_por_perfiles(entradas: list[dict], perfil_def: str, mios: Optional
         por.setdefault((e.get("perfil") or perfil_def or "").strip()[:60], []).append(e)
     mios_set = None if mios is None else {m.strip() for m in mios}
     a_lista = {p: v for p, v in por.items() if mios_set is None or p in mios_set}
+    if mios_set is not None:                       # v2.18.33: lo que decidiste vale también mientras ves
+        for p in por:
+            if p:
+                _poner_perfil("netflix", p, p in mios_set)
     progreso.total(sum(len(lectura.agrupar(v)) for v in a_lista.values()) or 1)
     res: dict = {"anime": [], "series": [], "peliculas": [], "fallos": 0, "total": 0, "perfiles": {}, "aparte": {}}
     for p, v in por.items():

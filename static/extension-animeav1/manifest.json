@@ -3,7 +3,7 @@
   "name": "__MSG_extName__",
   "default_locale": "es",
   "short_name": "Miraru",
-  "version": "1.15.0",
+  "version": "1.16.0",
   "description": "__MSG_extDesc__",
   "icons": {
     "16": "iconos/16.png",
@@ -161,6 +161,22 @@
     }
   ],
   "optional_host_permissions": [
-    "https://*/*"
+    "https://*/*",
+    "https://www.primevideo.com/*",
+    "https://*.primevideo.com/*",
+    "https://www.amazon.es/*",
+    "https://www.amazon.com/*",
+    "https://www.disneyplus.com/*",
+    "https://play.max.com/*",
+    "https://*.max.com/*",
+    "https://play.hbomax.com/*",
+    "https://tv.apple.com/*",
+    "https://www.skyshowtime.com/*",
+    "https://*.skyshowtime.com/*",
+    "https://ver.movistarplus.es/*",
+    "https://*.movistarplus.es/*",
+    "https://www.filmin.es/*",
+    "https://*.filmin.es/*",
+    "https://www.paramountplus.com/*"
   ]
 }

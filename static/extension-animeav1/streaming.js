@@ -24,7 +24,10 @@
   // «T3:E5», «S3:E5», «St. 3: F. 5», «Temp. 3 Ep. 5», «E5», «Ep. 5»…
   function leerTemporadaEpisodio(texto) {
     const t = String(texto || '');
-    let m = t.match(/(?:\bT|\bS|\bSt\.?|\bTemp\.?|\bSaison|\bStaffel|\bSeason)\s*(\d{1,3})\s*[:·,\- ]\s*(?:E|Ep\.?|F\.?|Folge|Episodio|Épisode|Episode)\s*(\d{1,5})/i);
+    // v1.16: «Temporada 1, Ep. 3», «Season 1 Episode 3», «T1 E3», «S1 · E3»…
+    let m = t.match(/(?:\bT|\bS|\bSt\.?|\bTemporada|\bTemp\.?|\bSaison|\bStaffel|\bSeason)\s*(\d{1,3})\s*(?:[:·,\-|]\s*|\s+)(?:E|Ep\.?|F\.?|Folge|Episodio|Épisode|Episode|Cap\.?|Capítulo)\s*(\d{1,5})/i);
+    if (m) return {temporada: +m[1], episodio: +m[2]};
+    m = t.match(/\b(\d{1,2})x(\d{1,4})\b/);                    // «1x03»
     if (m) return {temporada: +m[1], episodio: +m[2]};
     m = t.match(/(?:^|\s)(?:E|Ep\.?|Episodio|Épisode|Episode|Folge|F\.)\s*(\d{1,5})\b/i);
     if (m) return {temporada: 1, episodio: +m[1]};
@@ -96,8 +99,75 @@
     return null;
   }
 
+  // ── v1.16: las demás plataformas (se activan desde la ventana de la extensión) ──
+  // Cada una pone el nombre en un sitio distinto; si cambian la web, quedan la
+  // ficha que el navegador enseña en sus controles multimedia (mediaSession) y
+  // el título de la pestaña.
+  const PLATAFORMAS = [
+    {id: 'primevideo', host: /(^|\.)primevideo\.com$|(^|\.)amazon\.(com|es|co\.uk|de|fr|it)$/,
+     serie: ['.atvwebplayersdk-title-text', '[data-testid="title-text"]'],
+     ep: ['.atvwebplayersdk-subtitle-text', '[data-testid="subtitle-text"]']},
+    {id: 'disneyplus', host: /(^|\.)disneyplus\.com$/,
+     serie: ['.title-field', '[data-testid="title-field"]', '.title-bug-area .title'],
+     ep: ['.subtitle-field', '[data-testid="subtitle-field"]']},
+    {id: 'max', host: /(^|\.)max\.com$|(^|\.)hbomax\.com$/,
+     serie: ['[data-testid="player-ux-asset-title"]', '[class*="TitleContainer"] h1'],
+     ep: ['[data-testid="player-ux-season-episode"]', '[data-testid="player-ux-asset-subtitle"]']},
+    {id: 'appletv', host: /^tv\.apple\.com$/, serie: ['.video-title', '[data-testid="title"]'], ep: ['.video-subtitle']},
+    {id: 'skyshowtime', host: /(^|\.)skyshowtime\.com$/, serie: ['[data-testid="playback-title"]', '.playback-header__title'],
+     ep: ['[data-testid="playback-subtitle"]', '.playback-header__subtitle']},
+    {id: 'movistarplus', host: /(^|\.)movistarplus\.es$/, serie: ['.player-title', '[class*="player"] h1'], ep: ['.player-subtitle']},
+    {id: 'filmin', host: /(^|\.)filmin\.(es|pt)$/, serie: ['.player-title', '[class*="PlayerTitle"]'], ep: ['.player-subtitle']},
+    {id: 'paramountplus', host: /(^|\.)paramountplus\.com$/, serie: ['.header-title', '[class*="title"] h1'], ep: ['.header-subtitle']},
+  ];
+  const plataformaDe = host => PLATAFORMAS.find(p => p.host.test(host)) || null;
+
+  const _txt = (doc, sels) => {
+    for (const sel of sels || []) {
+      let el = null;
+      try { el = doc.querySelector(sel); } catch (_) { el = null; }
+      const t = el && String(el.textContent || '').replace(/\s+/g, ' ').trim();
+      if (t) return t;
+    }
+    return '';
+  };
+  // Quita «Ver », « | Prime Video», « - Disney+», «Temporada 1»… del nombre.
+  function limpiarSerie(t) {
+    return String(t || '')
+      .replace(/\s*[|\-–—:]\s*(Prime Video|Amazon\.?\w*|Disney\+?|Max|HBO Max|Apple TV\+?|SkyShowtime|Movistar Plus\+?|Filmin|Paramount\+?)\s*$/i, '')
+      .replace(/^(Ver|Watch|Mira|Regarder|Ansehen)\s+/i, '')
+      .replace(/\s*[:\-–—,]?\s*(Temporada|Season|Saison|Staffel|T|S)\s*\d+.*$/i, '')
+      .trim();
+  }
+  // Lo que la web enseña en sus controles multimedia: título del episodio en
+  // title y la serie en artist/album en casi todas.
+  function leerMedia(meta) {
+    if (!meta || !meta.title) return null;
+    const titulo = String(meta.title || '').trim();
+    const serie = String(meta.album || meta.artist || '').trim();
+    const te = leerTemporadaEpisodio(titulo) || leerTemporadaEpisodio(serie);
+    if (serie && serie !== titulo) return {serie: limpiarSerie(serie) || serie, te, titulo_ep: titulo};
+    return {serie: limpiarSerie(titulo) || titulo, te};
+  }
+  function leerPlataforma(doc, plat, meta) {
+    if (!plat) return null;
+    let serie = _txt(doc, plat.serie), ep = _txt(doc, plat.ep);
+    let te = leerTemporadaEpisodio(ep) || leerTemporadaEpisodio(serie);
+    let tituloEp = ep ? ep.replace(/^.*?(?:E|Ep\.?|Episodio|Episode|Folge|F\.)\s*\d+\s*[:·\-–—.]?\s*/i, '').trim() : '';
+    if (!serie) {
+      const m = leerMedia(meta);
+      if (m) { serie = m.serie; te = te || m.te; tituloEp = tituloEp || m.titulo_ep || ''; }
+    }
+    if (!serie) serie = limpiarSerie(doc.title || '');
+    serie = limpiarSerie(serie) || serie;
+    if (!serie) return null;
+    if (!te) return {servicio: plat.id, serie};                     // película (o no se sabe el episodio)
+    return {servicio: plat.id, serie, temporada: te.temporada, episodio: te.episodio, titulo_ep: tituloEp};
+  }
+
   if (EN_PRUEBAS) {
-    module.exports = {leerTemporadaEpisodio, leerNetflix, leerCrunchyroll, leerNetflixMeta};
+    module.exports = {leerTemporadaEpisodio, leerNetflix, leerCrunchyroll, leerNetflixMeta, leerPlataforma, plataformaDe,
+                      limpiarSerie, leerMedia};
     return;
   }
 
@@ -105,10 +175,16 @@
   const host = location.hostname;
   const esNetflix = /(^|\.)netflix\.com$/.test(host);
   const esCrunchy = /(^|\.)crunchyroll\.com$/.test(host);
+  const plat = (esNetflix || esCrunchy) ? null : plataformaDe(host);
+  const servicio = esNetflix ? 'netflix' : esCrunchy ? 'crunchyroll' : plat ? plat.id : '';
+  if (!servicio) return;
   const enMarco = window.top !== window;
-  const leer = () => (esNetflix ? leerNetflix(document) : esCrunchy ? leerCrunchyroll(document) : null);
+  const _meta = () => { try { return navigator.mediaSession && navigator.mediaSession.metadata; } catch (_) { return null; } };
+  const leer = () => (esNetflix ? leerNetflix(document) : esCrunchy ? leerCrunchyroll(document) : leerPlataforma(document, plat, _meta()));
+  // En las plataformas nuevas no hay una URL fija del reproductor: basta un vídeo largo.
   const enReproductor = () => esNetflix ? location.pathname.startsWith('/watch/')
-                                        : (enMarco || /\/watch\//.test(location.pathname));
+                                        : esCrunchy ? (enMarco || /\/watch\//.test(location.pathname))
+                                        : !enMarco && [...document.querySelectorAll('video')].some(x => x.duration > MIN_SEG);
 
   // Netflix esconde los controles (y con ellos el nombre) a los pocos
   // segundos: se guarda lo último que se vio para este vídeo.
@@ -173,8 +249,7 @@
       return;
     }
     const d = esNetflix ? (await netflixPorFicha()) || ultimo : ultimo;
-    mandar({tipo: 'streaming-ahora', servicio: esNetflix ? 'netflix' : 'crunchyroll',
-                                datos: d || null, progreso, umbral: UMBRAL});
+    mandar({tipo: 'streaming-ahora', servicio, datos: d || null, progreso, umbral: UMBRAL});
   }
 
   async function vigilar() {
@@ -200,7 +275,7 @@
       // Se sigue intentando en cada vuelta (los controles pueden volver a
       // salir), pero el aviso de «no pude leerlo» solo una vez.
       sinNombre.add(clave);
-      mandar({tipo: 'streaming-sin-datos', servicio: esNetflix ? 'netflix' : 'crunchyroll'});
+      mandar({tipo: 'streaming-sin-datos', servicio});
     }
   }
 
@@ -211,6 +286,48 @@
     }
     return false;
   });
+
+  // v1.16: ¿de quién es este perfil de Netflix? Se pregunta una vez por perfil.
+  // Lo de un perfil que no es tuyo se guarda aparte y no toca tu lista.
+  async function preguntarPerfil() {
+    if (enMarco || document.getElementById('miraru-perfil')) return;
+    let r = null;
+    try { r = await chrome.runtime.sendMessage({tipo: 'netflix-perfil-estado'}); } catch (_) { return; }
+    if (!r || !r.perfil || r.estado) return;               // sin perfil, ya decidido o Miraru cerrado
+    try { if (sessionStorage.getItem('miraru-perfil-' + r.perfil)) return; } catch (_) { /* nada */ }
+    const tr = (t, v) => (window.I18N && I18N.tr ? I18N.tr(t, v) : t.replace(/\{(\w+)\}/g, (_, k) => (v || {})[k]));
+    const caja = document.createElement('div'); caja.id = 'miraru-perfil';
+    caja.setAttribute('role', 'dialog'); caja.setAttribute('aria-label', 'Miraru');
+    caja.style.cssText = 'position:fixed;left:20px;bottom:20px;z-index:2147483647;max-width:340px;padding:14px 16px;border-radius:14px;' +
+      'background:#181426;color:#edecf4;border:1px solid #2b2542;box-shadow:0 16px 40px -12px rgba(0,0,0,.7);' +
+      'font:14px/1.45 system-ui,-apple-system,Segoe UI,sans-serif';
+    const t = document.createElement('div'); t.style.cssText = 'font-weight:700;margin-bottom:4px';
+    t.textContent = tr('Miraru: ¿el perfil «{p}» es tuyo?', {p: r.perfil});
+    const sub = document.createElement('div'); sub.style.cssText = 'font-size:12.5px;color:#a49dc0;margin-bottom:10px';
+    sub.textContent = tr('Lo que veas en tu perfil se apunta en tu lista. Lo de otra persona se guarda aparte.');
+    const fila = document.createElement('div'); fila.style.cssText = 'display:flex;gap:8px';
+    const boton = (txt, prim, mio) => {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = tr(txt);
+      b.style.cssText = 'flex:1;padding:8px 10px;border-radius:9px;cursor:pointer;font:600 13px system-ui,sans-serif;' +
+        (prim ? 'background:#7c3aed;color:#fff;border:0' : 'background:transparent;color:#edecf4;border:1px solid #2b2542');
+      b.onclick = async () => {
+        caja.remove();
+        try { await chrome.runtime.sendMessage({tipo: 'netflix-perfil-decidir', perfil: r.perfil, mio}); } catch (_) { /* nada */ }
+      };
+      return b;
+    };
+    const x = document.createElement('button'); x.type = 'button'; x.textContent = '×'; x.setAttribute('aria-label', tr('Ahora no'));
+    x.style.cssText = 'position:absolute;top:6px;right:8px;background:none;border:0;color:#a49dc0;font-size:18px;cursor:pointer';
+    x.onclick = () => { caja.remove(); try { sessionStorage.setItem('miraru-perfil-' + r.perfil, '1'); } catch (_) { /* nada */ } };
+    fila.append(boton('Sí, es mío', true, true), boton('Es de otra persona', false, false));
+    caja.append(x, t, sub, fila);
+    document.body.appendChild(caja);
+  }
+  if (esNetflix && !enMarco) {
+    setTimeout(preguntarPerfil, 4000);
+    let ultimaRuta = location.pathname;
+    setInterval(() => { if (location.pathname !== ultimaRuta) { ultimaRuta = location.pathname; setTimeout(preguntarPerfil, 2500); } }, 2000);
+  }
 
   if (esNetflix) setInterval(() => { if (enReproductor()) netflixPorFicha(); }, 5000);   // leerla pronto
   setInterval(vigilar, 2000);
