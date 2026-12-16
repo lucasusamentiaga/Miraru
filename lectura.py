@@ -368,7 +368,8 @@ def registrar_no_anime(serie: str, temporada: Optional[int], episodio: Optional[
         if m.get("estado_usuario") in ("pendiente", "", None):
             db.actualizar_media(m["id"], {"estado_usuario": "viendo"})
         return {"ok": True, "accion": "serie sin episodio", "nombre": m["titulo"], "id": m["id"],
-                "episodios_vistos": int(m.get("episodios_vistos") or 0), "seccion": "media"}
+                "episodios_vistos": int(m.get("episodios_vistos") or 0), "seccion": "media",
+                "imagen": m.get("imagen") or ""}
     tipo = "pelicula" if pelicula else "serie"
     m = _buscar_media_local(serie, tipo) or _guardar_media(serie, tipo)
     if not m:
@@ -377,7 +378,8 @@ def registrar_no_anime(serie: str, temporada: Optional[int], episodio: Optional[
         if m.get("estado_usuario") != "completado":
             db.actualizar_media(m["id"], {"estado_usuario": "completado"})
             _a_trakt(lambda t: t.visto_peli(int(m.get("tmdb_id") or 0)))
-        return {"ok": True, "accion": "pelicula", "nombre": m["titulo"], "seccion": "media", "id": m["id"]}
+        return {"ok": True, "accion": "pelicula", "nombre": m["titulo"], "seccion": "media", "id": m["id"],
+                "imagen": m.get("imagen") or ""}
     vistos = _vistos_media()
     lista = set(vistos.get(str(m["id"])) or [])
     k = clave_ep or f"{int(temporada or 1)}x{int(episodio or 0)}"
@@ -392,7 +394,7 @@ def registrar_no_anime(serie: str, temporada: Optional[int], episodio: Optional[
     if nuevo and episodio:
         _a_trakt(lambda t: t.visto_serie(int(m.get("tmdb_id") or 0), int(temporada or 1), int(episodio)))
     return {"ok": True, "accion": "serie" if nuevo else "ya estaba", "nombre": m["titulo"], "id": m["id"],
-            "episodios_vistos": len(lista), "seccion": "media"}
+            "episodios_vistos": len(lista), "seccion": "media", "imagen": m.get("imagen") or ""}
 
 
 # ── 3. Historial de Netflix ──────────────────────────────────────────────────

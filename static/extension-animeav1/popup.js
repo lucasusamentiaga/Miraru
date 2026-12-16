@@ -37,7 +37,10 @@ async function pintarAhora() {
   const apuntado = ahora.estado === 'apuntado' || (!PASTILLA.includes(ahora.servicio) && p >= umbral);
   $('ahora').classList.toggle('listo', apuntado);
   $('ahora').classList.toggle('mal', !d);
-  $('a-nombre').textContent = d ? d.serie + (d.episodio ? ` · T${d.temporada || 1}:E${d.episodio}` : ' · ' + tr('película'))
+  // v1.21: sin número de episodio no se sabe si es una peli o una serie con los controles escondidos.
+  const sinEp = d && !d.episodio;
+  const plataforma = !['netflix', 'crunchyroll'].includes(ahora.servicio) && !PASTILLA.includes(ahora.servicio);
+  $('a-nombre').textContent = d ? d.serie + (d.episodio ? ` · T${d.temporada || 1}:E${d.episodio}` : plataforma ? '' : ' · ' + tr('película'))
                                 : tr('No leo el nombre del episodio');
   $('a-barra').style.transform = `scaleX(${p})`;
   $('a-marca').style.left = `calc(${umbral * 100}% - 1px)`;
@@ -45,6 +48,7 @@ async function pintarAhora() {
   $('a-txt').textContent = !d
     ? tr(ahora.servicio === 'netflix' ? 'Mueve el ratón sobre el vídeo para que salga el título.' : 'Abre el episodio desde su página.')
     : apuntado ? tr('✓ Se apunta en Miraru')
+    : sinEp && plataforma ? tr('Si es una serie, mueve el ratón sobre el vídeo para que lea el episodio.')
     : PASTILLA.includes(ahora.servicio) ? tr('Pulsa «✓ Marcar visto» en la página, o se apunta solo a los 15 min.')
     : tr('Se apunta al llegar al {u} % (vas por el {p} %).', {u: Math.round(umbral * 100), p: Math.round(p * 100)});
 }
@@ -98,7 +102,9 @@ async function pintar() {
     const d = await r.json();
     abierto = true;
     $('pastilla').className = 'pastilla ok';
-    $('pastilla-txt').textContent = 'Miraru ' + (d.version || '');
+    // v1.21: solo la versión (el nombre ya está al lado): deja sitio al subtítulo en fr/de/pt.
+    $('pastilla-txt').textContent = d.version ? 'v' + d.version : 'Miraru';
+    $('pastilla').title = 'Miraru ' + (d.version || '');
   } catch (_) {
     $('pastilla').className = 'pastilla mal';
     $('pastilla-txt').textContent = tr('Cerrado');
@@ -124,8 +130,9 @@ async function pintar() {
     // v1.9.1: «¡Completado!» solo si de verdad acabas de completarlo. Si marcaste un
     // episodio anterior al que tenía Miraru, se dice qué pasó.
     const marcado = Number(ultimo.marcado) || 0;
+    const media = ultimo.seccion === 'media' || ultimo.accion === 'serie' || ultimo.accion === 'pelicula';
     $('u-etq').textContent = ultimo.accion === 'otro perfil' ? tr('Perfil de otra persona: no se apunta en tu lista')
-      : ultimo.accion === 'serie' || ultimo.accion === 'pelicula' ? tr('✓ Apuntado en Series y pelis')
+      : media ? tr('✓ Apuntado en Series y pelis')
       : ultimo.accion === 'corregido' ? tr('↺ Corregido: vas por el ep {e}', {e: ultimo.episodio})
       : ultimo.accion === 'ya visto' ? tr('Marcaste el ep {e}', {e: marcado})
       : tr(ultimo.accion === 'deshecho' ? '↩ Deshecho' : ultimo.accion === 'añadido' ? '＋ Añadido a tu lista'
@@ -139,9 +146,15 @@ async function pintar() {
     $('u-ep').textContent = emit
       ? tr(ep >= emit ? 'Episodio {e} · ✓ al día' : 'Episodio {e} de {t} emitidos', {e: ep, t: emit}) + (total > emit ? ' ' + tr('({t} en total)', {t: total}) : '')
       : tr(total > 0 ? 'Episodio {e} de {t}' : 'Episodio {e}', {e: ep, t: total});
+    if (media) {
+      $('u-ep').textContent = ultimo.accion === 'pelicula' ? tr('Película vista')
+        : ultimo.episodio ? tr('Temporada {t} · episodio {e}', {t: ultimo.temporada || 1, e: ultimo.episodio})
+        : tr('Sin número de episodio');
+    }
+    $('ultimo').classList.toggle('sin-barra', media || tope <= 0);
     const fr = tope > 0 ? Math.min(1, (ultimo.episodio || 0) / tope) : 1;
     // Deshacer: Netflix, Crunchyroll y AnimeFLV (en AnimeAV1 se usa su «Marcar como no visto»).
-    const puedeDeshacer = ultimo.servicio && ultimo.servicio !== 'animeav1' && ultimo.accion !== 'deshecho' && ultimo.episodio > 0;
+    const puedeDeshacer = !media && ultimo.servicio && ultimo.servicio !== 'animeav1' && ultimo.accion !== 'deshecho' && ultimo.episodio > 0;
     $('u-deshacer').hidden = !puedeDeshacer;
     $('u-deshacer').onclick = async () => {
       const b = $('u-deshacer');
@@ -177,6 +190,8 @@ async function pintar() {
     pintarServ($('u-serv'), ultimo.servicio);
     requestAnimationFrame(() => requestAnimationFrame(() => { $('u-barra').style.transform = `scaleX(${fr})`; }));
     $('u-cuando').textContent = hace(ultimo.cuando);
+    // v1.21: si la portada no carga (sin internet, enlace viejo) no se enseña un hueco roto.
+    $('u-img').onerror = () => { $('u-img').hidden = true; };
     if (ultimo.imagen) { $('u-img').src = ultimo.imagen; $('u-img').hidden = false; } else $('u-img').hidden = true;
   }
 
@@ -188,7 +203,8 @@ async function pintar() {
   antes.forEach(h => {
     const fila = document.createElement('div');
     const a = document.createElement('span'); a.textContent = h.nombre;
-    const b = document.createElement('span'); b.textContent = tr('ep {e}', {e: h.episodio ?? '?'}) + ' · ' + hace(h.cuando);
+    const epTxt = h.seccion === 'media' && !h.episodio ? '' : h.temporada > 1 ? `T${h.temporada}:E${h.episodio}` : tr('ep {e}', {e: h.episodio ?? '?'});
+    const b = document.createElement('span'); b.textContent = (epTxt ? epTxt + ' · ' : '') + hace(h.cuando);
     if (h.servicio) { a.title = NOMBRE_SERV[h.servicio] || ''; a.className = 'serv-l'; a.dataset.s = h.servicio; }
     fila.append(a, b);
     $('hist').appendChild(fila);

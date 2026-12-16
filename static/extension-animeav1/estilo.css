@@ -352,3 +352,5 @@ a.s-est:hover{border-color:var(--warn)}
 .nuevos li small{display:block;font-weight:500;color:var(--gris);font-size:12px}
 .nuevos li button{border:0;background:none;color:var(--gris);font:inherit;font-size:16px;cursor:pointer;width:28px;height:28px;border-radius:8px}
 .nuevos li button:hover{background:var(--card-hi);color:var(--fg)}
+.ultimo.sin-barra .barra{display:none}
+.ultimo.sin-barra .u-pie{margin-top:8px}

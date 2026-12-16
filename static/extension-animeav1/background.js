@@ -194,7 +194,9 @@ async function enviarUnaVez(forzar = false) {
       const d = await r.json().catch(() => ({}));
       if (r.ok || r.status === 409) {
         if (r.ok && d.nombre) {
-          const ultimo = {cuando: Date.now(), nombre: d.nombre || '', episodio: d.episodios_vistos,
+          const media = d.seccion === 'media';     // v1.21: Series y pelis (el episodio es el de la serie)
+          const ultimo = {cuando: Date.now(), nombre: d.nombre || '', episodio: media ? (Number(d.ep_serie) || null) : d.episodios_vistos,
+            seccion: d.seccion || '', temporada: Number(d.temporada) || 0,
             accion: d.accion || '', estado: d.estado || '', imagen: d.imagen || '', capitulos: d.capitulos || '',
             eps_emitidos: d.eps_emitidos || 0, servicio: ev.servicio || 'animeav1',
             marcado: Number(d.marcado) || 0};   // v1.9.1: el episodio que marcaste tú
@@ -936,6 +938,22 @@ async function registrarPlataformas() {
 }
 chrome.runtime.onInstalled.addListener(() => { registrarPlataformas(); });
 chrome.runtime.onStartup.addListener(() => { registrarPlataformas(); });
+
+// v1.21: al actualizarse, las pestañas de series ya abiertas se quedaban con el
+// script viejo (que ya no puede hablar con la extensión) hasta recargarlas con F5.
+// Ahora se les pone el nuevo solo: el episodio que estás viendo se sigue apuntando.
+const RE_STREAMING = /^https:\/\/(www\.netflix\.com\/watch\/|([\w-]+\.)*(primevideo\.com|disneyplus\.com|max\.com|hbomax\.com|skyshowtime\.com|movistarplus\.es|filmin\.(es|pt)|paramountplus\.com)\/|tv\.apple\.com\/|www\.amazon\.(es|com)\/(gp\/video|.*\/dp\/))/;
+async function reinyectarStreaming() {
+  if (!chrome.scripting || !chrome.tabs) return 0;
+  let n = 0;
+  const pestañas = await chrome.tabs.query({}).catch(() => []);
+  for (const t of pestañas) {
+    if (!t.id || !RE_STREAMING.test(t.url || '')) continue;
+    try { await chrome.scripting.executeScript({target: {tabId: t.id}, files: ['streaming.js']}); n++; } catch (_) { /* sin permiso: nada */ }
+  }
+  return n;
+}
+chrome.runtime.onInstalled.addListener(({reason}) => { if (reason === 'update') reinyectarStreaming(); });
 if (chrome.permissions && chrome.permissions.onAdded) chrome.permissions.onAdded.addListener(() => registrarPlataformas());
 if (chrome.permissions && chrome.permissions.onRemoved) chrome.permissions.onRemoved.addListener(() => registrarPlataformas());
 

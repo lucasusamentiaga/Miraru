@@ -1,5 +1,16 @@
 # Changelog
 
+## v2.18.46 — Extensión 1.21.1: depuración y ventana más clara
+
+- **Depuración**: 4 claves repetidas en `i18n.js` (una traducción pisaba a otra), `_locales` en francés y alemán (antes
+  salía en español) y descripción al día; tests que vigilan claves repetidas, textos sin traducir y `_locales`.
+- **Series y pelis en la ventana**: portada (Miraru la manda ahora), «Temporada 3 · episodio 1» o «Película vista»,
+  sin barra de progreso ni «Deshacer» (no aplican); historial con T:E. «Viendo ahora» sin número ya no dice «película»
+  y explica cómo hacer que lea el episodio.
+- **Reinyección**: al actualizarse, `streaming.js` se pone solo en las pestañas de Netflix, Prime Video, Disney+…
+  abiertas (antes había que recargarlas).
+- Cabecera con solo la versión (el subtítulo cabe en fr/de/pt); portada rota se esconde.
+
 ## v2.18.45 — Prime Video bien leído (extensión 1.21.0)
 
 - **Extensión** (`streaming.js`): una lectura sin episodio (el título de la pestaña) ya no tapa una buena con episodio

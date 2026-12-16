@@ -13,6 +13,16 @@ from __future__ import annotations
 # pasos (opcional): frases cortas → «Cómo empezar», numeradas.
 NOVEDADES: list[dict] = [
     {
+        "version": "2.18.46",
+        "titulo": "Extensión más clara",
+        "puntos": [
+            {"icono": "🎬", "titulo": "Series y pelis en la extensión",
+             "texto": "La ventana de la extensión enseña la portada, la temporada y el episodio de lo que ves en Prime Video, Disney+ o Max, y «Película vista» en las películas."},
+            {"icono": "🔄", "titulo": "Sin recargar la página",
+             "texto": "Cuando la extensión se actualiza, las pestañas de series que tengas abiertas siguen apuntando lo que ves sin pulsar F5."},
+        ],
+    },
+    {
         "version": "2.18.45",
         "titulo": "Prime Video, mejor leído",
         "puntos": [

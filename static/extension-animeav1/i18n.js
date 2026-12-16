@@ -9,8 +9,12 @@
 
   // [en, fr, de]
   const T = {
+    "Película vista": ["Movie watched", "Film vu", "Film gesehen"],
+    "Temporada {t} · episodio {e}": ["Season {t} · episode {e}", "Saison {t} · épisode {e}", "Staffel {t} · Folge {e}"],
+    "Sin número de episodio": ["No episode number", "Sans numéro d'épisode", "Ohne Folgennummer"],
+    "Si es una serie, mueve el ratón sobre el vídeo para que lea el episodio.": ["If it's a series, move the mouse over the video so the episode can be read.", "Si c'est une série, bouge la souris sur la vidéo pour que l'épisode soit lu.", "Wenn es eine Serie ist, bewege die Maus über das Video, damit die Folge gelesen wird."],
     // ── Ventana ──
-    'Lo que ves se apunta solo': ['What you watch logs itself', 'Ce que vous regardez se note tout seul', 'Was du schaust, wird von selbst eingetragen'],
+    'Lo que ves se apunta solo': ['What you watch logs itself', 'Ce que tu regardes se note tout seul', 'Was du schaust, trägt sich selbst ein'],
     'Cerrado': ['Closed', 'Fermé', 'Geschlossen'],
     'Conectando…': ['Connecting…', 'Connexion…', 'Verbinde…'],
     'Nueva versión de la extensión': ['New version of the extension', "Nouvelle version de l'extension", 'Neue Version der Erweiterung'],
@@ -98,7 +102,6 @@
     'Nombre del perfil (p. ej. Lucas)': ['Profile name (e.g. Lucas)', 'Nom du profil (ex. Lucas)', 'Profilname (z. B. Lucas)'],
     'Nombre del perfil': ['Profile name', 'Nom du profil', 'Profilname'],
     'Es mío: a mi lista': ['Mine: to my list', 'C\'est le mien : dans ma liste', 'Meins: in meine Liste'],
-    'Es de otra persona': ['Someone else\'s', 'C\'est à quelqu\'un d\'autre', 'Gehört jemand anderem'],
     'Guardado aparte en Miraru: {p} ({n} títulos). Tu lista no se ha tocado.': ['Saved separately in Miraru: {p} ({n} titles). Your list wasn\'t touched.', 'Gardé à part dans Miraru : {p} ({n} titres). Ta liste n\'a pas été modifiée.', 'Separat in Miraru gespeichert: {p} ({n} Titel). Deine Liste wurde nicht geändert.'],
     'Cargando tu historial… ({n} filas)': ['Loading your history… ({n} rows)', 'Chargement de ton historique… ({n} lignes)', 'Verlauf wird geladen… ({n} Zeilen)'],
     'No encuentro filas en esta página. Entra en tu perfil de Netflix y abre «Actividad de visionado».': ["I can't find any rows on this page. Open your Netflix profile and go to “Viewing activity”.", 'Je ne trouve aucune ligne sur cette page. Ouvre ton profil Netflix puis « Activité de visionnage ».', 'Ich finde keine Zeilen auf dieser Seite. Öffne dein Netflix-Profil und dann „Wiedergabeaktivität“.'],
@@ -109,12 +112,12 @@
     'Historial importado': ['History imported', 'Historique importé', 'Verlauf importiert'],
     '{a} anime a tu lista · {s} series y {p} películas a «Series y pelis».': ['{a} anime to your list · {s} shows and {p} movies to “Shows and movies”.', '{a} animes dans ta liste · {s} séries et {p} films dans « Séries et films ».', '{a} Animes in deine Liste · {s} Serien und {p} Filme zu „Serien und Filme“.'],
     '{f} no se pudieron leer.': ["{f} couldn't be read.", "{f} n'ont pas pu être lus.", '{f} konnten nicht gelesen werden.'],
-    'Abrir Miraru': ['Open Miraru', 'Ouvrir Miraru', 'Miraru öffnen'],
     'Cerrar': ['Close', 'Fermer', 'Schließen'],
     'Miraru: importa tu historial': ['Miraru: import your history', 'Miraru : importe ton historique', 'Miraru: Verlauf importieren'],
     'Leo los títulos y fechas de esta página (cargo todas las filas por ti) y los paso a Miraru: el anime a tu lista y el resto a «Series y pelis».': ['I read the titles and dates on this page (loading every row for you) and pass them to Miraru: anime to your list and the rest to “Shows and movies”.', 'Je lis les titres et les dates de cette page (je charge toutes les lignes pour toi) et je les passe à Miraru : les animes dans ta liste et le reste dans « Séries et films ».', 'Ich lese Titel und Datum auf dieser Seite (lade alle Zeilen für dich) und gebe sie an Miraru: Animes in deine Liste, der Rest zu „Serien und Filme“.'],
     'Importar a Miraru': ['Import to Miraru', 'Importer dans Miraru', 'In Miraru importieren'],
     'Ahora no': ['Not now', 'Pas maintenant', 'Jetzt nicht'],
+    'Miraru — extensión': ['Miraru — extension', 'Miraru — extension', 'Miraru — Erweiterung'],
     'Perfil de otra persona: no se apunta en tu lista': ["Someone else's profile: not added to your list", "Profil de quelqu'un d'autre : pas ajouté à ta liste", 'Profil einer anderen Person: nicht in deiner Liste'],
     '✓ Apuntado en Series y pelis': ['✓ Logged in Series & movies', '✓ Noté dans Séries et films', '✓ In Serien & Filme eingetragen'],
     // v1.16
@@ -125,7 +128,6 @@
     'Lo que veas en tu perfil se apunta en tu lista. Lo de otra persona se guarda aparte.': ['What you watch on your profile goes to your list. Someone else’s is kept apart.', 'Ce que tu regardes sur ton profil va dans ta liste. Celui de quelqu’un d’autre est gardé à part.', 'Was du in deinem Profil schaust, kommt in deine Liste. Das von anderen wird getrennt gespeichert.'],
     'Sí, es mío': ["Yes, it's mine", "Oui, c'est le mien", 'Ja, meins'],
     'Es de otra persona': ["It's someone else's", "C'est celui de quelqu'un d'autre", 'Gehört jemand anderem'],
-    'Ahora no': ['Not now', 'Pas maintenant', 'Jetzt nicht'],
     "Capítulos nuevos de lo que lees": ["New chapters of what you read", "Nouveaux chapitres de ce que tu lis", "Neue Kapitel von dem, was du liest"],
     "Apunta solo el capítulo que lees al llegar al final, en la web que sea, y te avisa de capítulos nuevos. Necesita permiso para leer el título de las páginas que visitas.": ["Logs the chapter you read when you reach the end, on any website, and tells you about new chapters. It needs permission to read the title of the pages you visit.", "Note le chapitre que tu lis quand tu arrives à la fin, sur n'importe quel site, et te prévient des nouveaux chapitres. Il faut l'autorisation de lire le titre des pages que tu visites.", "Trägt das gelesene Kapitel ein, sobald du am Ende bist, auf jeder Website, und sagt dir Bescheid bei neuen Kapiteln. Braucht die Erlaubnis, den Titel der besuchten Seiten zu lesen."],
     "1 capítulo nuevo · vas por el {l}": ["1 new chapter · you're on {l}", "1 nouveau chapitre · tu en es au {l}", "1 neues Kapitel · du bist bei {l}"],
@@ -179,7 +181,6 @@
     'Último episodio': ['Last episode', 'Dernier épisode', 'Letzte Folge'],
     'AnimeAV1': ['AnimeAV1', 'AnimeAV1', 'AnimeAV1'],
     'Reproductor de AnimeAV1': ['AnimeAV1 player', 'Lecteur AnimeAV1', 'AnimeAV1-Player'],
-    'Salta el opening en cuanto empieza': ['Skips the opening as soon as it starts', "Passe l'opening dès qu'il commence", 'Überspringt das Opening, sobald es beginnt'],
     'Pasar solo al siguiente episodio': ['Go to the next episode by itself', "Passer tout seul à l'épisode suivant", 'Automatisch zur nächsten Folge'],
     '2 s después de empezar el ending': ['2 s into the ending', "2 s après le début de l'ending", '2 s nach Beginn des Endings'],
     'Marcar como visto al pasar': ['Mark as watched when moving on', 'Marquer comme vu en passant', 'Beim Weiterschalten als gesehen markieren'],
@@ -253,6 +254,11 @@
 
   // v1.18.1: portugués (Brasil). Aparte de T (que es [en, fr, de]) para no tocar sus filas.
   const PT = {
+    "Película vista": "Filme assistido",
+    "Temporada {t} · episodio {e}": "Temporada {t} · episódio {e}",
+    "Sin número de episodio": "Sem número de episódio",
+    "Si es una serie, mueve el ratón sobre el vídeo para que lea el episodio.": "Se for uma série, mova o mouse sobre o vídeo para que o episódio seja lido.",
+    'Miraru — extensión': 'Miraru — extensão',
     "Capítulos nuevos de lo que lees": "Capítulos novos do que você lê",
     "Apunta solo el capítulo que lees al llegar al final, en la web que sea, y te avisa de capítulos nuevos. Necesita permiso para leer el título de las páginas que visitas.": "Registra o capítulo que você lê ao chegar ao final, em qualquer site, e avisa de capítulos novos. Precisa de permissão para ler o título das páginas que você visita.",
     "1 capítulo nuevo · vas por el {l}": "1 capítulo novo · você está no {l}",
@@ -260,7 +266,7 @@
     "Dejar de avisar de esta obra": "Parar de avisar sobre esta obra",
     "Enseñarlo en Discord": "Mostrar no Discord",
     "Tu perfil dice qué estás viendo, como Spotify con la música": "Seu perfil mostra o que você está assistindo, como o Spotify faz com a música",
-    "Lo que ves se apunta solo": "O que você assiste é registrado sozinho",
+    "Lo que ves se apunta solo": "Tudo o que você vê, anotado",
     "Cerrado": "Fechado",
     "Conectando…": "Conectando…",
     "Nueva versión de la extensión": "Nova versão da extensão",

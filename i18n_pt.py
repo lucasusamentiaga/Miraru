@@ -2361,6 +2361,11 @@ UI_PT: dict[str, str] = {
     "Prime Video, mejor leído": "Prime Video, lido melhor",
     "Series de Prime Video bien apuntadas": "Séries do Prime Video anotadas certinho",
     "La extensión ya no confunde un episodio de Prime Video con una película: lee la temporada y el episodio aunque se escondan los controles, y quita «Prime Video:» del nombre.": "A extensão não confunde mais um episódio do Prime Video com um filme: lê a temporada e o episódio mesmo quando os controles somem, e tira «Prime Video:» do nome.",
+    "Extensión más clara": "Extensão mais clara",
+    "Series y pelis en la extensión": "Séries e filmes na extensão",
+    "La ventana de la extensión enseña la portada, la temporada y el episodio de lo que ves en Prime Video, Disney+ o Max, y «Película vista» en las películas.": "A janela da extensão mostra a capa, a temporada e o episódio do que você assiste no Prime Video, Disney+ ou Max, e «Filme assistido» nos filmes.",
+    "Sin recargar la página": "Sem recarregar a página",
+    "Cuando la extensión se actualiza, las pestañas de series que tengas abiertas siguen apuntando lo que ves sin pulsar F5.": "Quando a extensão se atualiza, as abas de séries abertas continuam anotando o que você assiste sem apertar F5.",
 }
 
 PATTERNS_PT: list[str] = [

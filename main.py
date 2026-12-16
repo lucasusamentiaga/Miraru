@@ -6813,7 +6813,9 @@ async def streaming_evento(req: StreamingEventoRequest, request: Request):
             if r2.get("ok"):
                 if perfil:
                     db.marcar_perfil("media", r2.get("id"), perfil)
-                return {**r2, "origen": etiqueta, "imagen": ""}
+                # v2.18.46: con la portada y el episodio, para la ventana de la extensión
+                return {**r2, "origen": etiqueta, "imagen": r2.get("imagen") or "",
+                        "temporada": req.temporada or 0, "ep_serie": req.episodio or 0}
         raise HTTPException(404, f"«{req.serie}» no parece un anime (no está en AniList con ese nombre)")
     if local is None:
         ficha = streaming.a_ficha(media)
