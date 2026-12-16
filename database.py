@@ -53,6 +53,12 @@ CREATE TABLE IF NOT EXISTS historial (
     fecha   TEXT NOT NULL,
     nota    TEXT DEFAULT ''
 );
+CREATE TABLE IF NOT EXISTS media_log (
+    id        INTEGER PRIMARY KEY AUTOINCREMENT,
+    media_id  INTEGER NOT NULL,
+    episodio  INTEGER NOT NULL DEFAULT 0,
+    fecha     TEXT NOT NULL DEFAULT (datetime('now'))
+);
 CREATE TABLE IF NOT EXISTS ep_log (
     id        INTEGER PRIMARY KEY AUTOINCREMENT,
     nombre    TEXT NOT NULL,
@@ -1133,9 +1139,30 @@ def actualizar_media(media_id: int, campos: dict) -> tuple[bool, str]:
     sets = ", ".join(f"{k}=?" for k in campos)
     values = list(campos.values()) + [int(media_id)]
     with get_conn() as conn:
+        antes = conn.execute("SELECT tipo, episodios_vistos, estado_usuario FROM media WHERE id=?",
+                             (int(media_id),)).fetchone()
         cur = conn.execute(f"UPDATE media SET {sets} WHERE id=?", values)
         if cur.rowcount == 0:
             return False, "no encontrado"
+        # v2.18.42: lo que ves de series y pelis, día a día (para «∑ Total»).
+        # Como mucho 12 de golpe: más suele ser corregir un dato.
+        try:
+            import sys as _s
+            _tk = _s.modules.get("trakt")
+            importando = bool(_tk and getattr(_tk, "_estado", {}).get("silencio"))   # importaciones: no es «hoy»
+            if antes is not None and not importando:
+                filas = []
+                if "episodios_vistos" in campos:
+                    viejos, nuevos = int(antes["episodios_vistos"] or 0), int(campos["episodios_vistos"] or 0)
+                    if 0 < nuevos - viejos <= 12:
+                        filas = list(range(viejos + 1, nuevos + 1))
+                if (antes["tipo"] or "pelicula") == "pelicula" and campos.get("estado_usuario") == "completado" \
+                        and antes["estado_usuario"] != "completado":
+                    filas = [1]
+                conn.executemany("INSERT INTO media_log(media_id, episodio) VALUES (?, ?)",
+                                 [(int(media_id), n) for n in filas])
+        except sqlite3.Error:
+            pass
     _invalidar_media_cache()
     return True, "ok"
 

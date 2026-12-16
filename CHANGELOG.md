@@ -1,5 +1,19 @@
 # Changelog
 
+## v2.18.42 — Valoraciones, arranque fiable, ritmo de series y pelis
+
+- **Arranque de la versión de la Store** (`bandeja.arrancado_con_windows`): «abierto al encender» se decide con la hora
+  de inicio de sesión (WTSSessionInfo, < 3 min) en vez del contador del sistema, que con el inicio rápido de Windows no
+  se reinicia; recién instalado (sin base de datos) se abre siempre.
+- **Valoraciones** (`valorar.py`): también se pide a quien abre Miraru en ≥ 3 días con ≥ 5 títulos (los que importan
+  su lista casi no pulsan +1); un 8+ cuenta como buen momento; «⭐ Valorar Miraru» en «Más» (ventana oficial de la
+  Store; fuera de la Store, su ficha).
+- **Fallos**: `fallos.log` en la carpeta de Miraru con los errores de hilos y los cierres duros (faulthandler); la Store
+  solo daba «sin categorizar».
+- **Ritmo de series y pelis** (`media_log`): episodios (hasta 12 de golpe) y pelis vistas cuentan en «∑ Total»; las
+  importaciones no.
+- `static/stats-total.js`: la pestaña «∑ Total» sale de `stats.html`.
+
 ## v2.18.41 — «∑ Total» mejorado, tutorial de TMDB y arreglos
 
 - **«∑ Total»** (`_total_extra` en `/api/stats/total`): biblioteca por apartado, actividad de 12 meses y por día de la

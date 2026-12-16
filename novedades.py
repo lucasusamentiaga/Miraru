@@ -13,6 +13,19 @@ from __future__ import annotations
 # pasos (opcional): frases cortas → «Cómo empezar», numeradas.
 NOVEDADES: list[dict] = [
     {
+        "version": "2.18.42",
+        "titulo": "Más fino por dentro",
+        "puntos": [
+            {"icono": "📺", "titulo": "Series y pelis en tu ritmo",
+             "texto": "Lo que marcas en Series y pelis ya cuenta en el ritmo mes a mes y en los días que más ves de «∑ Total»."},
+            {"icono": "⭐", "titulo": "Valorar Miraru",
+             "texto": "Si te gusta Miraru, puedes valorarlo en la Microsoft Store desde «Más». Ayuda mucho a que otros lo encuentren.",
+             "donde": ["Más", "Valorar Miraru"]},
+            {"icono": "🛠️", "titulo": "Arranque más fiable",
+             "texto": "Recién instalado, Miraru se abre siempre, y al encender el PC se queda junto al reloj aunque Windows use el inicio rápido."},
+        ],
+    },
+    {
         "version": "2.18.41",
         "titulo": "Estadísticas totales y TMDB fácil",
         "puntos": [

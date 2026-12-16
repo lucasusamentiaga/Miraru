@@ -445,6 +445,39 @@ def _uninstall():
 
 
 # ── Main ──────────────────────────────────────────────────────────────────────
+_FALLOS = None
+
+
+def _vigilar_fallos():
+    """v2.18.42: la Store contó 2 cierres y 5 cuelgues «sin categorizar» (sin
+    detalles). Ahora, si Miraru se cae o un hilo falla, queda escrito en
+    fallos.log, en tu carpeta de Miraru y solo ahí (no se manda a ningún sitio)."""
+    global _FALLOS
+    try:
+        import faulthandler
+        import threading as _th
+        import traceback
+        _FALLOS = open(APP_DIR / "fallos.log", "a", encoding="utf-8")  # noqa: SIM115
+        if (APP_DIR / "fallos.log").stat().st_size > 2_000_000:
+            _FALLOS.close()
+            _FALLOS = open(APP_DIR / "fallos.log", "w", encoding="utf-8")  # noqa: SIM115
+        faulthandler.enable(_FALLOS)              # cierres «duros» (C, memoria)
+
+        def _escribir(titulo, tipo, valor, tb):
+            try:
+                _FALLOS.write(f"\n[{time.strftime('%Y-%m-%d %H:%M:%S')}] {titulo}\n")
+                _FALLOS.write("".join(traceback.format_exception(tipo, valor, tb)))
+                _FALLOS.flush()
+            except Exception:  # noqa: BLE001
+                pass
+        _anterior = sys.excepthook
+        sys.excepthook = lambda t, v, tb: (_escribir("Error sin capturar", t, v, tb), _anterior(t, v, tb))
+        _th.excepthook = lambda a: _escribir(f"Error en el hilo {getattr(a.thread, 'name', '?')}",
+                                             a.exc_type, a.exc_value, a.exc_traceback)
+    except Exception as e:  # noqa: BLE001
+        log(f"fallos.log: {e}")
+
+
 def main():
     global HOST   # debe declararse antes de cualquier lectura o escritura
 
@@ -466,6 +499,7 @@ def main():
         return
 
     log("Miraru iniciando…")
+    _vigilar_fallos()
     log(f"FROZEN_DIR = {FROZEN_DIR}")
     log(f"APP_DIR    = {APP_DIR}")
     log(f"sys.path   = {sys.path[:4]}")

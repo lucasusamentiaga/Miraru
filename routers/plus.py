@@ -47,6 +47,22 @@ async def valorar_quizas():
     return await _hilo(valorar.pedir)
 
 
+@router.post("/api/valorar/dia")
+async def valorar_dia():
+    """v2.18.42: la app se ha abierto hoy (cuenta para pedir la valoración)."""
+    return {"dias": valorar.apuntar_dia()}
+
+
+@router.post("/api/valorar/ahora")
+async def valorar_ahora():
+    """v2.18.42: «Valorar Miraru» desde el menú: la ventana oficial de la Store
+    (o su ficha web si no es la versión de la Store)."""
+    r = await _hilo(lambda: valorar.pedir(forzar=True))
+    if not r.get("pedida") and not r.get("url"):
+        r["url"] = valorar.FICHA
+    return r
+
+
 @router.get("/api/plus")
 async def plus_estado():
     return plus.estado()

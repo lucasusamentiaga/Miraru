@@ -3690,13 +3690,15 @@ def _total_extra(todos, animes, mangas, media, pelis_media, series_media) -> dic
     semana = [0] * 7
     try:
         with db.get_conn() as conn:
-            for r in conn.execute("SELECT strftime('%Y-%m', fecha) AS mes, COUNT(*) AS n FROM ep_log "
-                                  "WHERE date(fecha) >= date('now', 'start of month', '-11 months') GROUP BY mes"):
-                if r["mes"] in por_mes:
-                    por_mes[r["mes"]] = int(r["n"])
-            for r in conn.execute("SELECT CAST(strftime('%w', fecha) AS INTEGER) AS d, COUNT(*) AS n FROM ep_log "
-                                  "WHERE date(fecha) >= date('now', '-365 days') GROUP BY d"):
-                semana[(int(r["d"]) + 6) % 7] = int(r["n"])       # 0 = lunes
+            # v2.18.42: también series y pelis (media_log)
+            for tabla in ("ep_log", "media_log"):
+                for r in conn.execute(f"SELECT strftime('%Y-%m', fecha) AS mes, COUNT(*) AS n FROM {tabla} "
+                                      "WHERE date(fecha) >= date('now', 'start of month', '-11 months') GROUP BY mes"):
+                    if r["mes"] in por_mes:
+                        por_mes[r["mes"]] += int(r["n"])
+                for r in conn.execute(f"SELECT CAST(strftime('%w', fecha) AS INTEGER) AS d, COUNT(*) AS n FROM {tabla} "
+                                      "WHERE date(fecha) >= date('now', '-365 days') GROUP BY d"):
+                    semana[(int(r["d"]) + 6) % 7] += int(r["n"])       # 0 = lunes
     except Exception as e:  # noqa: BLE001
         _sync_log.warning("Total: actividad: %s", e)
     try:

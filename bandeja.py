@@ -209,13 +209,62 @@ def _recien_encendido(minutos: int = 4) -> bool:
         return False
 
 
+def _segundos_desde_inicio_de_sesion() -> Optional[float]:
+    """v2.18.42: cuánto hace que iniciaste sesión en Windows. Con el «inicio
+    rápido» de Windows, apagar no reinicia el contador del sistema (GetTickCount),
+    así que «recién encendido» fallaba: Miraru abría el navegador en cada
+    arranque o, al revés, no se abría al instalarlo. La hora de inicio de sesión
+    (WTSSessionInfo) sí cambia cada vez que entras."""
+    if not ES_WINDOWS:
+        return None
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        class WTSINFOW(ctypes.Structure):
+            _fields_ = [("State", ctypes.c_int), ("SessionId", wintypes.DWORD),
+                        ("IncomingBytes", wintypes.DWORD), ("OutgoingBytes", wintypes.DWORD),
+                        ("IncomingFrames", wintypes.DWORD), ("OutgoingFrames", wintypes.DWORD),
+                        ("IncomingCompressedBytes", wintypes.DWORD), ("OutgoingCompressedBytes", wintypes.DWORD),
+                        ("WinStationName", wintypes.WCHAR * 32), ("Domain", wintypes.WCHAR * 17),
+                        ("UserName", wintypes.WCHAR * 21), ("ConnectTime", ctypes.c_longlong),
+                        ("DisconnectTime", ctypes.c_longlong), ("LastInputTime", ctypes.c_longlong),
+                        ("LogonTime", ctypes.c_longlong), ("CurrentTime", ctypes.c_longlong)]
+        wts = ctypes.windll.wtsapi32
+        buf = ctypes.c_void_p()
+        n = wintypes.DWORD()
+        if not wts.WTSQuerySessionInformationW(None, wintypes.DWORD(0xFFFFFFFF), 24, ctypes.byref(buf), ctypes.byref(n)):
+            return None
+        try:
+            info = ctypes.cast(buf, ctypes.POINTER(WTSINFOW)).contents
+            if not info.LogonTime or not info.CurrentTime:
+                return None
+            return max(0.0, (info.CurrentTime - info.LogonTime) / 10_000_000)
+        finally:
+            wts.WTSFreeMemory(buf)
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _primera_vez() -> bool:
+    """Sin base de datos todavía = Miraru recién instalado: se abre siempre."""
+    ruta = os.environ.get("ANIME_DB_PATH")
+    return bool(ruta) and not os.path.exists(ruta)
+
+
 def arrancado_con_windows() -> bool:
     """¿Se ha abierto solo al encender el PC? (el acceso directo de Inicio lleva
-    ARG_ARRANQUE; la tarea de arranque de la Store no lleva argumentos: el PC
-    lleva < 4 min encendido). v2.18.23: `--segundo-plano` solo ya no cuenta."""
+    ARG_ARRANQUE; la tarea de arranque de la Store no lleva argumentos).
+    v2.18.42: en la Store se mira cuánto hace que iniciaste sesión (< 3 min);
+    si no se sabe, el contador del sistema (< 4 min). Recién instalado, nunca."""
     if ARG_ARRANQUE in sys.argv[1:]:
         return True
-    return bool(ES_WINDOWS and en_paquete() and _recien_encendido())
+    if not (ES_WINDOWS and en_paquete()) or _primera_vez():
+        return False
+    s = _segundos_desde_inicio_de_sesion()
+    if s is not None:
+        return s < 180
+    return _recien_encendido()
 
 
 def en_segundo_plano() -> bool:

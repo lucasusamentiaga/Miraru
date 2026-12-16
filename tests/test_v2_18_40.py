@@ -318,3 +318,55 @@ def test_total_trae_mas_cifras(cliente):
     assert d["meses"][-1]["n"] >= 1 and sum(d["semana"]) >= 1
     assert d["mas_tiempo"][0]["nombre"] == "Frieren" and d["racha"]["actual"] >= 1
     assert d["revisiones"] == 1
+
+
+# ── v2.18.42 ─────────────────────────────────────────────────────────────────
+def test_valorar_tambien_por_dias_de_uso(db, monkeypatch):
+    """Quien importa su lista y casi no pulsa +1 nunca llegaba a 10 episodios."""
+    import datetime as dt
+
+    import plus
+    import valorar
+    monkeypatch.setattr(plus, "empaquetado", lambda: True)
+    for i in range(6):
+        db.guardar_anime({"nombre": f"Serie {i}", "capitulos": 12})
+    assert not valorar.toca()
+    for d in (1, 2, 3):
+        valorar.apuntar_dia(dt.date(2027, 1, d))
+    valorar.apuntar_dia(dt.date(2027, 1, 3))           # el mismo día no cuenta dos veces
+    assert len(valorar._leer()["dias"]) == 3
+    assert valorar.toca()
+
+
+def test_valorar_ahora_fuera_de_la_store_da_la_ficha(db, monkeypatch):
+    import plus
+    import valorar
+    monkeypatch.setattr(plus, "empaquetado", lambda: False)
+    assert valorar.pedir(forzar=True) == {"pedida": False, "url": valorar.FICHA}
+
+
+def test_primera_vez_nunca_en_segundo_plano(tmp_path, monkeypatch):
+    import bandeja
+    monkeypatch.setattr(bandeja, "ES_WINDOWS", True)
+    monkeypatch.setattr(bandeja, "en_paquete", lambda: True)
+    monkeypatch.setattr(bandeja, "_segundos_desde_inicio_de_sesion", lambda: 30.0)
+    monkeypatch.setattr(bandeja.sys, "argv", ["launcher.py"])
+    monkeypatch.setenv("ANIME_DB_PATH", str(tmp_path / "no-existe.db"))
+    assert bandeja.arrancado_con_windows() is False          # recién instalado: se abre
+    (tmp_path / "no-existe.db").write_text("x")
+    assert bandeja.arrancado_con_windows() is True            # sesión recién iniciada
+    monkeypatch.setattr(bandeja, "_segundos_desde_inicio_de_sesion", lambda: 3600.0)
+    assert bandeja.arrancado_con_windows() is False           # lo abres tú más tarde
+
+
+def test_series_y_pelis_cuentan_en_el_ritmo_de_total(cliente):
+    c, main = cliente
+    import database as db
+    db.guardar_media({"titulo": "Arcane", "tipo": "serie", "tmdb_id": 94605})
+    db.guardar_media({"titulo": "Dune", "tipo": "pelicula", "tmdb_id": 438631})
+    ids = {m["titulo"]: m["id"] for m in db.listar_media()}
+    db.actualizar_media(ids["Arcane"], {"episodios_vistos": 3})
+    db.actualizar_media(ids["Arcane"], {"episodios_vistos": 200})      # corregir un dato: no cuenta
+    db.actualizar_media(ids["Dune"], {"estado_usuario": "completado"})
+    d = c.get("/api/stats/total").json()
+    assert d["meses"][-1]["n"] == 4 and sum(d["semana"]) == 4

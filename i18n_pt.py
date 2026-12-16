@@ -2309,6 +2309,14 @@ UI_PT: dict[str, str] = {
     "Conectar TMDB, paso a paso": "Conectar o TMDB, passo a passo",
     "Un tutorial con dibujos te lleva por los 4 pasos y te dice al momento si has copiado la clave buena. Y el botón Atrás ya vuelve desde los ajustes.": "Um tutorial com desenhos te guia pelos 4 passos e diz na hora se você copiou a chave certa. E o botão Voltar já funciona nas configurações.",
     "Poner nota ya no te sube arriba de la lista, los recomendados no traen lo que ya tienes (tampoco lo de tu anime) y los regalos de Plus solo se ofrecen a quien no tiene Plus.": "Dar nota não te leva mais para o topo da lista, as recomendações não trazem o que você já tem (nem do seu anime) e os presentes do Plus só aparecem para quem não tem Plus.",
+    "Valorar Miraru": "Avaliar o Miraru",
+    "Tu opinión en la Microsoft Store ayuda a que otros encuentren Miraru": "Sua avaliação na Microsoft Store ajuda outras pessoas a encontrar o Miraru",
+    "Más fino por dentro": "Mais redondo por dentro",
+    "Series y pelis en tu ritmo": "Séries e filmes no seu ritmo",
+    "Lo que marcas en Series y pelis ya cuenta en el ritmo mes a mes y en los días que más ves de «∑ Total».": "O que você marca em Séries e filmes já conta no ritmo mês a mês e nos dias em que você mais assiste em «∑ Total».",
+    "Si te gusta Miraru, puedes valorarlo en la Microsoft Store desde «Más». Ayuda mucho a que otros lo encuentren.": "Se você gosta do Miraru, pode avaliá-lo na Microsoft Store em «Mais». Ajuda muito outras pessoas a encontrá-lo.",
+    "Arranque más fiable": "Inicialização mais confiável",
+    "Recién instalado, Miraru se abre siempre, y al encender el PC se queda junto al reloj aunque Windows use el inicio rápido.": "Logo depois de instalar, o Miraru sempre abre, e ao ligar o PC ele fica ao lado do relógio mesmo com a inicialização rápida do Windows.",
 }
 
 PATTERNS_PT: list[str] = [
