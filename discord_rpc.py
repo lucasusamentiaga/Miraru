@@ -26,7 +26,7 @@ from core import log
 # Application ID de la app «Miraru» del Discord Developer Portal (cuenta de
 # Lucas). Mientras esté vacío, la presencia no se activa. También se puede poner
 # sin publicar versión: config `discord_client_id` (POST /api/discord).
-CLIENT_ID = ""
+CLIENT_ID = "1582724303416332572"
 
 CADUCA = 75                 # s sin avisos → se quita la actividad
 _TIENDA = "https://apps.microsoft.com/detail/9PJZK97ZG03G"

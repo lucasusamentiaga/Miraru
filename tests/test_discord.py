@@ -32,14 +32,14 @@ def cliente(db):
 
 
 def test_sin_application_id_no_se_activa(cliente, monkeypatch):
-    monkeypatch.setattr(discord_rpc, "CLIENT_ID", "")
+    monkeypatch.setattr(discord_rpc, "CLIENT_ID", "")  # sin ID
     r = cliente.post("/api/presencia", json={"serie": "Frieren", "episodio": 3}).json()
     assert r["ok"] and r["discord"] is False and r.get("sin_id")
     assert cliente.get("/api/discord").json()["tiene_id"] is False
 
 
 def test_guardar_application_id_y_apagar(cliente, monkeypatch):
-    monkeypatch.setattr(discord_rpc, "CLIENT_ID", "")
+    monkeypatch.setattr(discord_rpc, "CLIENT_ID", "")  # sin ID
     assert cliente.post("/api/discord", json={"client_id": "abc"}).json()["ok"] is False
     r = cliente.post("/api/discord", json={"client_id": "123456789012345678"}).json()
     assert r["ok"] and r["tiene_id"] and r["activo"]
