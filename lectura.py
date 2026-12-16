@@ -306,6 +306,33 @@ def _guardar_media(titulo: str, tipo: str) -> Optional[dict]:
     return _buscar_media_local(datos.get("titulo") or titulo, tipo) or _buscar_media_local(titulo, tipo)
 
 
+_PREFIJO_PLAT = re.compile(r"^\s*(?:Amazon Prime Video|Prime Video|Amazon\.?\w*|Disney\+?|HBO Max|Max|Apple TV\+?|"
+                           r"SkyShowtime|Movistar Plus\+?|Filmin|Paramount\+?|Netflix)\s*[:|\-–—]\s*", re.I)
+
+
+def limpiar_plataforma(t: str) -> str:
+    """«Prime Video: Beast Games» → «Beast Games» (el nombre de la web delante)."""
+    t = (t or "").strip()
+    limpio = _PREFIJO_PLAT.sub("", t).strip()
+    return limpio or t
+
+
+def _es_serie_tmdb(titulo: str) -> bool:
+    """¿TMDB tiene una serie con este nombre exacto y ninguna peli con él?"""
+    key = _tmdb_key()
+    if not key:
+        return False
+    try:
+        from scrapers import tmdb
+        k = db.clave_nombre(titulo)
+        res = [r for r in tmdb.buscar(titulo, key, 10) if db.clave_nombre(getattr(r, "titulo", "")) == k]
+    except Exception as e:  # noqa: BLE001
+        log.warning("TMDB: %s", e)
+        return False
+    tipos = {getattr(r, "tipo", "") for r in res}
+    return "serie" in tipos and "pelicula" not in tipos
+
+
 def _vistos_media() -> dict:
     try:
         v = json.loads(db.get_config(CLAVE_VISTOS_MEDIA) or "{}")
@@ -326,10 +353,22 @@ def _a_trakt(fn: Callable) -> None:
 def registrar_no_anime(serie: str, temporada: Optional[int], episodio: Optional[int],
                        clave_ep: str = "", fecha: str = "") -> dict:
     """Un episodio (o una peli) de algo que no es anime → «Series y pelis»."""
-    serie = (serie or "").strip()
+    serie = limpiar_plataforma(serie)
     if not serie:
         return {"ok": False, "accion": "nada"}
     pelicula = not episodio and not clave_ep
+    # v2.18.45: sin episodio no tiene por qué ser una peli («Prime Video: Beast
+    # Games» se apuntó como película vista). Si existe como serie y no como peli,
+    # es una serie de la que no se sabe el episodio: se pone en «Viendo».
+    if pelicula and (_buscar_media_local(serie, "serie") or
+                     (not _buscar_media_local(serie, "pelicula") and _es_serie_tmdb(serie))):
+        m = _buscar_media_local(serie, "serie") or _guardar_media(serie, "serie")
+        if not m:
+            return {"ok": False, "accion": "nada"}
+        if m.get("estado_usuario") in ("pendiente", "", None):
+            db.actualizar_media(m["id"], {"estado_usuario": "viendo"})
+        return {"ok": True, "accion": "serie sin episodio", "nombre": m["titulo"], "id": m["id"],
+                "episodios_vistos": int(m.get("episodios_vistos") or 0), "seccion": "media"}
     tipo = "pelicula" if pelicula else "serie"
     m = _buscar_media_local(serie, tipo) or _guardar_media(serie, tipo)
     if not m:

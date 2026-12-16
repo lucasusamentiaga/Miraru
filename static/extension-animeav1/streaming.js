@@ -105,8 +105,10 @@
   // el título de la pestaña.
   const PLATAFORMAS = [
     {id: 'primevideo', host: /(^|\.)primevideo\.com$|(^|\.)amazon\.(com|es|co\.uk|de|fr|it)$/,
-     serie: ['.atvwebplayersdk-title-text', '[data-testid="title-text"]'],
-     ep: ['.atvwebplayersdk-subtitle-text', '[data-testid="subtitle-text"]']},
+     serie: ['.atvwebplayersdk-title-text', '[data-testid="title-text"]', '[class*="atvwebplayersdk-title"]',
+             '[data-automation-id="title"]'],
+     ep: ['.atvwebplayersdk-subtitle-text', '[data-testid="subtitle-text"]', '[class*="atvwebplayersdk-subtitle"]',
+          '[data-automation-id="subtitle"]']},
     {id: 'disneyplus', host: /(^|\.)disneyplus\.com$/,
      serie: ['.title-field', '[data-testid="title-field"]', '.title-bug-area .title'],
      ep: ['.subtitle-field', '[data-testid="subtitle-field"]']},
@@ -132,8 +134,12 @@
     return '';
   };
   // Quita «Ver », « | Prime Video», « - Disney+», «Temporada 1»… del nombre.
+  // v1.21: también «Prime Video: Beast Games» (el título de la pestaña de Prime).
+  const PLAT_NOMBRES = 'Amazon Prime Video|Prime Video|Amazon\\.?\\w*|Disney\\+?|HBO Max|Max|Apple TV\\+?|SkyShowtime|Movistar Plus\\+?|Filmin|Paramount\\+?';
+  const PREFIJO_PLAT = new RegExp('^\\s*(?:' + PLAT_NOMBRES + ')\\s*[:|\\-–—]\\s*', 'i');
   function limpiarSerie(t) {
     return String(t || '')
+      .replace(PREFIJO_PLAT, '')
       .replace(/\s*[|\-–—:]\s*(Prime Video|Amazon\.?\w*|Disney\+?|Max|HBO Max|Apple TV\+?|SkyShowtime|Movistar Plus\+?|Filmin|Paramount\+?)\s*$/i, '')
       .replace(/^(Ver|Watch|Mira|Regarder|Ansehen)\s+/i, '')
       .replace(/\s*[:\-–—,]?\s*(Temporada|Season|Saison|Staffel|T|S)\s*\d+.*$/i, '')
@@ -151,23 +157,47 @@
   }
   function leerPlataforma(doc, plat, meta) {
     if (!plat) return null;
-    let serie = _txt(doc, plat.serie), ep = _txt(doc, plat.ep);
+    let serie = _txt(doc, plat.serie), ep = _txt(doc, plat.ep), fuente = serie ? 'web' : '';
     let te = leerTemporadaEpisodio(ep) || leerTemporadaEpisodio(serie);
     let tituloEp = ep ? ep.replace(/^.*?(?:E|Ep\.?|Episodio|Episode|Folge|F\.)\s*\d+\s*[:·\-–—.]?\s*/i, '').trim() : '';
     if (!serie) {
       const m = leerMedia(meta);
-      if (m) { serie = m.serie; te = te || m.te; tituloEp = tituloEp || m.titulo_ep || ''; }
+      if (m) { serie = m.serie; te = te || m.te; tituloEp = tituloEp || m.titulo_ep || ''; fuente = 'media'; }
     }
-    if (!serie) serie = limpiarSerie(doc.title || '');
+    if (!serie) { serie = limpiarSerie(doc.title || ''); fuente = 'pestaña'; }
     serie = limpiarSerie(serie) || serie;
     if (!serie) return null;
-    if (!te) return {servicio: plat.id, serie};                     // película (o no se sabe el episodio)
-    return {servicio: plat.id, serie, temporada: te.temporada, episodio: te.episodio, titulo_ep: tituloEp};
+    if (!te) return {servicio: plat.id, serie, fuente};             // película (o no se sabe el episodio)
+    return {servicio: plat.id, serie, temporada: te.temporada, episodio: te.episodio, titulo_ep: tituloEp, fuente};
+  }
+  // v1.21: cuál de dos lecturas del mismo vídeo es mejor. Antes la última siempre
+  // ganaba: al esconderse los controles de Prime se leía el título de la pestaña
+  // («Prime Video: Beast Games», sin episodio) y tapaba la buena.
+  const PESO = {web: 3, media: 2, 'pestaña': 1};
+  function mejorLectura(a, b) {
+    if (!a) return b;
+    if (!b) return a;
+    if (!!a.episodio !== !!b.episodio) return a.episodio ? a : b;
+    return (PESO[b.fuente] || 3) >= (PESO[a.fuente] || 3) ? b : a;
+  }
+  // Lo que se ve en la página, para saber por qué no se leyó el episodio.
+  function pistas(doc, meta) {
+    const out = ['titulo=' + String(doc.title || '').slice(0, 120)];
+    if (meta) out.push('media=' + [meta.title, meta.artist, meta.album].filter(Boolean).join(' | ').slice(0, 200));
+    const vistos = new Set();
+    for (const el of doc.querySelectorAll('[class*="title" i], [class*="subtitle" i], [data-testid*="title" i], h1, h2')) {
+      const t = String(el.textContent || '').replace(/\s+/g, ' ').trim();
+      if (!t || t.length > 120 || vistos.has(t)) continue;
+      vistos.add(t);
+      out.push((el.className && typeof el.className === 'string' ? el.className.split(/\s+/)[0] : el.tagName) + '=' + t);
+      if (out.length >= 16) break;
+    }
+    return out.join(' ; ').slice(0, 1500);
   }
 
   if (EN_PRUEBAS) {
     module.exports = {leerTemporadaEpisodio, leerNetflix, leerCrunchyroll, leerNetflixMeta, leerPlataforma, plataformaDe,
-                      limpiarSerie, leerMedia};
+                      limpiarSerie, leerMedia, mejorLectura, pistas};
     return;
   }
 
@@ -193,12 +223,12 @@
     if (enMarco) return;
     if (location.href !== ultimoUrl) { ultimo = null; ultimoUrl = location.href; }
     const d = leer();
-    if (d) ultimo = d;
+    if (d) ultimo = mejorLectura(ultimo, d);
   }
 
   // Para enseñar los controles un momento (y leer el nombre) si hace falta.
   function despertarControles() {
-    const p = document.querySelector('.watch-video, [data-uia="player"], video');
+    const p = document.querySelector('.watch-video, [data-uia="player"], .webPlayerSDKContainer, .atvwebplayersdk-overlays-container, video');
     if (!p) return;
     const r = p.getBoundingClientRect();
     for (const t of ['mousemove', 'mouseover']) {
@@ -226,11 +256,13 @@
       if (f) return f;
     }
     recordar();
-    if (!ultimo && esNetflix) {
+    // v1.21: sin episodio (o sin nombre) se sacan los controles un momento y se vuelve a leer.
+    if (!ultimo || (!ultimo.episodio && !esCrunchy)) {
       despertarControles();
       await new Promise(r => setTimeout(r, 700));
       recordar();
     }
+    if (ultimo && !ultimo.episodio && plat) ultimo = Object.assign({}, ultimo, {pistas: pistas(document, _meta())});
     return ultimo;
   }
 

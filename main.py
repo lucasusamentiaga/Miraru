@@ -6738,6 +6738,7 @@ class StreamingEventoRequest(BaseModel):
     episodio: Optional[int] = Field(default=None, ge=0, le=100000)
     temporada_nombre: str = Field("", max_length=300)
     titulo_ep: str = Field("", max_length=300)
+    pistas: str = Field("", max_length=1500)   # v2.18.45: lo que se veía si no se leyó el episodio
     # v2.17.3: «Deshacer» del botón de AnimeFLV (te equivocaste de episodio)
     accion: Optional[Literal["marcar", "desmarcar"]] = None
 
@@ -6775,6 +6776,10 @@ async def streaming_evento(req: StreamingEventoRequest, request: Request):
         raise HTTPException(403, "Solo la extensión de Miraru puede usar esta ruta")
     import streaming
     loop = asyncio.get_running_loop()
+    import lectura as _lect
+    req.serie = _lect.limpiar_plataforma(req.serie)
+    if req.pistas and not req.episodio:
+        _sync_log.info("Streaming %s sin episodio («%s»): %s", req.servicio, req.serie, req.pistas)
     etiqueta0 = req.serie + (f" · T{req.temporada or 1}:E{req.episodio}" if req.episodio else "")
     perfil = (req.perfil or "").strip()
     if perfil and _perfiles_streaming().get(req.servicio, {}).get(perfil) == "otro":

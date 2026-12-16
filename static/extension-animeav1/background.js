@@ -324,6 +324,7 @@ async function apuntarStreaming(d, accion, perfil) {
   if (d.episodio) ev.episodio = Number(d.episodio);
   if (d.temporada_nombre) ev.temporada_nombre = String(d.temporada_nombre).slice(0, 300);
   if (d.titulo_ep) ev.titulo_ep = String(d.titulo_ep).slice(0, 300);
+  if (d.pistas) ev.pistas = String(d.pistas).slice(0, 1500);    // v1.21: por qué no se leyó el episodio
   ev.titulo = ev.serie + (ev.episodio ? ` · T${ev.temporada || 1}:E${ev.episodio}` : '');
   await encolar(ev);
   await enviarCola();

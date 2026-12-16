@@ -1,5 +1,14 @@
 # Changelog
 
+## v2.18.45 — Prime Video bien leído (extensión 1.21.0)
+
+- **Extensión** (`streaming.js`): una lectura sin episodio (el título de la pestaña) ya no tapa una buena con episodio
+  (`mejorLectura`); se quita el prefijo «Prime Video:» y similares; más selectores del reproductor de Prime; antes de
+  dar un episodio por visto sin número se sacan los controles y se vuelve a leer; si aun así falta, manda `pistas`
+  (lo que se veía) y Miraru lo escribe en `anime_tracker.log`.
+- **Miraru** (`lectura.registrar_no_anime`): sin episodio, si TMDB lo tiene como serie y no como peli, va a «Viendo»
+  como serie en vez de apuntarse como película vista. `limpiar_plataforma` también en el servidor.
+
 ## v2.18.44 — «Gratis y Plus» y precios en tu moneda
 
 - **Tabla «Gratis y Plus»** (`comparar` en `static/plus.js`): sustituye la lista compacta en la ventana de compra; lo

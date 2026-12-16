@@ -13,6 +13,14 @@ from __future__ import annotations
 # pasos (opcional): frases cortas → «Cómo empezar», numeradas.
 NOVEDADES: list[dict] = [
     {
+        "version": "2.18.45",
+        "titulo": "Prime Video, mejor leído",
+        "puntos": [
+            {"icono": "📺", "titulo": "Series de Prime Video bien apuntadas",
+             "texto": "La extensión ya no confunde un episodio de Prime Video con una película: lee la temporada y el episodio aunque se escondan los controles, y quita «Prime Video:» del nombre."},
+        ],
+    },
+    {
         "version": "2.18.44",
         "titulo": "Plus más claro",
         "puntos": [

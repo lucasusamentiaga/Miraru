@@ -2358,6 +2358,9 @@ UI_PT: dict[str, str] = {
     "La ventana de Plus enseña en una tabla todo lo que ya tienes gratis y lo que añade Plus.": "A janela do Plus mostra numa tabela tudo o que você já tem grátis e o que o Plus adiciona.",
     "Precios en tu moneda": "Preços na sua moeda",
     "Los precios de Plus salen en la moneda de tu país, igual que te los cobra la Microsoft Store.": "Os preços do Plus aparecem na moeda do seu país, do jeito que a Microsoft Store cobra.",
+    "Prime Video, mejor leído": "Prime Video, lido melhor",
+    "Series de Prime Video bien apuntadas": "Séries do Prime Video anotadas certinho",
+    "La extensión ya no confunde un episodio de Prime Video con una película: lee la temporada y el episodio aunque se escondan los controles, y quita «Prime Video:» del nombre.": "A extensão não confunde mais um episódio do Prime Video com um filme: lê a temporada e o episódio mesmo quando os controles somem, e tira «Prime Video:» do nome.",
 }
 
 PATTERNS_PT: list[str] = [
