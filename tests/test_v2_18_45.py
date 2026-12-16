@@ -58,3 +58,8 @@ def test_extension_1_21_y_pistas():
     s = Path("static/extension-animeav1/background.js").read_text(encoding="utf-8")
     assert "ev.pistas" in s
     assert '"version": "1.21.0"' in Path("static/extension-animeav1/manifest.json").read_text(encoding="utf-8")
+
+
+def test_fallos_log_sin_faulthandler_en_windows():
+    s = Path("launcher.py").read_text(encoding="utf-8")
+    assert 'if sys.platform != "win32":\n            faulthandler.enable(_FALLOS)' in s

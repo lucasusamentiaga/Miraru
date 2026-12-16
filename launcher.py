@@ -461,7 +461,12 @@ def _vigilar_fallos():
         if (APP_DIR / "fallos.log").stat().st_size > 2_000_000:
             _FALLOS.close()
             _FALLOS = open(APP_DIR / "fallos.log", "w", encoding="utf-8")  # noqa: SIM115
-        faulthandler.enable(_FALLOS)              # cierres «duros» (C, memoria)
+        # Cierres «duros» (C, memoria). En Windows no: faulthandler apunta también las
+        # excepciones que Windows ya resuelve solo (al crear la ventana oculta salían
+        # «access violation» en cada arranque sin que pasara nada) y llenaba el
+        # archivo de falsas alarmas. Allí los cierres duros los cuenta la Store.
+        if sys.platform != "win32":
+            faulthandler.enable(_FALLOS)
 
         def _escribir(titulo, tipo, valor, tb):
             try:
