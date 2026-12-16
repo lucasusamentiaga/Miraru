@@ -4507,12 +4507,13 @@ def apariencia_extension(request: Request):
     if request.headers.get("X-Miraru-Extension") != "1":
         raise HTTPException(403, "Solo la extensión de Miraru puede usar esta ruta")
     import plus as plus_mod
-    if not plus_mod.estado().get("plus"):
-        return {"plus": False}
     try:
         d = json.loads(db.get_config("apariencia") or "{}")
     except ValueError:
         d = {}
+    if not plus_mod.estado().get("plus"):
+        # v2.18.47: claro u oscuro, para todos; los colores y temas, solo con Plus.
+        return {"plus": False, "theme": d.get("theme") if d.get("theme") in ("light", "dark") else ""}
     return {"plus": True, **d}
 
 
@@ -7090,6 +7091,39 @@ async def extension_deshacer(req: DeshacerRequest, request: Request):
         await actualizar_anime(req.nombre, ActualizarRequest(**cambios), estricto=False)
     animeav1_sync.guardar_ultimo_evento(req.nombre, req.episodio, "deshecho" if cambios else "sin cambios")
     return _respuesta_evento(req.nombre, local, "deshecho" if cambios else "sin cambios")
+
+
+class CorregirRequest(BaseModel):
+    id: int = Field(..., ge=1)
+    titulo: str = Field(..., min_length=1, max_length=300)
+    tipo: Literal["serie", "pelicula"]
+    temporada: int = Field(0, ge=0, le=100)
+    episodio: int = Field(0, ge=0, le=100000)
+    antes_t: int = Field(0, ge=0, le=100)
+    antes_e: int = Field(0, ge=0, le=100000)
+
+
+@app.post("/api/extension/corregir")
+async def extension_corregir(req: CorregirRequest, request: Request):
+    """v2.18.47: «✎ Corregir» en la ventana de la extensión (Series y pelis)."""
+    if request.headers.get("X-Miraru-Extension") != "1":
+        raise HTTPException(403, "Solo la extensión de Miraru puede usar esta ruta")
+    import lectura
+    loop = asyncio.get_running_loop()
+    r = await loop.run_in_executor(executor, lectura.corregir_media, req.id, req.titulo, req.tipo,
+                                   req.temporada, req.episodio, req.antes_t, req.antes_e)
+    if not r.get("ok"):
+        raise HTTPException(409, r.get("detalle") or "No se pudo corregir")
+    return r
+
+
+@app.get("/api/extension/semana")
+def extension_semana(request: Request):
+    """v2.18.47: «Esta semana» en la ventana de la extensión."""
+    if request.headers.get("X-Miraru-Extension") != "1":
+        raise HTTPException(403, "Solo la extensión de Miraru puede usar esta ruta")
+    import lectura
+    return lectura.resumen_semana()
 
 
 @app.post("/api/extension/poner")

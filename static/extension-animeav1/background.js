@@ -178,7 +178,7 @@ async function enviarUnaVez(forzar = false) {
   try {
     for (const ev of cola) {
       if (!forzar && ev.siguiente && ev.siguiente > ahora) continue;     // esperando su turno
-      const {id, cuando, intentos, siguiente, ruta, ...cuerpo} = ev;
+      const {id, cuando, intentos, siguiente, ruta, tabId, ...cuerpo} = ev;
       let r;
       try {
         r = await fetch(base + (ruta || '/api/animeav1/evento'), {
@@ -196,7 +196,7 @@ async function enviarUnaVez(forzar = false) {
         if (r.ok && d.nombre) {
           const media = d.seccion === 'media';     // v1.21: Series y pelis (el episodio es el de la serie)
           const ultimo = {cuando: Date.now(), nombre: d.nombre || '', episodio: media ? (Number(d.ep_serie) || null) : d.episodios_vistos,
-            seccion: d.seccion || '', temporada: Number(d.temporada) || 0,
+            seccion: d.seccion || '', temporada: Number(d.temporada) || 0, id: Number(d.id) || 0,
             accion: d.accion || '', estado: d.estado || '', imagen: d.imagen || '', capitulos: d.capitulos || '',
             eps_emitidos: d.eps_emitidos || 0, servicio: ev.servicio || 'animeav1',
             marcado: Number(d.marcado) || 0};   // v1.9.1: el episodio que marcaste tú
@@ -205,6 +205,15 @@ async function enviarUnaVez(forzar = false) {
             !(h.nombre === ultimo.nombre && h.episodio === ultimo.episodio))].slice(0, 8)});
           await I18N.cargar();
           await marcar('✓', '#16a34a', I18N.tr('Apuntado en Miraru: {n}', {n: d.nombre || ''}));
+          // v1.22: el aviso también dentro del reproductor (si la pestaña sigue abierta).
+          if (tabId) {
+            const ep = media ? (ultimo.episodio ? `T${ultimo.temporada || 1}:E${ultimo.episodio}` : '')
+                             : (ultimo.episodio ? I18N.tr('ep {e}', {e: ultimo.episodio}) : '');
+            chrome.tabs.sendMessage(tabId, {tipo: 'miraru-apuntado', nombre: ultimo.nombre, ep,
+              deshacer: !media && ultimo.episodio > 0 ? {nombre: ultimo.nombre, episodio: ultimo.episodio} : null,
+              textos: {ok: I18N.tr('Apuntado en Miraru'), deshacer: I18N.tr('↩ Deshacer'), hecho: I18N.tr('↩ Deshecho')}})
+              .catch(() => {});
+          }
         }
       } else if (r.status >= 500 || r.status === 429 || r.status === 408) {
         reintentar.push(id);         // fallo pasajero (AnimeAV1 o AniList no contestan): se reintenta
@@ -317,9 +326,10 @@ const NOMBRE_SERVICIO = {netflix: 'Netflix', crunchyroll: 'Crunchyroll', animefl
   primevideo: 'Prime Video', disneyplus: 'Disney+', max: 'Max', appletv: 'Apple TV+', skyshowtime: 'SkyShowtime',
   movistarplus: 'Movistar Plus+', filmin: 'Filmin', paramountplus: 'Paramount+'};
 
-async function apuntarStreaming(d, accion, perfil) {
+async function apuntarStreaming(d, accion, perfil, tabId) {
   if (!d || !d.serie) return;
   const ev = {ruta: '/api/streaming/evento', servicio: d.servicio, serie: String(d.serie).slice(0, 300)};
+  if (tabId) ev.tabId = tabId;          // v1.22: para avisar dentro del reproductor al apuntarlo
   if (perfil) ev.perfil = String(perfil).slice(0, 60);       // v1.16: de quién es (Netflix)
   if (accion === 'desmarcar') ev.accion = 'desmarcar';
   if (d.temporada) ev.temporada = Number(d.temporada);
@@ -346,9 +356,9 @@ chrome.runtime.onMessage.addListener((msg, sender, responder) => {
     // v1.16: en Netflix va con el nombre del perfil (lo de otra persona no toca tu lista).
     if (msg.datos && msg.datos.servicio === 'netflix' && sender.tab && chrome.scripting) {
       chrome.scripting.executeScript({target: {tabId: sender.tab.id}, world: 'MAIN', func: perfilNetflix})
-        .then(r => apuntarStreaming(msg.datos, undefined, (r && r[0] && r[0].result) || ''))
-        .catch(() => apuntarStreaming(msg.datos));
-    } else apuntarStreaming(msg.datos);
+        .then(r => apuntarStreaming(msg.datos, undefined, (r && r[0] && r[0].result) || '', sender.tab.id))
+        .catch(() => apuntarStreaming(msg.datos, undefined, '', sender.tab.id));
+    } else apuntarStreaming(msg.datos, undefined, '', sender.tab && sender.tab.id);
     return false;
   }
   // v1.12: un capítulo de manga leído en cualquier web (lector.js)
@@ -398,6 +408,8 @@ chrome.runtime.onMessage.addListener((msg, sender, responder) => {
   }
   if (msg && msg.tipo === 'streaming-desmarcar') { apuntarStreaming(msg.datos, 'desmarcar'); return false; }
   if (msg && msg.tipo === 'deshacer') { deshacer(msg.nombre, msg.episodio).then(responder); return true; }
+  if (msg && msg.tipo === 'corregir') { corregirMedia(msg.datos).then(responder); return true; }
+  if (msg && msg.tipo === 'semana') { semanaMiraru().then(responder); return true; }
   if (msg && msg.tipo === 'poner-ep') { deshacer(msg.nombre, msg.episodio, '/api/extension/poner').then(responder); return true; }
   if (msg && msg.tipo === 'streaming-visto-marco') {
     // El vídeo de Crunchyroll vive en un marco: el nombre lo tiene la página.
@@ -423,6 +435,37 @@ chrome.runtime.onMessage.addListener((msg, sender, responder) => {
 // «Deshacer» en la ventana de la extensión: quita el último episodio apuntado
 // (solo si en Miraru sigues justo en ese episodio).
 // v1.9.1: con ruta '/api/extension/poner' es «Poner en el ep N».
+// v1.22: «✎ Corregir» lo último apuntado en Series y pelis (nombre, serie o peli, episodio).
+async function corregirMedia(c) {
+  const {ultimo, historial = []} = await chrome.storage.local.get(['ultimo', 'historial']);
+  if (!ultimo || !ultimo.id || !c) return {ok: false, detalle: 'Nada que corregir'};
+  try {
+    const r = await fetch(`http://127.0.0.1:${await puerto()}/api/extension/corregir`, {
+      method: 'POST', headers: {'Content-Type': 'application/json', 'X-Miraru-Extension': '1'},
+      body: JSON.stringify({id: ultimo.id, titulo: String(c.titulo || ultimo.nombre).slice(0, 300), tipo: c.tipo,
+        temporada: Number(c.temporada) || 0, episodio: Number(c.episodio) || 0,
+        antes_t: Number(ultimo.temporada) || 0, antes_e: Number(ultimo.episodio) || 0})});
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) return {ok: false, detalle: d.detail || ('Error ' + r.status)};
+    const nuevo = Object.assign({}, ultimo, {nombre: d.nombre, accion: d.accion, imagen: d.imagen || '', seccion: 'media',
+      temporada: Number(d.temporada) || 0, episodio: Number(d.ep_serie) || null, corregido: true, cuando: Date.now()});
+    await chrome.storage.local.set({ultimo: nuevo,
+      historial: [nuevo, ...historial.filter(h => !(h.nombre === ultimo.nombre && h.episodio === ultimo.episodio))].slice(0, 8)});
+    return {ok: true};
+  } catch (_) {
+    return {ok: false, detalle: 'Miraru está cerrado'};
+  }
+}
+async function semanaMiraru() {
+  try {
+    const r = await fetch(`http://127.0.0.1:${await puerto()}/api/extension/semana`,
+                          {cache: 'no-store', headers: {'X-Miraru-Extension': '1'}});
+    if (r.ok) { const d = await r.json(); await chrome.storage.local.set({semana: d}); return d; }
+  } catch (_) { /* cerrado */ }
+  const {semana} = await chrome.storage.local.get('semana');
+  return semana || null;
+}
+
 async function deshacer(nombre, episodio, ruta) {
   if (!nombre || !(episodio > 0)) return {ok: false};
   try {
@@ -459,6 +502,7 @@ async function guardarAhora(msg, sender) {
   if ('datos' in msg) nuevo.datos = msg.datos;
   if (msg.progreso != null) nuevo.progreso = msg.progreso;
   if (msg.umbral) nuevo.umbral = msg.umbral;
+  if (msg.duracion) nuevo.duracion = msg.duracion;
   if (msg.estado) nuevo.estado = msg.estado;
   await chrome.storage.session.set({ahora: nuevo}).catch(() => {});
   avisarDiscord(nuevo);
@@ -657,7 +701,7 @@ async function aparienciaMiraru() {
   } catch (_) { /* Miraru cerrado: la guardada */ }
   const {miraruApariencia} = await chrome.storage.local.get('miraruApariencia');
   const {miraruPlus} = await chrome.storage.local.get('miraruPlus');
-  return miraruPlus && miraruPlus.plus ? miraruApariencia : {plus: false};
+  return miraruPlus && miraruPlus.plus ? miraruApariencia : {plus: false, theme: (miraruApariencia || {}).theme || ''};
 }
 async function abrirPlus(seccion) {
   chrome.tabs.create({url: `http://127.0.0.1:${await puerto()}/app#plus${seccion ? '=' + seccion : ''}`});

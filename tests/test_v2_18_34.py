@@ -104,7 +104,7 @@ def test_apariencia_solo_plus_y_novedades(cliente, db, monkeypatch):
     d = c.get("/api/extension/apariencia", headers=h).json()
     assert d["plus"] and d["theme"] == "light" and d["a"] == "#e8508f"
     monkeypatch.setattr(plus, "estado", lambda *a, **k: {"plus": False})
-    assert c.get("/api/extension/apariencia", headers=h).json() == {"plus": False}
+    assert c.get("/api/extension/apariencia", headers=h).json() == {"plus": False, "theme": "light"}  # v2.18.47: claro para todos
     assert c.get("/api/extension/apariencia").status_code == 403
     v = c.get("/api/novedades/ultimas").json()["versiones"]
     assert len(v) == 2 and v[0]["version"] == main.VERSION

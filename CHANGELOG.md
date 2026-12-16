@@ -1,5 +1,16 @@
 # Changelog
 
+## v2.18.47 — Extensión 1.22: corregir, aviso en el reproductor, tu semana y tema claro
+
+- **Corregir** (`/api/extension/corregir`, `lectura.corregir_media`, `db.cambiar_ficha_media`): desde la ventana de la
+  extensión, lo último de Series y pelis: nombre (busca su ficha en TMDB), serie o película, temporada y episodio; quita
+  el episodio que estaba mal; no pisa otra entrada con ese nombre.
+- **Aviso en el reproductor** (`avisoApuntado` en `streaming.js`): «✓ Apuntado en Miraru · Serie · T3:E2» 7 s, en shadow
+  DOM, también a pantalla completa; con «Deshacer» en el anime.
+- **Cuánto falta**: «Se apunta en 18 min (al 80 %)» con la duración del vídeo.
+- **Esta semana** (`/api/extension/semana`, `lectura.resumen_semana`): episodios, capítulos y series/pelis de 7 días.
+- **Tema claro para todos** (`/api/extension/apariencia` devuelve `theme` sin Plus); colores fijos ajustados en claro.
+
 ## v2.18.46 — Extensión 1.21.1: depuración y ventana más clara
 
 - **Depuración**: 4 claves repetidas en `i18n.js` (una traducción pisaba a otra), `_locales` en francés y alemán (antes

@@ -50,14 +50,31 @@
           <span class="e" id="u-cuando"></span>
           <button class="enlace" id="u-deshacer" type="button" hidden title="Por si se apuntó el que no era">↩ Deshacer</button>
           <button class="enlace" id="u-poner" type="button" hidden></button>
+          <button class="enlace" id="u-corregir" type="button" hidden title="Si se apuntó con otro nombre o episodio">✎ Corregir</button>
         </div>
       </div>
     </div>
+    <form class="corregir" id="corregir" hidden>
+      <h3>Corregir lo apuntado</h3>
+      <label class="co-c"><span>Nombre</span><input id="co-nombre" type="text" maxlength="300" autocomplete="off" required></label>
+      <div class="co-tipo" role="radiogroup" aria-label="Qué es">
+        <label><input type="radio" name="co-tipo" value="serie" checked><span>Serie</span></label>
+        <label><input type="radio" name="co-tipo" value="pelicula"><span>Película</span></label>
+      </div>
+      <div class="co-ep" id="co-ep">
+        <label class="co-c"><span>Temporada</span><input id="co-t" type="number" min="1" max="100" inputmode="numeric"></label>
+        <label class="co-c"><span>Episodio</span><input id="co-e" type="number" min="1" max="100000" inputmode="numeric"></label>
+      </div>
+      <p class="co-msg" id="co-msg" role="status"></p>
+      <div class="co-bot"><button class="btn sec mini" type="button" id="co-cancelar">Cancelar</button>
+        <button class="btn mini" type="submit" id="co-guardar">Guardar</button></div>
+    </form>
     <div class="vacio" id="vacio">
       <span class="m-btn m-ojo" aria-hidden="true">👁</span>
       <span>Pulsa «Marcar como visto» en AnimeAV1 o AnimeFLV, o ve un episodio en Netflix, Crunchyroll u otra plataforma hasta casi el final: aparecerá aquí y en Miraru.</span>
     </div>
 
+    <p class="semana" id="semana" hidden></p>
     <div class="hist" id="hist" hidden><h3>Antes</h3></div>
 
     <div class="listas" id="listas">

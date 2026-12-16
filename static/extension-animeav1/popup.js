@@ -50,6 +50,8 @@ async function pintarAhora() {
     : apuntado ? tr('✓ Se apunta en Miraru')
     : sinEp && plataforma ? tr('Si es una serie, mueve el ratón sobre el vídeo para que lea el episodio.')
     : PASTILLA.includes(ahora.servicio) ? tr('Pulsa «✓ Marcar visto» en la página, o se apunta solo a los 15 min.')
+    : ahora.duracion > 0 && p < umbral
+      ? tr('Se apunta en {n} min (al {u} %).', {n: Math.max(1, Math.ceil((umbral - p) * ahora.duracion / 60)), u: Math.round(umbral * 100)})
     : tr('Se apunta al llegar al {u} % (vas por el {p} %).', {u: Math.round(umbral * 100), p: Math.round(p * 100)});
 }
 
@@ -186,6 +188,9 @@ async function pintar() {
         else pintar();
       };
     }
+    $('u-corregir').hidden = !(media && ultimo.id);
+    $('u-corregir').onclick = () => abrirCorregir(ultimo);
+    if (ultimo.corregido) $('u-etq').textContent = tr('↺ Corregido');
     $('ultimo').classList.toggle('deshecho', ultimo.accion === 'deshecho');
     pintarServ($('u-serv'), ultimo.servicio);
     requestAnimationFrame(() => requestAnimationFrame(() => { $('u-barra').style.transform = `scaleX(${fr})`; }));
@@ -208,6 +213,65 @@ async function pintar() {
     if (h.servicio) { a.title = NOMBRE_SERV[h.servicio] || ''; a.className = 'serv-l'; a.dataset.s = h.servicio; }
     fila.append(a, b);
     $('hist').appendChild(fila);
+  });
+}
+
+// v1.22: corregir lo último apuntado en Series y pelis.
+function abrirCorregir(u) {
+  const f = $('corregir');
+  f.hidden = false;
+  $('co-nombre').value = u.nombre || '';
+  const peli = u.accion === 'pelicula';
+  f.querySelector(`input[name="co-tipo"][value="${peli ? 'pelicula' : 'serie'}"]`).checked = true;
+  $('co-t').value = u.temporada || (peli ? '' : 1);
+  $('co-e').value = u.episodio || '';
+  $('co-msg').textContent = '';
+  $('co-ep').hidden = peli;
+  $('co-nombre').focus();
+}
+function iniciarCorregir() {
+  const f = $('corregir');
+  f.querySelectorAll('input[name="co-tipo"]').forEach(r => r.addEventListener('change', () => {
+    $('co-ep').hidden = f.querySelector('input[name="co-tipo"]:checked').value === 'pelicula';
+  }));
+  $('co-cancelar').addEventListener('click', () => { f.hidden = true; });
+  f.addEventListener('submit', async e => {
+    e.preventDefault();
+    const tipo = f.querySelector('input[name="co-tipo"]:checked').value;
+    const titulo = $('co-nombre').value.trim();
+    const t = parseInt($('co-t').value, 10) || 0, ep = parseInt($('co-e').value, 10) || 0;
+    if (!titulo) { $('co-msg').textContent = tr('Escribe el nombre.'); return; }
+    if (tipo === 'serie' && !ep) { $('co-msg').textContent = tr('Pon el número de episodio.'); return; }
+    const b = $('co-guardar');
+    b.disabled = true; b.textContent = tr('Guardando…');
+    let r = null;
+    try { r = await chrome.runtime.sendMessage({tipo: 'corregir', datos: {titulo, tipo, temporada: t || 1, episodio: ep}}); } catch (_) { /* nada */ }
+    b.disabled = false; b.textContent = tr('Guardar');
+    if (!r || !r.ok) { $('co-msg').textContent = (r && r.detalle) || tr('No se pudo'); return; }
+    f.hidden = true;
+    pintar();
+  });
+}
+
+// v1.22: esta semana (episodios, capítulos y series de los últimos 7 días).
+async function pintarSemana() {
+  let d = null;
+  try { d = await chrome.runtime.sendMessage({tipo: 'semana'}); } catch (_) { /* nada */ }
+  const partes = [];
+  if (d && d.episodios) partes.push(tr(d.episodios === 1 ? '{n} episodio' : '{n} episodios', {n: d.episodios}));
+  if (d && d.capitulos) partes.push(tr(d.capitulos === 1 ? '{n} capítulo' : '{n} capítulos', {n: d.capitulos}));
+  if (d && d.series) partes.push(tr('{n} de series y pelis', {n: d.series}));
+  const p = $('semana');
+  p.hidden = !partes.length;
+  p.textContent = '';
+  if (!partes.length) return;
+  const t = document.createElement('span'); t.className = 's-t'; t.textContent = tr('Esta semana');
+  p.append(t);
+  partes.forEach(x => {
+    const m = /^(\d+)(.*)$/.exec(x);
+    const s = document.createElement('span');
+    if (m) { const b = document.createElement('b'); b.textContent = m[1]; s.append(b, m[2]); } else s.textContent = x;
+    p.append(s);
   });
 }
 
@@ -265,8 +329,10 @@ async function pintarActualizacion() {
 }
 
 async function iniciar() {
+  iniciarCorregir();
   await I.cargar();
   I.traducirDom(document.body);
+  pintarSemana();
   $('mi-version').textContent = chrome.runtime.getManifest().version;
   const sel = $('idioma');
   I.IDIOMAS.forEach(l => { const o = document.createElement('option'); o.value = l; o.textContent = I.NOMBRES[l]; sel.append(o); });

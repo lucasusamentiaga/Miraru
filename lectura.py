@@ -333,6 +333,73 @@ def _es_serie_tmdb(titulo: str) -> bool:
     return "serie" in tipos and "pelicula" not in tipos
 
 
+def corregir_media(media_id: int, titulo: str, tipo: str, temporada: int = 0, episodio: int = 0,
+                   antes_t: int = 0, antes_e: int = 0) -> dict:
+    """v2.18.47: «Corregir» en la ventana de la extensión. Cambia el nombre, si es
+    serie o película y el episodio de lo último apuntado en Series y pelis."""
+    m = db.obtener_media(int(media_id))
+    if not m:
+        return {"ok": False, "detalle": "Ya no está en Series y pelis"}
+    titulo = limpiar_plataforma(titulo) or m["titulo"]
+    tipo = tipo if tipo in ("serie", "pelicula") else m.get("tipo") or "serie"
+    otro = _buscar_media_local(titulo, tipo)
+    if otro and int(otro["id"]) != int(m["id"]):
+        return {"ok": False, "detalle": f"«{otro['titulo']}» ya está en Series y pelis"}
+    if db.clave_nombre(titulo) != db.clave_nombre(m["titulo"]) or tipo != m.get("tipo"):
+        datos = {"titulo": titulo, "tipo": tipo, "tmdb_id": 0, "imagen": "", "temporadas": 0}
+        key = _tmdb_key()
+        if key:
+            try:
+                from scrapers import tmdb
+                res = [r for r in tmdb.buscar(titulo, key, 10) if getattr(r, "tipo", "") == tipo]
+                igual = [r for r in res if db.clave_nombre(r.titulo) == db.clave_nombre(titulo)] or res[:1]
+                if igual:
+                    det = tmdb.detalle(igual[0].tmdb_id, tipo, key)
+                    datos = {**(det.__dict__ if det else igual[0].__dict__), "tipo": tipo}
+            except Exception as e:  # noqa: BLE001
+                log.warning("TMDB: %s", e)
+        db.cambiar_ficha_media(m["id"], datos)
+    vistos = _vistos_media()
+    lista = set(vistos.get(str(m["id"])) or [])
+    if antes_e:
+        lista.discard(f"{int(antes_t or 1)}x{int(antes_e)}")
+    cambios: dict = {}
+    if tipo == "pelicula":
+        lista.clear()
+        cambios = {"estado_usuario": "completado", "episodios_vistos": 0}
+    elif episodio:
+        lista.add(f"{int(temporada or 1)}x{int(episodio)}")
+        cambios = {"episodios_vistos": len(lista)}
+        if m.get("estado_usuario") in ("pendiente", "completado", "", None):
+            cambios["estado_usuario"] = "viendo"
+    if lista:
+        vistos[str(m["id"])] = sorted(lista)
+    else:
+        vistos.pop(str(m["id"]), None)
+    db.set_config(CLAVE_VISTOS_MEDIA, json.dumps(vistos, ensure_ascii=False))
+    if cambios:
+        db.actualizar_media(m["id"], cambios)
+    final = db.obtener_media(int(m["id"])) or m
+    if tipo == "serie" and episodio and final.get("tmdb_id"):
+        _a_trakt(lambda t: t.visto_serie(int(final["tmdb_id"]), int(temporada or 1), int(episodio)))
+    return {"ok": True, "accion": "pelicula" if tipo == "pelicula" else "serie", "nombre": final["titulo"],
+            "id": final["id"], "seccion": "media", "imagen": final.get("imagen") or "",
+            "temporada": int(temporada or 0), "ep_serie": int(episodio or 0)}
+
+
+def resumen_semana() -> dict:
+    """v2.18.47: lo de los últimos 7 días, para la ventana de la extensión."""
+    with db.get_conn() as c:
+        fila = c.execute("""SELECT
+              SUM(CASE WHEN COALESCE(a.tipo,'anime') != 'manga' THEN 1 ELSE 0 END),
+              SUM(CASE WHEN a.tipo = 'manga' THEN 1 ELSE 0 END)
+            FROM ep_log e LEFT JOIN animes a ON a.nombre = e.nombre
+            WHERE e.fecha >= datetime('now', '-7 days')""").fetchone()
+        media = c.execute("SELECT COUNT(*) FROM media_log WHERE fecha >= datetime('now', '-7 days')").fetchone()
+    return {"episodios": int((fila and fila[0]) or 0), "capitulos": int((fila and fila[1]) or 0),
+            "series": int((media and media[0]) or 0)}
+
+
 def _vistos_media() -> dict:
     try:
         v = json.loads(db.get_config(CLAVE_VISTOS_MEDIA) or "{}")

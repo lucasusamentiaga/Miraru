@@ -13,6 +13,20 @@ from __future__ import annotations
 # pasos (opcional): frases cortas → «Cómo empezar», numeradas.
 NOVEDADES: list[dict] = [
     {
+        "version": "2.18.47",
+        "titulo": "La extensión, más útil",
+        "puntos": [
+            {"icono": "✎", "titulo": "Corregir desde la extensión",
+             "texto": "Si una serie o película se apunta mal, pulsa «✎ Corregir» en la ventana de la extensión y cambia el nombre, si es serie o película, la temporada o el episodio."},
+            {"icono": "✅", "titulo": "Aviso dentro del vídeo",
+             "texto": "Al apuntarse un episodio sale un momento «✓ Apuntado en Miraru» en el propio reproductor, con «Deshacer» en el anime."},
+            {"icono": "⏱️", "titulo": "Cuánto falta y tu semana",
+             "texto": "La extensión dice cuántos minutos faltan para apuntar lo que ves y cuánto has visto y leído esta semana."},
+            {"icono": "☀️", "titulo": "Extensión en claro",
+             "texto": "Si usas Miraru en claro, la extensión también, tengas Plus o no."},
+        ],
+    },
+    {
         "version": "2.18.46",
         "titulo": "Extensión más clara",
         "puntos": [

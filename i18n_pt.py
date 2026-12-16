@@ -2366,6 +2366,15 @@ UI_PT: dict[str, str] = {
     "La ventana de la extensión enseña la portada, la temporada y el episodio de lo que ves en Prime Video, Disney+ o Max, y «Película vista» en las películas.": "A janela da extensão mostra a capa, a temporada e o episódio do que você assiste no Prime Video, Disney+ ou Max, e «Filme assistido» nos filmes.",
     "Sin recargar la página": "Sem recarregar a página",
     "Cuando la extensión se actualiza, las pestañas de series que tengas abiertas siguen apuntando lo que ves sin pulsar F5.": "Quando a extensão se atualiza, as abas de séries abertas continuam anotando o que você assiste sem apertar F5.",
+    "La extensión, más útil": "Extensão mais útil",
+    "Corregir desde la extensión": "Corrigir pela extensão",
+    "Si una serie o película se apunta mal, pulsa «✎ Corregir» en la ventana de la extensión y cambia el nombre, si es serie o película, la temporada o el episodio.": "Se uma série ou filme for anotado errado, toque em «✎ Corrigir» na janela da extensão e mude o nome, se é série ou filme, a temporada ou o episódio.",
+    "Aviso dentro del vídeo": "Aviso dentro do vídeo",
+    "Al apuntarse un episodio sale un momento «✓ Apuntado en Miraru» en el propio reproductor, con «Deshacer» en el anime.": "Quando um episódio é anotado, aparece por um momento «✓ Anotado no Miraru» no próprio player, com «Desfazer» no anime.",
+    "Cuánto falta y tu semana": "Quanto falta e sua semana",
+    "La extensión dice cuántos minutos faltan para apuntar lo que ves y cuánto has visto y leído esta semana.": "A extensão diz quantos minutos faltam para anotar o que você assiste e quanto você viu e leu nesta semana.",
+    "Extensión en claro": "Extensão no claro",
+    "Si usas Miraru en claro, la extensión también, tengas Plus o no.": "Se você usa o Miraru no claro, a extensão também, com ou sem Plus.",
 }
 
 PATTERNS_PT: list[str] = [

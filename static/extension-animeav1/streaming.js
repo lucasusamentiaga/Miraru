@@ -281,7 +281,8 @@
       return;
     }
     const d = esNetflix ? (await netflixPorFicha()) || ultimo : ultimo;
-    mandar({tipo: 'streaming-ahora', servicio, datos: d || null, progreso, umbral: UMBRAL});
+    mandar({tipo: 'streaming-ahora', servicio, datos: d || null, progreso, umbral: UMBRAL,
+            duracion: v && isFinite(v.duration) ? Math.round(v.duration) : 0});
   }
 
   async function vigilar() {
@@ -311,7 +312,49 @@
     }
   }
 
+  // v1.22: «✓ Apuntado en Miraru» un momento dentro del reproductor, con Deshacer.
+  function avisoApuntado(msg) {
+    if (enMarco) return;
+    document.getElementById('miraru-apuntado')?.remove();
+    const host = document.createElement('div');
+    host.id = 'miraru-apuntado';
+    const raiz = host.attachShadow({mode: 'closed'});
+    const st = document.createElement('style');
+    st.textContent = `:host{all:initial;position:fixed;z-index:2147483646;top:20px;right:20px}
+      .c{display:flex;align-items:center;gap:12px;padding:10px 12px 10px 14px;border-radius:12px;background:rgba(14,11,24,.92);
+        color:#f1eef9;font:500 14px/1.3 system-ui,"Segoe UI",sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.45);
+        border:1px solid rgba(255,255,255,.12);animation:e .35s cubic-bezier(.16,1,.3,1) both;max-width:360px}
+      .ok{width:24px;height:24px;flex:none;border-radius:50%;background:#16a34a;display:grid;place-items:center;font-weight:800}
+      b{display:block;font-size:12px;color:#86efac;font-weight:700} span.n{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      button{all:unset;cursor:pointer;font-weight:700;font-size:13px;color:#c4b5fd;padding:4px 6px;border-radius:6px}
+      button:hover{background:rgba(255,255,255,.08)} button:focus-visible{outline:2px solid #a78bfa}
+      @keyframes e{from{opacity:0;transform:translateY(-8px)}}
+      @media (prefers-reduced-motion:reduce){.c{animation:none}}`;
+    const c = document.createElement('div'); c.className = 'c'; c.setAttribute('role', 'status');
+    const ok = document.createElement('span'); ok.className = 'ok'; ok.textContent = '✓';
+    const t = document.createElement('div'); t.style.minWidth = '0';
+    const b = document.createElement('b'); b.textContent = (msg.textos && msg.textos.ok) || 'Miraru';
+    const n = document.createElement('span'); n.className = 'n'; n.textContent = msg.nombre + (msg.ep ? ' · ' + msg.ep : '');
+    t.append(b, n); c.append(ok, t);
+    if (msg.deshacer) {
+      const d = document.createElement('button'); d.type = 'button';
+      d.textContent = (msg.textos && msg.textos.deshacer) || '↩';
+      d.onclick = async () => {
+        d.disabled = true;
+        let r = null;
+        try { r = await chrome.runtime.sendMessage({tipo: 'deshacer', ...msg.deshacer}); } catch (_) { /* nada */ }
+        if (r && r.ok) { b.textContent = (msg.textos && msg.textos.hecho) || '↩'; d.remove(); }
+        else d.disabled = false;
+      };
+      c.append(d);
+    }
+    raiz.append(st, c);
+    (document.fullscreenElement || document.body).appendChild(host);
+    setTimeout(() => host.remove(), 7000);
+  }
+
   chrome.runtime.onMessage.addListener((msg, _s, responder) => {
+    if (msg && msg.tipo === 'miraru-apuntado') { avisoApuntado(msg); return false; }
     if (msg && msg.tipo === 'streaming-datos' && !enMarco) {
       datos().then(responder);
       return true;

@@ -1223,6 +1223,23 @@ def guardar_media_lote(lista: list[dict]) -> None:
     _invalidar_media_cache()
 
 
+def cambiar_ficha_media(media_id: int, datos: dict) -> bool:
+    """v2.18.47: corregir qué es una entrada de Series y pelis (título, serie o
+    película y su ficha de TMDB) sin tocar tu estado ni tus notas."""
+    import json
+    cols = {"titulo", "tipo", "tmdb_id", "imagen", "sinopsis", "genero", "anio", "duracion", "temporadas",
+            "estado_media", "puntuacion_tmdb"}
+    campos = {k: (json.dumps(v, ensure_ascii=False) if isinstance(v, (list, dict)) else v)
+              for k, v in datos.items() if k in cols}
+    if campos.get("tipo") not in (None, "serie", "pelicula") or not campos:
+        return False
+    with get_conn() as conn:
+        cur = conn.execute(f"UPDATE media SET {', '.join(f'{k}=?' for k in campos)} WHERE id=?",
+                           [*campos.values(), int(media_id)])
+    _invalidar_media_cache()
+    return cur.rowcount > 0
+
+
 def actualizar_media_lote(cambios: dict) -> None:
     """v2.18.22: {media_id: {campo: valor}} en una transacción (mismos campos que actualizar_media)."""
     allowed = {"estado_usuario", "puntuacion", "episodios_vistos", "favorito", "notas", "rewatches"}

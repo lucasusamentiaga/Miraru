@@ -1,4 +1,4 @@
-// Miraru (extensión 1.17) — la misma apariencia que Miraru, solo con Plus.
+// Miraru (extensión 1.17) — la misma apariencia que Miraru (v1.22: claro u oscuro para todos; colores, con Plus).
 // Se aplica al momento con lo guardado y luego se comprueba con Miraru.
 (function () {
   'use strict';
@@ -7,9 +7,15 @@
   const rgb = h => { const m = /^#?([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i.exec(h || ''); return m ? [1, 2, 3].map(i => parseInt(m[i], 16)).join(',') : '124,58,237'; };
   function aplicar(d) {
     const s = document.documentElement.style;
-    if (!d || !d.plus || !d.a) {                       // sin Plus: la de siempre
+    if (!d || !d.plus || !d.a) {                       // sin Plus: los colores de siempre
       ['--acento', '--acento2', '--acento-rgb', ...Object.keys(CLARO)].forEach(k => s.removeProperty(k));
       document.documentElement.removeAttribute('data-tema');
+      // v1.22: claro u oscuro como Miraru, para todos (los temas y colores siguen siendo de Plus).
+      if (d && d.theme === 'light') {
+        for (const [k, v] of Object.entries(CLARO)) s.setProperty(k, v);
+        s.setProperty('--acento', '#5b34d6');
+        document.documentElement.setAttribute('data-tema', 'claro');
+      }
       return;
     }
     const claro = d.theme === 'light';
