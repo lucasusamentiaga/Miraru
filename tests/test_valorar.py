@@ -79,3 +79,8 @@ def test_si_cancela_espera_y_como_mucho_dos(base, monkeypatch):
     assert ctx.llamadas == 2
     d = valorar._leer(); d["ts"] = 0; valorar._guardar(d)
     assert not valorar.toca()                              # máximo dos veces
+
+
+def test_umbral_v2_18_35_diez_episodios_dos_dias(base):
+    _eps(base, 10, dias_atras=2)
+    assert valorar.toca()

@@ -13,6 +13,26 @@ from __future__ import annotations
 # pasos (opcional): frases cortas → «Cómo empezar», numeradas.
 NOVEDADES: list[dict] = [
     {
+        "version": "2.18.35",
+        "titulo": "Te damos la bienvenida",
+        "puntos": [
+            {"icono": "👋", "titulo": "Miraru sabe cómo te llamas",
+             "texto": "En el inicio, Miraru te pregunta tu nombre una vez y te saluda con él. Púlsalo para cambiarlo cuando quieras."},
+            {"icono": "🎬", "titulo": "Novedades de series y pelis",
+             "texto": "En «Series y pelis», Novedades enseña lo que acaba de llegar a los cines, las series con episodios nuevos y los próximos estrenos. Sin anime.",
+             "accion": {"texto": "Ver novedades", "url": "/peliculas#novedades"}},
+            {"icono": "💡", "titulo": "Recomendados a tu medida",
+             "texto": "Series y películas parecidas a las que mejor has valorado. Un toque y van a «Ya la vi» o «Para ver».",
+             "accion": {"texto": "Ver recomendados", "url": "/peliculas#recomendados"}},
+            {"icono": "📊", "titulo": "Estadísticas en su sitio",
+             "texto": "Desde «Series y pelis», Estadísticas abre directamente las de series y películas."},
+            {"icono": "🧩", "titulo": "Extensión más sencilla",
+             "texto": "La ventana de la extensión ya no pide el puerto, y su guía explica todas las plataformas, los perfiles de Netflix y la apariencia de Plus."},
+            {"icono": "⏩", "titulo": "Más guías de relleno",
+             "texto": "Si una fuente no responde, la guía de relleno se busca en otra."},
+        ],
+    },
+    {
         "version": "2.18.34",
         "titulo": "Series y pelis, en orden",
         "puntos": [

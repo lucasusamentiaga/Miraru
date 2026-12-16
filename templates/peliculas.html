@@ -145,13 +145,37 @@ header .head-stats{margin-left:auto}
 @media (max-width:900px){#collection-bar #filter-local{flex-basis:100%}.pl-acciones{margin-left:0}}
 @media (max-width:560px){header{padding:10px 12px;gap:8px}.app-title{font-size:15px}.toolbar{padding:12px}
   #collection-bar > select{flex:1 1 140px;min-width:0!important}.seg{flex:1 1 100%}.seg button{flex:1}}
+
+/* ── v2.18.35: Novedades y Recomendados de series y pelis ── */
+.pl-link[aria-current="page"]{background:rgba(124,58,237,.16);color:var(--light)}
+.pl-vista{padding:8px 20px 110px}
+.pl-v-cab{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:14px 0 4px}
+.pl-v-cab h2{font:700 20px/1.2 "Space Grotesk",Inter,system-ui,sans-serif;margin:0;text-wrap:balance}
+.pl-v-cab p{flex-basis:100%;margin:2px 0 0;color:var(--muted);font-size:13px;max-width:70ch}
+.pl-v-sec{margin-top:22px}
+.pl-v-sec h3{font-size:14px;font-weight:700;margin:0 0 10px;color:var(--fg)}
+.pl-v-fila{display:grid;grid-auto-flow:column;grid-auto-columns:150px;gap:14px;overflow-x:auto;padding:2px 2px 12px;scroll-snap-type:x proximity;scrollbar-width:thin}
+.pl-v-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px}
+.pl-v-card{scroll-snap-align:start;display:flex;flex-direction:column;background:linear-gradient(160deg,var(--card),var(--card2));border:1px solid var(--border);border-radius:14px;overflow:hidden}
+.pl-v-card img{width:100%;aspect-ratio:2/3;object-fit:cover;background:var(--card2);display:block}
+.pl-v-card .b{padding:9px 10px 10px;display:flex;flex-direction:column;gap:4px;flex:1}
+.pl-v-card .t{font-size:12.5px;font-weight:700;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pl-v-card .s{font-size:10.5px;color:var(--muted)}
+.pl-v-card .por{font-size:10.5px;color:var(--light);line-height:1.35}
+.pl-v-acc{display:flex;gap:4px;margin-top:auto;padding-top:6px}
+.pl-v-acc button{flex:1;min-width:0;padding:6px 4px;border-radius:7px;font:600 10.5px/1.15 Inter,system-ui,sans-serif;cursor:pointer;border:1px solid var(--border);background:var(--card2);color:var(--fg);transition:background .15s,border-color .15s}
+.pl-v-acc button:hover{border-color:var(--accent2)}
+.pl-v-acc .ver{background:var(--accent);border-color:var(--accent);color:#fff}
+.pl-v-acc button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.pl-v-ya{margin-top:auto;padding-top:6px;font-size:11px;font-weight:600;color:var(--success,#34d399)}
+.pl-v-vacio{padding:40px 10px;text-align:center;color:var(--muted)}
 </style>
 <!-- Sistema visual unificado (theme.css) -->
 <link rel="stylesheet" href="/static/theme.css">
 <script src="/static/customize.js"></script>
-<script src="/static/mascota.js?v=2.18.34" defer></script>
-<script src="/static/tour.js?v=2.18.34" defer></script>
-<script src="/static/selects.js?v=2.18.34" defer></script>
+<script src="/static/mascota.js?v=2.18.35" defer></script>
+<script src="/static/tour.js?v=2.18.35" defer></script>
+<script src="/static/selects.js?v=2.18.35" defer></script>
 <script src="/static/i18n-dom.js" defer></script>
 <script src="/static/dialogos.js" defer></script>
 </head>
@@ -164,11 +188,11 @@ header .head-stats{margin-left:auto}
   <nav class="pl-nav" aria-label="Secciones de Miraru">
     <a href="/app" class="pl-link pl-link--acc"><span aria-hidden="true">🎌</span>Anime</a>
     <a href="/manga" class="pl-link"><span aria-hidden="true">📖</span>Manga</a>
-    <a href="/stats" class="pl-link"><span aria-hidden="true">📊</span>Estadísticas</a>
-    <a href="/novedades" class="pl-link"><span aria-hidden="true">🎬</span>Novedades</a>
+    <a href="/stats#media" class="pl-link"><span aria-hidden="true">📊</span>Estadísticas</a>
+    <a href="/peliculas#novedades" class="pl-link" data-vista="novedades"><span aria-hidden="true">🎬</span>Novedades</a>
     <a href="/noticias" class="pl-link"><span aria-hidden="true">📰</span>Noticias</a>
     <a href="/calendario" class="pl-link"><span aria-hidden="true">📅</span>Calendario</a>
-    <a href="/recomendaciones" class="pl-link"><span aria-hidden="true">💡</span>Recomendados</a>
+    <a href="/peliculas#recomendados" class="pl-link" data-vista="recomendados"><span aria-hidden="true">💡</span>Recomendados</a>
   </nav>
   <div class="head-stats" id="head-stats"></div>
   <a href="/" class="back-btn" title="Menú principal">⌂ Inicio</a>
@@ -209,7 +233,7 @@ header .head-stats{margin-left:auto}
   <button class="btn btn-ghost pl-icono" id="fav-toggle" onclick="toggleFavFilter()" title="Solo favoritos" aria-label="Solo favoritos">⭐</button>
   <div class="pl-acciones">
     <a class="btn btn-ghost" href="/api/media/export/csv" title="Exportar CSV">⬇ CSV</a>
-    <button class="btn btn-ghost pl-icono" onclick="abrirAjustesKey()" title="Ajustes de TMDB" aria-label="Ajustes de TMDB">⚙️</button>
+    <button class="btn btn-ghost" onclick="abrirAjustesKey()" title="Ajustes de TMDB (la base de datos de series y pelis)">⚙️ TMDB</button>
   </div>
 </div>
 
@@ -224,6 +248,8 @@ header .head-stats{margin-left:auto}
 </section>
 
 <div id="content"></div>
+<!-- v2.18.35: «Novedades» y «Recomendados» de series y pelis, aquí mismo -->
+<section id="pl-vista" class="pl-vista" hidden aria-live="polite"></section>
 
 <!-- Modal: resultados de búsqueda -->
 <div class="modal-bg" id="modal-search" onclick="if(event.target===this)cerrar('modal-search')">
@@ -310,7 +336,8 @@ function _thumbUrl(url) { return url ? url.replace('/cover/large/', '/cover/medi
 async function cargar(){
   // v2.18.34: al volver de ⚙ la barra de filtros seguía oculta (parecía que no se podía volver)
   const _bar = document.getElementById('collection-bar');
-  if (_bar) _bar.style.display = '';
+  const _enVista = !document.getElementById('pl-vista')?.hidden;
+  if (_bar && !_enVista) _bar.style.display = '';
   try{
     const r = await fetch('/api/media');
     const d = await r.json();
@@ -405,7 +432,8 @@ function render(){
       <p>Busca películas y series (no-anime) arriba, o pulsa <b>🔥 Tendencias</b> para descubrir qué ver. Datos de The Movie Database (TMDB).</p></div>`;
     return;
   }
-  if (bar) bar.style.display = 'flex';
+  // v2.18.35: en Novedades/Recomendados la barra de la colección no se enseña
+  if (bar) bar.style.display = document.getElementById('pl-vista')?.hidden === false ? 'none' : 'flex';
 
   // Filtrar
   const q = (document.getElementById('filter-local')?.value || '').toLowerCase().trim();
@@ -494,6 +522,106 @@ function render(){
 function estadoLabel(e){
   return {pendiente:'Pendiente',viendo:'Viendo',completado:'Completado',abandonado:'Abandonado',pausa:'En pausa'}[e]||e;
 }
+
+// ── v2.18.35: Novedades y Recomendados de series y pelis (dentro de esta pestaña) ──
+function _plCarta(x, conPor) {
+  const c = document.createElement('article'); c.className = 'pl-v-card';
+  const img = document.createElement('img'); img.loading = 'lazy'; img.alt = ''; img.src = _thumbUrl(x.imagen);
+  img.onerror = () => { img.style.visibility = 'hidden'; };
+  const b = document.createElement('div'); b.className = 'b';
+  const t = document.createElement('div'); t.className = 't'; t.textContent = x.titulo; t.setAttribute('data-no-i18n', '');
+  const s = document.createElement('div'); s.className = 's';
+  s.textContent = [x.tipo === 'serie' ? 'Serie' : 'Película', x.anio, x.puntuacion_tmdb ? '★ ' + x.puntuacion_tmdb : ''].filter(Boolean).join(' · ');
+  b.append(t, s);
+  if (conPor && (x.por || []).length) {
+    const p = document.createElement('div'); p.className = 'por';
+    const pv = document.createElement('span'); pv.textContent = 'Porque viste';
+    const pn = document.createElement('span'); pn.setAttribute('data-no-i18n', ''); pn.textContent = ' ' + x.por.join(' · ');
+    p.append(pv, pn);
+    b.append(p);
+  }
+  if (x.tengo) {
+    const y = document.createElement('div'); y.className = 'pl-v-ya'; y.textContent = '✓ En tu colección'; b.append(y);
+  } else {
+    const acc = document.createElement('div'); acc.className = 'pl-v-acc';
+    const boton = (txt, cls, estado) => {
+      const bt = document.createElement('button'); bt.type = 'button'; bt.className = cls; bt.textContent = txt;
+      bt.onclick = async () => {
+        acc.querySelectorAll('button').forEach(z => { z.disabled = true; });
+        bt.textContent = '…';
+        try {
+          const r = await fetch('/api/media', {method: 'POST', headers: {'Content-Type': 'application/json'},
+                                               body: JSON.stringify({tmdb_id: x.tmdb_id, tipo: x.tipo, estado_usuario: estado})});
+          const y = document.createElement('div'); y.className = 'pl-v-ya';
+          y.textContent = r.status === 409 ? '✓ Ya estaba en tu colección' : r.ok ? (estado === 'completado' ? '✓ Vista' : '✓ Para ver') : 'No se pudo añadir';
+          acc.replaceWith(y);
+          if (r.ok) { x.tengo = true; cargar(); }
+        } catch (_) { acc.querySelectorAll('button').forEach(z => { z.disabled = false; }); bt.textContent = txt; }
+      };
+      return bt;
+    };
+    acc.append(boton('✓ Ya la vi', '', 'completado'), boton('+ Para ver', 'ver', 'pendiente'));
+    b.append(acc);
+  }
+  c.append(img, b);
+  return c;
+}
+
+async function _plVista(cual) {
+  const v = document.getElementById('pl-vista');
+  const bar = document.getElementById('collection-bar'), cont = document.getElementById('content');
+  document.querySelectorAll('.pl-link[data-vista]').forEach(a => a.toggleAttribute('aria-current', a.dataset.vista === cual));
+  if (!cual) {
+    v.hidden = true; v.innerHTML = '';
+    if (bar) bar.style.display = ''; cont.style.display = '';
+    return;
+  }
+  if (bar) bar.style.display = 'none';
+  cont.style.display = 'none';
+  v.hidden = false; v.innerHTML = '';
+  const cab = document.createElement('div'); cab.className = 'pl-v-cab';
+  const volver = document.createElement('a'); volver.href = '/peliculas'; volver.className = 'back-btn'; volver.textContent = '← Mi colección';
+  volver.onclick = e => { e.preventDefault(); history.pushState(null, '', '/peliculas'); _plVista(''); };
+  const h = document.createElement('h2');
+  h.textContent = cual === 'novedades' ? '🎬 Novedades de series y pelis' : '💡 Recomendados para ti';
+  const p = document.createElement('p');
+  p.textContent = cual === 'novedades' ? 'Lo que acaba de llegar a los cines, las series con episodios nuevos esta semana y lo que se estrena pronto.'
+                                       : 'Series y películas parecidas a las que mejor has valorado y a las que has terminado hace poco.';
+  cab.append(volver, h, p);
+  const carga = document.createElement('div'); carga.className = 'pl-v-vacio'; carga.textContent = 'Cargando…';
+  v.append(cab, carga);
+  let d = null;
+  try { d = await (await fetch('/api/media/' + (cual === 'novedades' ? 'novedades' : 'recomendaciones'), {cache: 'no-store'})).json(); } catch (_) {}
+  carga.remove();
+  if (d && d.mensaje === 'no_key') { _plVista(''); abrirAjustesKey(); return; }
+  if (!d || !d.ok) { const e = document.createElement('div'); e.className = 'pl-v-vacio'; e.textContent = 'Ahora mismo no se puede consultar. Inténtalo en un rato.'; v.append(e); return; }
+  if (cual === 'novedades') {
+    d.secciones.forEach(sec => {
+      if (!sec.items.length) return;
+      const w = document.createElement('section'); w.className = 'pl-v-sec';
+      const t = document.createElement('h3'); t.textContent = sec.titulo;
+      const f = document.createElement('div'); f.className = 'pl-v-fila';
+      sec.items.forEach(x => f.append(_plCarta(x, false)));
+      w.append(t, f); v.append(w);
+    });
+  } else {
+    const w = document.createElement('section'); w.className = 'pl-v-sec';
+    const g = document.createElement('div'); g.className = 'pl-v-grid';
+    (d.items || []).forEach(x => g.append(_plCarta(x, true)));
+    if (!(d.items || []).length) { g.className = 'pl-v-vacio'; g.textContent = 'Valora o termina alguna serie o película y aquí saldrán recomendaciones.'; }
+    w.append(g); v.append(w);
+  }
+}
+function _plRuta() {
+  const h = location.hash.replace('#', '');
+  _plVista(h === 'novedades' || h === 'recomendados' ? h : '');
+}
+document.querySelectorAll('.pl-link[data-vista]').forEach(a => a.addEventListener('click', e => {
+  e.preventDefault(); history.pushState(null, '', '/peliculas#' + a.dataset.vista); _plRuta();
+}));
+window.addEventListener('popstate', _plRuta);
+window.addEventListener('hashchange', _plRuta);
+if (location.hash) setTimeout(_plRuta, 0);
 
 // ── Búsqueda en TMDB ──────────────────────────────────────────────────────────
 async function buscarTMDB(){

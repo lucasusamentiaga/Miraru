@@ -5,7 +5,7 @@ Miraru al ver la ficha. Se piden con la ventana oficial de Windows
 (StoreContext.RequestRateAndReviewAppAsync), y solo:
 
 - en la versión de la Store (la que tiene identidad de paquete);
-- cuando ya usas Miraru de verdad: ≥ 20 episodios apuntados y ≥ 3 días desde el primero;
+- cuando ya usas Miraru de verdad: ≥ 10 episodios apuntados y ≥ 2 días desde el primero;
 - justo después de un buen momento (marcar un episodio o completar un anime), y la
   página solo lo pide si no hay otra ventana de Miraru abierta;
 - como mucho dos veces, con 90 días entre una y otra; si valoras, no vuelve a salir.
@@ -25,8 +25,8 @@ import plus
 log = logging.getLogger("miraru.valorar")
 
 CLAVE = "valorar_store"
-MIN_EPISODIOS = 20
-MIN_DIAS = 3
+MIN_EPISODIOS = 10   # v2.18.35: antes 20 (casi nadie llegaba; 0 valoraciones)
+MIN_DIAS = 2
 ESPERA = 90 * 86400
 MAX_VECES = 2
 

@@ -221,3 +221,62 @@ def tendencias(api_key: str, lang: str = "es-ES", limit: int = 20) -> list[Media
         if len(out) >= limit:
             break
     return out
+
+
+
+# ── v2.18.35: novedades y recomendaciones de series y pelis ───────────────────
+def _de_item(item: dict, tipo_por_defecto: str = "") -> Optional[MediaData]:
+    mt = item.get("media_type") or tipo_por_defecto
+    if mt == "movie":
+        return MediaData(
+            titulo=item.get("title", "") or item.get("original_title", ""), tipo="pelicula", tmdb_id=item.get("id", 0),
+            imagen=_img(item.get("poster_path")), sinopsis=item.get("overview", ""),
+            genero=[_GENRES_MOVIE[g] for g in item.get("genre_ids", []) if g in _GENRES_MOVIE],
+            anio=(item.get("release_date") or "")[:4], puntuacion_tmdb=round(float(item.get("vote_average") or 0), 1),
+            original=item.get("original_title", "") or "", idioma=item.get("original_language", "") or "")
+    if mt == "tv":
+        return MediaData(
+            titulo=item.get("name", "") or item.get("original_name", ""), tipo="serie", tmdb_id=item.get("id", 0),
+            imagen=_img(item.get("poster_path")), sinopsis=item.get("overview", ""),
+            genero=[_GENRES_TV[g] for g in item.get("genre_ids", []) if g in _GENRES_TV],
+            anio=(item.get("first_air_date") or "")[:4], puntuacion_tmdb=round(float(item.get("vote_average") or 0), 1),
+            original=item.get("original_name", "") or "", idioma=item.get("original_language", "") or "")
+    return None
+
+
+_GENEROS_RELLENO_TV = {10767, 10763, 10764, 10766}   # talk shows, noticias, reality, telenovelas diarias
+
+
+def lista(ruta: str, api_key: str, tipo: str, lang: str = "es-ES", limit: int = 20, min_votos: int = 0,
+          paginas: int = 1, **extra) -> list[MediaData]:
+    """Una lista de TMDB (/movie/now_playing, /tv/on_the_air…). tipo: movie | tv.
+    `min_votos` deja fuera lo que casi nadie ha visto; en series, también los
+    programas de tertulia, noticias y reality."""
+    if not api_key:
+        return []
+    items = []
+    for pagina in range(1, paginas + 1):
+        try:
+            resp = _session.get(f"{BASE}{ruta}", params={"api_key": api_key, "language": lang, "page": pagina, **extra},
+                                timeout=12)
+            resp.raise_for_status()
+        except Exception:
+            break
+        items += resp.json().get("results", [])
+    out = []
+    for item in items:
+        if min_votos and int(item.get("vote_count") or 0) < min_votos:
+            continue
+        if tipo == "tv" and _GENEROS_RELLENO_TV & set(item.get("genre_ids") or []):
+            continue
+        m = _de_item(item, tipo)
+        if m and m.imagen:
+            out.append(m)
+        if len(out) >= limit:
+            break
+    return out
+
+
+def es_animacion_japonesa(m: MediaData) -> bool:
+    """Lo que es anime no se ofrece en «Series y pelis» (va en Anime)."""
+    return (m.idioma or "") == "ja" and any("nimac" in g.lower() or "nimat" in g.lower() for g in (m.genero or []))

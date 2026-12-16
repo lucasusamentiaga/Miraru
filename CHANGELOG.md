@@ -1,5 +1,19 @@
 # Changelog
 
+## v2.18.35 — Bienvenida con tu nombre, novedades y recomendados de series y pelis
+
+- **Saludo en el inicio** (`menu.html` `pintarSaludo`): pregunta el nombre una vez (`/api/perfil`, `nombre_usuario`) y
+  enseña «Bienvenido, nombre»; clic para cambiarlo; «Ahora no» lo deja en paz (`localStorage miraru_nombre_no`).
+- **Series y pelis → Novedades** (`GET /api/media/novedades`): en cines, series con episodios nuevos (≥150 votos, sin
+  tertulias/noticias/reality) y próximos estrenos, sin animación japonesa; **Recomendados** (`GET /api/media/recomendaciones`):
+  TMDB `/recommendations` de tus 8 mejor valoradas/terminadas, agregadas, con «Porque viste…». Vista `#pl-vista` dentro de
+  la pestaña con «← Mi colección», «✓ Ya la vi» y «+ Para ver» (`MediaAddRequest.estado_usuario`).
+- Estadísticas desde Series y pelis → `/stats#media`. El ⚙ se llama «⚙️ TMDB».
+- **Relleno**: si Jikan no responde, Anime Filler List (`relleno.episodios_afl`); el pie dice la fuente.
+- **Extensión 1.18.0**: fuera el campo «Puerto de Miraru» (se sigue respetando el guardado); guía nueva (plataformas,
+  perfiles e historial de Netflix, apariencia Plus, privacidad).
+- **Valorar en la Store**: 10 episodios y 2 días (antes 20 y 3; 0 valoraciones con ~26 usuarios activos al mes).
+
 ## v2.18.34 — Series y pelis en orden, relleno, copia en cualquier nube
 
 - **`reparar_media.py`**: lo de «Series y pelis» que es anime (TMDB: idioma `ja` + Animación, o sin TMDB y casa en

@@ -29,6 +29,7 @@ class MediaBuscarRequest(BaseModel):
 class MediaAddRequest(BaseModel):
     tmdb_id: int
     tipo: str = "pelicula"
+    estado_usuario: str = "pendiente"      # v2.18.35: «Ya la he visto» → completado
 
 
 class MediaUpdateRequest(BaseModel):
@@ -109,6 +110,73 @@ async def tendencias_media():
     return {"ok": True, "resultados": [r.__dict__ for r in resultados]}
 
 
+def _region(lang: str) -> str:
+    return {"es": "ES", "en": "US", "fr": "FR", "de": "DE"}.get((lang or "es")[:2], "ES")
+
+
+@router.get("/novedades")
+async def novedades_media():
+    """v2.18.35: lo nuevo de series y pelis: en cines, próximos estrenos y series
+    en emisión (sin anime: eso va en Anime)."""
+    key = _tmdb_key()
+    if not key:
+        return {"ok": False, "mensaje": "no_key"}
+    lang = _tmdb_lang()
+    reg = _region(lang)
+    loop = asyncio.get_running_loop()
+    tareas = [loop.run_in_executor(executor, lambda r=r, t=t, x=x: tmdb_scraper.lista(r, key, t, lang, 20, **x))
+              for r, t, x in (("/movie/now_playing", "movie", {"region": reg, "min_votos": 20, "paginas": 2}),
+                              ("/movie/upcoming", "movie", {"region": reg, "paginas": 2}),
+                              ("/tv/on_the_air", "tv", {"min_votos": 150, "paginas": 4}))]
+    cine, proximo, series = await asyncio.gather(*tareas)
+    tengo = {(m.get("tipo"), int(m.get("tmdb_id") or 0)) for m in db.listar_media()}
+
+    def limpiar(xs):
+        return [dict(x.__dict__, tengo=(x.tipo, x.tmdb_id) in tengo) for x in xs if not tmdb_scraper.es_animacion_japonesa(x)]
+    return {"ok": True, "secciones": [
+        {"id": "cine", "titulo": "En cines ahora", "items": limpiar(cine)},
+        {"id": "series", "titulo": "Series con episodios nuevos", "items": limpiar(series)},
+        {"id": "proximo", "titulo": "Próximos estrenos", "items": limpiar(proximo)},
+    ]}
+
+
+@router.get("/recomendaciones")
+async def recomendaciones_media():
+    """v2.18.35: recomendaciones a partir de lo que mejor has valorado o has
+    terminado hace poco (las de TMDB para cada uno, sumadas)."""
+    key = _tmdb_key()
+    if not key:
+        return {"ok": False, "mensaje": "no_key"}
+    lang = _tmdb_lang()
+    mios = [m for m in db.listar_media() if int(m.get("tmdb_id") or 0)]
+    tengo = {(m.get("tipo"), int(m.get("tmdb_id"))) for m in mios}
+    base = sorted(mios, key=lambda m: (-(float(m.get("puntuacion") or 0)), m.get("estado_usuario") != "completado",
+                                       -(int(m.get("id") or 0))))[:8]
+    if not base:
+        tend = await asyncio.get_running_loop().run_in_executor(executor, tmdb_scraper.tendencias, key, lang)
+        return {"ok": True, "base": [], "items": [dict(x.__dict__, por=[]) for x in tend
+                                                  if not tmdb_scraper.es_animacion_japonesa(x)]}
+    loop = asyncio.get_running_loop()
+
+    def de(m):
+        t = "tv" if m.get("tipo") == "serie" else "movie"
+        return m, tmdb_scraper.lista(f"/{t}/{int(m['tmdb_id'])}/recommendations", key, t, lang, 12)
+    res = await asyncio.gather(*[loop.run_in_executor(executor, de, m) for m in base])
+    puntos: dict = {}
+    for m, recs in res:
+        for i, x in enumerate(recs):
+            k = (x.tipo, x.tmdb_id)
+            if k in tengo or tmdb_scraper.es_animacion_japonesa(x):
+                continue
+            e = puntos.setdefault(k, {"x": x, "p": 0.0, "por": []})
+            e["p"] += 1.0 + (12 - i) / 12
+            if m["titulo"] not in e["por"]:
+                e["por"].append(m["titulo"])
+    orden = sorted(puntos.values(), key=lambda e: (-e["p"], -(e["x"].puntuacion_tmdb or 0)))[:30]
+    return {"ok": True, "base": [m["titulo"] for m in base],
+            "items": [dict(e["x"].__dict__, por=e["por"][:2]) for e in orden]}
+
+
 @router.post("/buscar")
 async def buscar_media(req: MediaBuscarRequest):
     """Busca películas y series en TMDB. Devuelve todos los resultados."""
@@ -143,6 +211,13 @@ async def guardar_media_endpoint(req: MediaAddRequest):
     ok, msg = db.guardar_media(detalle.__dict__)
     if not ok:
         raise HTTPException(409 if msg == "duplicado" else 500, msg)
+    if req.estado_usuario in ("viendo", "completado"):
+        fila = next((m for m in db.listar_media() if int(m.get("tmdb_id") or 0) == req.tmdb_id and m.get("tipo") == tipo), None)
+        if fila:
+            cambios = {"estado_usuario": req.estado_usuario}
+            if req.estado_usuario == "completado" and tipo == "serie" and int(detalle.duracion or 0):
+                cambios["episodios_vistos"] = int(detalle.duracion)
+            db.actualizar_media(fila["id"], cambios)
     return {"ok": True, "media": detalle.__dict__}
 
 

@@ -108,3 +108,51 @@ def test_apariencia_solo_plus_y_novedades(cliente, db, monkeypatch):
     assert c.get("/api/extension/apariencia").status_code == 403
     v = c.get("/api/novedades/ultimas").json()["versiones"]
     assert len(v) == 2 and v[0]["version"] == main.VERSION
+
+
+def test_relleno_respaldo_animefillerlist(db):
+    html = ('<tr class="manga_canon odd" id="eps-1"><td></td></tr><tr class="filler even" id="eps-2"></tr>'
+            '<tr class="filler odd" id="eps-3"></tr><tr class="mixed_canon/filler even" id="eps-4"></tr>')
+
+    def caido(url):
+        raise OSError("Jikan no responde")
+    d = relleno.guia(9, post=lambda q, v: {"Media": {"idMal": 249, "title": {"english": "InuYasha", "romaji": "Inuyasha"}}},
+                     get=caido, get_html=lambda u: html if u.endswith("/inuyasha") else "")
+    assert d["ok"] and d["fuente"] == "Anime Filler List" and d["rangos_relleno"] == [[2, 3]] and d["total"] == 4
+    assert relleno.slug_afl("InuYasha: The Final Act") == "inuyasha-final-act"
+
+
+def test_media_novedades_sin_anime_y_recomendados(cliente, monkeypatch):
+    c, _main = cliente
+    import database as dbm
+    from routers import media as rmedia
+    from scrapers.tmdb import MediaData
+    dbm.set_config("tmdb_api_key", "k")
+    pelis = [MediaData(titulo="Peli buena", tipo="pelicula", tmdb_id=10),
+             MediaData(titulo="Anime falso", tipo="serie", tmdb_id=11, idioma="ja", genero=["Animación"])]
+    monkeypatch.setattr(rmedia.tmdb_scraper, "lista", lambda *a, **k: list(pelis))
+    monkeypatch.setattr(rmedia.tmdb_scraper, "tendencias", lambda *a, **k: list(pelis))
+    d = c.get("/api/media/novedades").json()
+    assert d["ok"] and d["secciones"]
+    titulos = [x["titulo"] for s in d["secciones"] for x in s["items"]]
+    assert "Anime falso" not in titulos and "Peli buena" in titulos
+    r = c.get("/api/media/recomendaciones").json()
+    assert r["ok"]
+
+
+def test_tmdb_lista_quita_tertulias_y_poco_votadas(monkeypatch):
+    from scrapers import tmdb
+
+    class R:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {"results": [
+                {"id": 1, "name": "Tertulia", "genre_ids": [10767], "vote_count": 999, "poster_path": "/a.jpg"},
+                {"id": 2, "name": "Rara", "genre_ids": [18], "vote_count": 3, "poster_path": "/b.jpg"},
+                {"id": 3, "name": "Buena", "genre_ids": [18], "vote_count": 500, "poster_path": "/c.jpg"},
+            ]}
+    monkeypatch.setattr(tmdb._session, "get", lambda *a, **k: R())
+    out = tmdb.lista("/tv/on_the_air", "k", "tv", min_votos=150)
+    assert [m.titulo for m in out] == ["Buena"]

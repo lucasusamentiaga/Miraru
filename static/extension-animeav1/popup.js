@@ -89,7 +89,6 @@ let abiertoAntes = null;
 async function pintar() {
   const {puerto = 8765, ultimo, historial = [], cola = [], fallos = []} =
     await chrome.storage.local.get(['puerto', 'ultimo', 'historial', 'cola', 'fallos']);
-  $('puerto').value = puerto;
   const base = `http://127.0.0.1:${puerto}`;
   $('abrir').href = base + '/app';
 
@@ -333,11 +332,6 @@ async function iniciar() {
     try { await chrome.runtime.sendMessage('listas'); } catch (_) { /* nada */ }
     b.disabled = false; b.textContent = tr('Traer ahora');
     pintarListas();
-  });
-  $('puerto').addEventListener('change', async e => {
-    const n = Number(e.target.value);
-    if (n > 0 && n < 65536) await chrome.storage.local.set({puerto: n});
-    pintar();
   });
   $('reintentar').addEventListener('click', async () => {
     $('reintentar').disabled = true;

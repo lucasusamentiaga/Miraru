@@ -216,6 +216,7 @@ html.popup-html,.popup{width:360px;min-width:360px;max-width:none}
   background:var(--card);border:1px solid var(--borde)}
 .webs li::before,.servicios .s-ico::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--c)}
 [data-s=animeav1]{--c:#a855f7}[data-s=animeflv]{--c:#f59e0b}[data-s=animefenix]{--c:#ef4444}[data-s=netflix]{--c:#e50914}[data-s=crunchyroll]{--c:#f47521}
+[data-s=otras]{--c:#38bdf8}
 
 .servicios{list-style:none;margin:4px 0 0;padding:0}
 .servicios li{display:grid;grid-template-columns:40px 1fr auto;gap:12px;align-items:start;padding:12px 0}

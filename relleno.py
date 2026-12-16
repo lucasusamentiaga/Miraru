@@ -7,7 +7,9 @@ MyAnimeList (API pública de Jikan, gratis y sin cuenta). Se guarda 14 días.
 from __future__ import annotations
 
 import json
+import re
 import time
+import unicodedata
 from collections.abc import Callable
 from typing import Optional
 
@@ -33,17 +35,56 @@ def _get_jikan(url: str) -> dict:
     return {}
 
 
-def mal_id(anilist_id: int, post: Optional[Callable] = None) -> int:
+def _ficha(anilist_id: int, post: Optional[Callable] = None) -> dict:
+    """{"mal": id de MyAnimeList, "titulos": [inglés, romaji]} desde AniList."""
     if not anilist_id:
-        return 0
+        return {"mal": 0, "titulos": []}
     if post is None:
         from scrapers import anilist as al
         post = al._post
     try:
-        d = post("query($id:Int){Media(id:$id){idMal}}", {"id": int(anilist_id)}) or {}
-        return int((d.get("Media") or {}).get("idMal") or 0)
+        d = post("query($id:Int){Media(id:$id){idMal title{english romaji}}}", {"id": int(anilist_id)}) or {}
     except Exception:  # noqa: BLE001
-        return 0
+        return {"mal": 0, "titulos": []}
+    m = d.get("Media") or {}
+    t = m.get("title") or {}
+    return {"mal": int(m.get("idMal") or 0), "titulos": [x for x in (t.get("english"), t.get("romaji")) if x]}
+
+
+def mal_id(anilist_id: int, post: Optional[Callable] = None) -> int:
+    return _ficha(anilist_id, post)["mal"]
+
+
+# ── Respaldo: animefillerlist.com (cuando Jikan no responde) ─────────────────
+AFL = "https://www.animefillerlist.com/shows/"
+_FILA_AFL = re.compile(r'<tr class="([a-z_/]+) (?:odd|even)" id="eps-(\d+)"')
+
+
+def slug_afl(titulo: str) -> str:
+    """«InuYasha: The Final Act» → «inuyasha-final-act» (como los enlaces de la web)."""
+    t = unicodedata.normalize("NFKD", titulo or "").encode("ascii", "ignore").decode().lower()
+    t = re.sub(r"\b(the|a|an|of)\b", " ", t)
+    return re.sub(r"[^a-z0-9]+", "-", t).strip("-")
+
+
+def _get_html(url: str) -> str:
+    r = _sesion.get(url, timeout=15)
+    if r.status_code == 404:
+        return ""
+    r.raise_for_status()
+    return r.text
+
+
+def episodios_afl(titulos: list[str], get_html: Callable = _get_html) -> Optional[dict]:
+    for t in titulos:
+        for slug in dict.fromkeys([slug_afl(t), slug_afl(t.split(":")[0])]):
+            if not slug:
+                continue
+            filas = _FILA_AFL.findall(get_html(AFL + slug) or "")
+            if filas:
+                return {"relleno": [int(n) for c, n in filas if c == "filler"], "resumen": [],
+                        "total": max(int(n) for _, n in filas)}
+    return None
 
 
 def episodios(mal: int, get: Callable = _get_jikan, pausa: float = 0.4) -> dict:
@@ -76,7 +117,8 @@ def rangos(nums: list[int]) -> list[list[int]]:
     return out
 
 
-def guia(anilist_id: int, post: Optional[Callable] = None, get: Callable = _get_jikan) -> dict:
+def guia(anilist_id: int, post: Optional[Callable] = None, get: Callable = _get_jikan,
+         get_html: Callable = _get_html) -> dict:
     clave = f"relleno:{int(anilist_id)}"
     try:
         hit = json.loads(db.get_config(clave) or "{}")
@@ -84,13 +126,23 @@ def guia(anilist_id: int, post: Optional[Callable] = None, get: Callable = _get_
         hit = {}
     if hit.get("t", 0) > time.time() - CADUCA:
         return hit["d"]
-    mal = mal_id(anilist_id, post)
-    if not mal:
-        return {"ok": False, "motivo": "sin MyAnimeList"}
-    try:
-        ep = episodios(mal, get)
-    except Exception:  # noqa: BLE001
-        return {"ok": False, "motivo": "MyAnimeList no responde"}
-    d = {"ok": True, "mal": mal, **ep, "rangos_relleno": rangos(ep["relleno"]), "rangos_resumen": rangos(ep["resumen"])}
+    f = _ficha(anilist_id, post)
+    mal, ep, fuente = f["mal"], None, "MyAnimeList"
+    if mal:
+        try:
+            ep = episodios(mal, get)
+        except Exception:  # noqa: BLE001
+            ep = None
+    if ep is None:
+        # Jikan caído o bloqueado: la lista de relleno de animefillerlist.com
+        try:
+            ep = episodios_afl(f["titulos"], get_html)
+            fuente = "Anime Filler List"
+        except Exception:  # noqa: BLE001
+            ep = None
+    if ep is None:
+        return {"ok": False, "motivo": "sin datos de relleno"}
+    d = {"ok": True, "mal": mal, "fuente": fuente, **ep,
+         "rangos_relleno": rangos(ep["relleno"]), "rangos_resumen": rangos(ep["resumen"])}
     db.set_config(clave, json.dumps({"t": time.time(), "d": d}))
     return d

@@ -107,15 +107,34 @@ a.stat-pill:hover{border-color:rgba(var(--accent-rgb,124,58,237),.6)}
 [data-theme=light] .hc-n{color:#1e1b2e}
 [data-theme=light] .lang-btn{background:rgba(255,255,255,.9);border-color:rgba(79,70,229,.2);color:#1e1b2e}
 [data-theme=light] .lang-btn:hover,[data-theme=light] .lang-btn.active{background:rgba(79,70,229,.12);border-color:rgba(79,70,229,.5)}
+
+/* v2.18.35: saludo con el nombre */
+.saludo{margin:22px auto 0;min-height:40px;display:flex;justify-content:center;align-items:center}
+.saludo-t{font:600 clamp(22px,3.2vw,30px)/1.2 "Space Grotesk",Inter,system-ui,sans-serif;letter-spacing:-.01em;color:var(--fg,#edecf4);
+  background:none;border:0;cursor:pointer;padding:4px 10px;border-radius:10px;text-wrap:balance;animation:saludoIn .6s cubic-bezier(.22,1,.36,1)}
+.saludo-t b{color:var(--light,#c4b1ff);font-weight:700}
+.saludo-t:hover b{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
+.saludo-t:focus-visible{outline:2px solid var(--accent,#7c3aed);outline-offset:2px}
+.saludo-f{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;padding:10px 12px;border-radius:14px;
+  border:1px solid rgba(var(--accent-rgb,124,58,237),.25);background:rgba(var(--accent-rgb,124,58,237),.07);animation:saludoIn .5s cubic-bezier(.22,1,.36,1)}
+.saludo-f label{font-size:14px;color:var(--fg,#edecf4);font-weight:600}
+.saludo-f input{width:190px;padding:8px 12px;border-radius:9px;border:1px solid var(--border,#2b2542);background:var(--card,#181426);color:var(--fg,#edecf4);font:500 14px Inter,system-ui,sans-serif}
+.saludo-f input:focus{outline:2px solid var(--accent,#7c3aed);outline-offset:1px}
+.saludo-f button{padding:8px 14px;border-radius:9px;border:0;cursor:pointer;font:600 13px Inter,system-ui,sans-serif}
+.saludo-f .ok{background:var(--accent,#7c3aed);color:#fff}
+.saludo-f .no{background:transparent;color:var(--muted,#a49dc0)}
+.saludo-f .no:hover{color:var(--fg,#edecf4)}
+@keyframes saludoIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.saludo-t,.saludo-f{animation:none}}
 </style>
 <!-- Sistema visual unificado (theme.css) -->
 <link rel="stylesheet" href="/static/theme.css">
 <script src="/static/customize.js"></script>
-<script src="/static/retomar.js?v=2.18.34"></script>
-<script src="/static/novedades.js?v=2.18.34" defer></script>
+<script src="/static/retomar.js?v=2.18.35"></script>
+<script src="/static/novedades.js?v=2.18.35" defer></script>
 <script src="/static/i18n-dom.js" defer></script>
 <script src="/static/dialogos.js" defer></script>
-<script src="/static/navegador.js?v=2.18.34" defer></script>
+<script src="/static/navegador.js?v=2.18.35" defer></script>
 </head>
 <body>
 <script>try{if(localStorage.getItem('theme')==='light')document.documentElement.setAttribute('data-theme','light');}catch(_){}</script>
@@ -134,7 +153,7 @@ a.stat-pill:hover{border-color:rgba(var(--accent-rgb,124,58,237),.6)}
 
 <div class="ui">
   <div class="logo-wrap">
-    <img src="/static/logo.png?v=2.18.34" alt="logo" onerror="this.style.display='none'">
+    <img src="/static/logo.png?v=2.18.35" alt="logo" onerror="this.style.display='none'">
   </div>
 
   <svg id="title-svg" viewBox="0 0 680 90" xmlns="http://www.w3.org/2000/svg">
@@ -179,16 +198,18 @@ a.stat-pill:hover{border-color:rgba(var(--accent-rgb,124,58,237),.6)}
   <!-- v2.4: widget «Continuar» — gancho diario, solo si hay algo a medias -->
   <div id="home-retomar"></div>
   <div id="home-continue"></div>
+  <!-- v2.18.35: «Bienvenido, <nombre>» (y la primera vez, «¿Cómo te llamas?») -->
+  <div id="saludo" class="saludo" aria-live="polite"></div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/animejs@3.2.2/lib/anime.min.js"></script>
 <script>
 // ── i18n ──────────────────────────────────────────────────────────────────────
 const TX = {
-  es:{nuevo:"Lo nuevo de Miraru", ald:"Al día", em:"emitidos", sub:"ANIME · MANGA · SERIES · PELÍCULAS", enter:"Anime", t:"{n} títulos", w:"{n} viendo", r:"{n} leyendo", c:"{n} completados", cont:"Continuar", mg:"{n} mangas", s:"{n} series", pe:"{n} pelis", vacio:"Empieza tu lista", dia:"{n} día", dias:"{n} días", nov:"Estrenos de la semana", kofi:"Apoyar Miraru"},
-  en:{nuevo:"What's new in Miraru", ald:"Up to date", em:"aired", sub:"ANIME · MANGA · SERIES · MOVIES", enter:"Anime", t:"{n} titles", w:"{n} watching", r:"{n} reading", c:"{n} completed", cont:"Continue", mg:"{n} manga", s:"{n} series", pe:"{n} movies", vacio:"Start your list", dia:"{n} day", dias:"{n} days", nov:"This week's releases", kofi:"Support Miraru"},
-  fr:{nuevo:"Nouveautés de Miraru", ald:"À jour", em:"diffusés", sub:"ANIME · MANGA · SÉRIES · FILMS", enter:"Anime", t:"{n} titres", w:"{n} en cours", r:"{n} en lecture", c:"{n} terminés", cont:"Continuer", mg:"{n} mangas", s:"{n} séries", pe:"{n} films", vacio:"Commencez votre liste", dia:"{n} jour", dias:"{n} jours", nov:"Sorties de la semaine", kofi:"Soutenir Miraru"},
-  de:{nuevo:"Neu in Miraru", ald:"Aktuell", em:"ausgestrahlt", sub:"ANIME · MANGA · SERIEN · FILME", enter:"Anime", t:"{n} Titel", w:"{n} am Schauen", r:"{n} am Lesen", c:"{n} fertig", cont:"Weiter", mg:"{n} Manga", s:"{n} Serien", pe:"{n} Filme", vacio:"Starte deine Liste", dia:"{n} Tag", dias:"{n} Tage", nov:"Neu diese Woche", kofi:"Miraru unterstützen"},
+  es:{bienvenido:"Bienvenido", comoTeLlamas:"¿Cómo te llamas?", tuNombre:"Tu nombre", guardar:"Guardar", ahoraNo:"Ahora no", cancelar:"Cancelar", cambiarNombre:"Cambiar tu nombre", nuevo:"Lo nuevo de Miraru", ald:"Al día", em:"emitidos", sub:"ANIME · MANGA · SERIES · PELÍCULAS", enter:"Anime", t:"{n} títulos", w:"{n} viendo", r:"{n} leyendo", c:"{n} completados", cont:"Continuar", mg:"{n} mangas", s:"{n} series", pe:"{n} pelis", vacio:"Empieza tu lista", dia:"{n} día", dias:"{n} días", nov:"Estrenos de la semana", kofi:"Apoyar Miraru"},
+  en:{bienvenido:"Welcome", comoTeLlamas:"What should we call you?", tuNombre:"Your name", guardar:"Save", ahoraNo:"Not now", cancelar:"Cancel", cambiarNombre:"Change your name", nuevo:"What's new in Miraru", ald:"Up to date", em:"aired", sub:"ANIME · MANGA · SERIES · MOVIES", enter:"Anime", t:"{n} titles", w:"{n} watching", r:"{n} reading", c:"{n} completed", cont:"Continue", mg:"{n} manga", s:"{n} series", pe:"{n} movies", vacio:"Start your list", dia:"{n} day", dias:"{n} days", nov:"This week's releases", kofi:"Support Miraru"},
+  fr:{bienvenido:"Bienvenue", comoTeLlamas:"Comment tu t’appelles ?", tuNombre:"Ton prénom", guardar:"Enregistrer", ahoraNo:"Plus tard", cancelar:"Annuler", cambiarNombre:"Changer ton nom", nuevo:"Nouveautés de Miraru", ald:"À jour", em:"diffusés", sub:"ANIME · MANGA · SÉRIES · FILMS", enter:"Anime", t:"{n} titres", w:"{n} en cours", r:"{n} en lecture", c:"{n} terminés", cont:"Continuer", mg:"{n} mangas", s:"{n} séries", pe:"{n} films", vacio:"Commencez votre liste", dia:"{n} jour", dias:"{n} jours", nov:"Sorties de la semaine", kofi:"Soutenir Miraru"},
+  de:{bienvenido:"Willkommen", comoTeLlamas:"Wie heißt du?", tuNombre:"Dein Name", guardar:"Speichern", ahoraNo:"Jetzt nicht", cancelar:"Abbrechen", cambiarNombre:"Namen ändern", nuevo:"Neu in Miraru", ald:"Aktuell", em:"ausgestrahlt", sub:"ANIME · MANGA · SERIEN · FILME", enter:"Anime", t:"{n} Titel", w:"{n} am Schauen", r:"{n} am Lesen", c:"{n} fertig", cont:"Weiter", mg:"{n} Manga", s:"{n} Serien", pe:"{n} Filme", vacio:"Starte deine Liste", dia:"{n} Tag", dias:"{n} Tage", nov:"Neu diese Woche", kofi:"Miraru unterstützen"},
 };
 let LANG = 'es';
 const T = (k, n = 0) => ((TX[LANG] || TX.es)[k] || k).replace('{n}', n);
@@ -419,6 +440,45 @@ async function verLoNuevo() {
     if (window.miraruNovedades && (d.versiones || []).length) window.miraruNovedades.mostrar(d);
   } catch (_) {}
 }
+
+// v2.18.35: el nombre de la persona. Se pregunta una vez; luego «Bienvenido, X».
+async function pintarSaludo(editar) {
+  const caja = document.getElementById('saludo');
+  if (!caja) return;
+  let nombre = '';
+  try { nombre = ((await (await fetch('/api/perfil', {cache: 'no-store'})).json()).nombre_usuario || '').trim(); } catch (_) { return; }
+  caja.innerHTML = '';
+  let saltado = false;
+  try { saltado = localStorage.getItem('miraru_nombre_no') === '1'; } catch (_) {}
+  if (nombre && !editar) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'saludo-t';
+    b.title = T('cambiarNombre');
+    const n = document.createElement('b'); n.textContent = nombre; n.setAttribute('data-no-i18n', '');
+    b.append(T('bienvenido') + ', ', n);
+    b.onclick = () => pintarSaludo(true);
+    caja.append(b);
+    return;
+  }
+  if (!editar && saltado) return;
+  const f = document.createElement('form'); f.className = 'saludo-f';
+  const l = document.createElement('label'); l.htmlFor = 'saludo-in'; l.textContent = T('comoTeLlamas');
+  const i = document.createElement('input'); i.id = 'saludo-in'; i.maxLength = 30; i.autocomplete = 'nickname';
+  i.placeholder = T('tuNombre'); i.value = nombre;
+  const ok = document.createElement('button'); ok.type = 'submit'; ok.className = 'ok'; ok.textContent = T('guardar');
+  const no = document.createElement('button'); no.type = 'button'; no.className = 'no'; no.textContent = editar ? T('cancelar') : T('ahoraNo');
+  no.onclick = () => { if (!editar) { try { localStorage.setItem('miraru_nombre_no', '1'); } catch (_) {} } pintarSaludo(false); };
+  f.onsubmit = async e => {
+    e.preventDefault();
+    const v = i.value.trim().slice(0, 30);
+    try { await fetch('/api/perfil', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({nombre_usuario: v})}); } catch (_) {}
+    try { localStorage.removeItem('miraru_nombre_no'); } catch (_) {}
+    pintarSaludo(false);
+  };
+  f.append(l, i, ok, no);
+  caja.append(f);
+  if (editar) i.focus();
+}
+pintarSaludo(false);
 
 // ── Continuar (anime y manga) ────────────────────────────────────────────────
 async function loadContinue() {
