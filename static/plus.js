@@ -536,10 +536,18 @@
     h.setAttribute('data-no-i18n', '');
     const x = el('button', 'mplus-x', '×'); x.type = 'button'; x.setAttribute('aria-label', tr('Cerrar')); x.onclick = cerrar;
     const lanzamiento = d.fuente === 'lanzamiento';
-    const enPrueba = d.fuente === 'prueba';
+    // v2.18.40: una semana de regalo (cumpleaños, Instagram) se ve como la prueba gratis
+    const enRegalo = d.fuente === 'regalo';
+    if (enRegalo) d = Object.assign({}, d, {prueba: {activa: true, fin: d.caduca,
+      dias: Math.max(1, Math.ceil((d.caduca * 1000 - Date.now()) / 86400000))}});
+    const enPrueba = d.fuente === 'prueba' || enRegalo;
     const pruebaAcabada = !d.plus && d.prueba && !d.prueba.activa;
     const sub = el('p');
-    if (enPrueba) {
+    if (enRegalo) {
+      sub.textContent = tr('Tienes Plus de regalo.') + ' ' + tr('Te quedan') + ' ' + d.prueba.dias + ' ' +
+        tr(d.prueba.dias === 1 ? 'día' : 'días') + '. ' + tr('Si te gusta, elige un plan abajo; si no, no pasa nada: lo de siempre sigue gratis.');
+      sub.setAttribute('data-no-i18n', '');
+    } else if (enPrueba) {
       sub.textContent = tr('Estás probando Plus gratis.') + ' ' + tr('Te quedan') + ' ' + d.prueba.dias + ' ' +
         tr(d.prueba.dias === 1 ? 'día' : 'días') + '. ' + tr('Si te gusta, elige un plan abajo; si no, no pasa nada: lo de siempre sigue gratis.');
       sub.setAttribute('data-no-i18n', '');
@@ -552,7 +560,7 @@
                : 'Lo de siempre sigue gratis. Plus añade esto y ayuda a que Miraru siga creciendo.'), x);
     if (d.plus) {
       const ins = el('span', 'mplus-insignia');
-      ins.textContent = '✓ ' + (enPrueba ? tr('Prueba gratis') + ' · ' + d.prueba.dias + ' ' + tr(d.prueba.dias === 1 ? 'día' : 'días') : '') + (enPrueba ? '' : tr(lanzamiento ? 'Plus de estreno, gratis por ahora'
+      ins.textContent = '✓ ' + (enPrueba ? tr(enRegalo ? 'Regalo' : 'Prueba gratis') + ' · ' + d.prueba.dias + ' ' + tr(d.prueba.dias === 1 ? 'día' : 'días') : '') + (enPrueba ? '' : tr(lanzamiento ? 'Plus de estreno, gratis por ahora'
         : d.fuente === 'desarrollo' ? 'Plus activo (versión de desarrollo)'
         : d.plan === 'anual' ? 'Plus activo · plan anual' : d.plan === 'mensual' ? 'Plus activo · plan mensual' : 'Plus activo'));
       ins.setAttribute('data-no-i18n', '');
@@ -721,6 +729,10 @@
   // una sola vez por fecha, y sin taparse con otra ventana de Miraru.
   function recordar(d) {
     // v2.18.10: la prueba gratis avisa los 2 últimos días (como el de renovar).
+    if (d && d.fuente === 'regalo' && d.caduca && !d.recordatorio) {
+      const dias = Math.max(1, Math.ceil((d.caduca * 1000 - Date.now()) / 86400000));
+      if (dias <= 2) d = Object.assign({}, d, {recordatorio: {dias, fecha: d.caduca, plan: 'prueba'}});
+    }
     if (d && d.fuente === 'prueba' && d.prueba && d.prueba.dias <= 2 && !d.recordatorio) {
       d = Object.assign({}, d, {recordatorio: {dias: d.prueba.dias, fecha: d.prueba.fin, plan: 'prueba'}});
     }
@@ -728,7 +740,7 @@
     let visto = false;
     try { visto = sessionStorage.getItem('mplus_recuerda') === '1'; } catch (e) {}
     if (visto) return;
-    const ocupado = () => document.querySelector('.modal-bg.open, .mnv-bg, .mnav-bg, .mdlg-fondo, #mplus, #wrap-fondo, #mav') ||
+    const ocupado = () => document.querySelector('.modal-bg.open, .mnv-bg, .mnav-bg, .mdlg-fondo, .mrg-bg, #mplus, #wrap-fondo, #mav') ||
                           document.body.classList.contains('mtour-on');
     if (ocupado()) { setTimeout(() => recordar(d), 15000); return; }
     css();

@@ -13,6 +13,23 @@ from __future__ import annotations
 # pasos (opcional): frases cortas → «Cómo empezar», numeradas.
 NOVEDADES: list[dict] = [
     {
+        "version": "2.18.40",
+        "titulo": "Tu Miraru, a tu gusto",
+        "puntos": [
+            {"icono": "🎨", "titulo": "Temas y mucha más personalización",
+             "texto": "Nueve temas (Negro puro y Alto contraste incluidos), tu propio color, tamaño del texto, densidad, tamaño de las portadas y tipo de letra, con vista previa al momento. Se aplica en todas las pantallas y en la extensión.",
+             "donde": ["Botón 🎨 (abajo a la derecha)", "Apariencia"]},
+            {"icono": "📖", "titulo": "Manga y manhwa en cualquier web",
+             "texto": "La extensión entiende mejor los lectores (ManhwaWeb, WEBTOON y las demás), los capítulos con decimales y los títulos traducidos. Apunta el capítulo al llegar al final y, si duda, te deja elegir la obra. También avisa de capítulos nuevos de lo que lees."},
+            {"icono": "🎂", "titulo": "Un regalo por tu cumpleaños",
+             "texto": "Dile a Miraru tu cumpleaños (solo día y mes) y ese día te regala una semana de Plus.",
+             "accion": {"texto": "Ver regalos", "url": "/app#regalos"}},
+            {"icono": "📸", "titulo": "Gracias por apoyar",
+             "texto": "Si sigues a Miraru en Instagram, te llevas una semana de Plus de regalo, una vez.",
+             "donde": ["Más", "Regalos"]},
+        ],
+    },
+    {
         "version": "2.18.39",
         "titulo": "Calendario de series y lista de títulos",
         "puntos": [

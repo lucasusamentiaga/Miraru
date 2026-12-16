@@ -126,6 +126,11 @@
     'Sí, es mío': ["Yes, it's mine", "Oui, c'est le mien", 'Ja, meins'],
     'Es de otra persona': ["It's someone else's", "C'est celui de quelqu'un d'autre", 'Gehört jemand anderem'],
     'Ahora no': ['Not now', 'Pas maintenant', 'Jetzt nicht'],
+    "Capítulos nuevos de lo que lees": ["New chapters of what you read", "Nouveaux chapitres de ce que tu lis", "Neue Kapitel von dem, was du liest"],
+    "Apunta solo el capítulo que lees al llegar al final, en la web que sea, y te avisa de capítulos nuevos. Necesita permiso para leer el título de las páginas que visitas.": ["Logs the chapter you read when you reach the end, on any website, and tells you about new chapters. It needs permission to read the title of the pages you visit.", "Note le chapitre que tu lis quand tu arrives à la fin, sur n'importe quel site, et te prévient des nouveaux chapitres. Il faut l'autorisation de lire le titre des pages que tu visites.", "Trägt das gelesene Kapitel ein, sobald du am Ende bist, auf jeder Website, und sagt dir Bescheid bei neuen Kapiteln. Braucht die Erlaubnis, den Titel der besuchten Seiten zu lesen."],
+    "1 capítulo nuevo · vas por el {l}": ["1 new chapter · you're on {l}", "1 nouveau chapitre · tu en es au {l}", "1 neues Kapitel · du bist bei {l}"],
+    "{n} capítulos nuevos · vas por el {l}": ["{n} new chapters · you're on {l}", "{n} nouveaux chapitres · tu en es au {l}", "{n} neue Kapitel · du bist bei {l}"],
+    "Dejar de avisar de esta obra": ["Stop alerts for this series", "Ne plus prévenir pour cette œuvre", "Für dieses Werk nicht mehr benachrichtigen"],
     'Manga en cualquier web': ['Manga on any website', "Manga sur n'importe quel site", 'Manga auf jeder Website'],
     'Apunta solo el capítulo que lees, en la web que sea. Necesita permiso para leer el título de las páginas que visitas.': ['Logs the chapter you read, on any website. It needs permission to read the title of the pages you visit.', "Note tout seul le chapitre que tu lis, sur n'importe quel site. Il faut l'autorisation de lire le titre des pages que tu visites.", 'Trägt das gelesene Kapitel auf jeder Website ein. Braucht die Erlaubnis, den Titel der besuchten Seiten zu lesen.'],
     'Activar': ['Turn on', 'Activer', 'Einschalten'],
@@ -248,6 +253,11 @@
 
   // v1.18.1: portugués (Brasil). Aparte de T (que es [en, fr, de]) para no tocar sus filas.
   const PT = {
+    "Capítulos nuevos de lo que lees": "Capítulos novos do que você lê",
+    "Apunta solo el capítulo que lees al llegar al final, en la web que sea, y te avisa de capítulos nuevos. Necesita permiso para leer el título de las páginas que visitas.": "Registra o capítulo que você lê ao chegar ao final, em qualquer site, e avisa de capítulos novos. Precisa de permissão para ler o título das páginas que você visita.",
+    "1 capítulo nuevo · vas por el {l}": "1 capítulo novo · você está no {l}",
+    "{n} capítulos nuevos · vas por el {l}": "{n} capítulos novos · você está no {l}",
+    "Dejar de avisar de esta obra": "Parar de avisar sobre esta obra",
     "Enseñarlo en Discord": "Mostrar no Discord",
     "Tu perfil dice qué estás viendo, como Spotify con la música": "Seu perfil mostra o que você está assistindo, como o Spotify faz com a música",
     "Lo que ves se apunta solo": "O que você assiste é registrado sozinho",

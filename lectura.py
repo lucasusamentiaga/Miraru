@@ -71,28 +71,141 @@ def _buscar_manga(titulo: str, post: Callable) -> Optional[dict]:
     return max(casan, key=lambda m: m.get("popularity") or 0) if casan else None
 
 
-def registrar_capitulo(titulo: str, capitulo: float, post: Callable = al._post) -> dict:
-    """Apunta que has leído `capitulo` de `titulo`. Nunca baja el progreso."""
-    titulo = limpiar_titulo(titulo)
-    cap = int(capitulo or 0)
-    if not titulo or cap <= 0:
+QUERY_MANGA_ID = """
+query ($id: Int) {
+  Media(id: $id, type: MANGA) {
+    id isAdult popularity format status chapters volumes
+    title { romaji english native } synonyms
+    coverImage { large } genres description(asHtml: false)
+  }
+}
+"""
+
+# v2.18.40: títulos de webs (a menudo traducidos: «La heroína Alya…») → manga de
+# AniList que elegiste o que casó. 0 = «no es ninguno, no lo apuntes».
+CLAVE_ALIAS = "manga_alias"
+_ALIAS_MAX = 600
+
+
+def _alias() -> dict:
+    try:
+        d = json.loads(db.get_config(CLAVE_ALIAS) or "{}")
+        return d if isinstance(d, dict) else {}
+    except ValueError:
+        return {}
+
+
+def recordar_alias(titulos: list[str], anilist_id: int) -> None:
+    d = _alias()
+    for t in titulos:
+        k = db.clave_nombre(t)
+        if k:
+            d.pop(k, None)
+            d[k] = int(anilist_id)
+    while len(d) > _ALIAS_MAX:                       # los más viejos fuera
+        d.pop(next(iter(d)))
+    db.set_config(CLAVE_ALIAS, json.dumps(d, ensure_ascii=False))
+
+
+def _titulos_web(titulo: str, alternativos: Optional[list[str]]) -> list[str]:
+    out, vistos = [], set()
+    for t in [titulo, *(alternativos or [])]:
+        t = limpiar_titulo(str(t or ""))
+        k = db.clave_nombre(t)
+        if t and len(t) >= 2 and k and k not in vistos:
+            vistos.add(k)
+            out.append(t)
+    return out[:6]
+
+
+_VACIAS = {"the", "of", "and", "del", "los", "las", "una", "uno", "que", "con", "por", "para", "sus", "des", "les",
+           "der", "die", "das", "und", "dos", "com", "non", "wa", "ga"}
+
+
+def _palabras(t: str) -> set[str]:
+    import unicodedata
+    n = "".join(c for c in unicodedata.normalize("NFKD", t or "") if not unicodedata.combining(c)).casefold()
+    return {w for w in re.findall(r"[^\W_]+", n) if len(w) >= 3 and w not in _VACIAS}
+
+
+def _se_parece(titulos: list[str], m: dict) -> bool:
+    """Para «¿Cuál es?»: solo se ofrece una obra si comparte la mayoría de las
+    palabras con alguno de los títulos de la web (un blog con «capítulo 3» no)."""
+    suyos = [_palabras(x) for x in streaming._titulos(m)]
+    for t in titulos:
+        mias = _palabras(t)
+        if mias and any(len(mias & s) / len(mias) >= 0.6 for s in suyos if s):
+            return True
+    return False
+
+
+def _opcion(m: dict) -> dict:
+    t = m.get("title") or {}
+    return {"id": int(m.get("id") or 0), "titulo": t.get("english") or t.get("romaji") or t.get("native") or "",
+            "original": t.get("romaji") or "", "imagen": ((m.get("coverImage") or {}).get("large")) or "",
+            "formato": m.get("format") or "", "capitulos": m.get("chapters") or 0}
+
+
+def registrar_capitulo(titulo: str, capitulo: float, post: Callable = al._post,
+                       alternativos: Optional[list[str]] = None) -> dict:
+    """Apunta que has leído `capitulo` de `titulo`. Nunca baja el progreso.
+
+    v2.18.40: la web puede dar más títulos (inglés, romaji…): vale cualquiera.
+    Si ninguno casa entero pero AniList sugiere obras, se devuelven para que
+    elijas (accion «elegir»); lo que elijas se recuerda para la próxima vez.
+    El capítulo puede llevar decimales (12.5 = has leído hasta el 12)."""
+    titulos = _titulos_web(titulo, alternativos)
+    try:
+        cap = int(float(capitulo or 0))
+    except (TypeError, ValueError):
+        cap = 0
+    if not titulos or cap <= 0:
         return {"ok": False, "accion": "nada", "motivo": "sin título o capítulo"}
-    local = _locales_manga().get(db.clave_nombre(titulo))
+    titulo = titulos[0]
+    alias = _alias()
+    aid = next((alias[db.clave_nombre(t)] for t in titulos if db.clave_nombre(t) in alias), None)
+    if aid == 0:
+        return {"ok": False, "accion": "ignorado", "motivo": "dijiste que no es ninguno"}
+    locales = _locales_manga()
+    local = next((locales[db.clave_nombre(t)] for t in titulos if db.clave_nombre(t) in locales), None)
+    if local is None and aid:
+        local = next((a for a in locales.values() if int(a.get("anilist_id") or 0) == int(aid)), None)
     media = None
     if local is None:
+        opciones: list[dict] = []
         try:
-            media = _buscar_manga(titulo, post)
+            if aid:
+                media = (post(QUERY_MANGA_ID, {"id": int(aid)}, timeout=15) or {}).get("Media")
+            else:
+                # Un apodo de una palabra («Roshidere») es de toda la saga: si casa
+                # solo por él, no se apunta sin preguntar (podría ser un spin-off).
+                fuertes = [t for t in titulos if t == titulo or len(_palabras(t)) >= 2]
+                for t in titulos:
+                    data = post(QUERY_MANGA, {"search": t}, timeout=15) or {}
+                    medias = [m for m in ((data.get("Page") or {}).get("media") or []) if m and not m.get("isAdult")]
+                    casan = [m for m in medias if any(streaming.casa_entero(x, m) for x in fuertes)]
+                    if casan:
+                        media = max(casan, key=lambda m: m.get("popularity") or 0)
+                        break
+                    opciones += [m for m in medias if _se_parece(titulos, m)
+                                 and all(o.get("id") != m.get("id") for o in opciones)]
         except Exception as e:  # noqa: BLE001
             log.warning("Manga (extensión): %s", e)
             return {"ok": False, "accion": "reintentar", "motivo": "AniList no responde"}
         if media is None:
+            if opciones:
+                return {"ok": False, "accion": "elegir", "titulo": titulo, "capitulo": cap,
+                        "opciones": [_opcion(m) for m in opciones[:5]]}
             return {"ok": False, "accion": "nada", "motivo": f"«{titulo}» no parece un manga de AniList"}
-        # ¿Lo tienes guardado con otro de sus títulos?
-        locales = _locales_manga()
+        # ¿Lo tienes guardado con otro de sus títulos o con el mismo ID?
         for t in streaming._titulos(media):
             if db.clave_nombre(t) in locales:
                 local = locales[db.clave_nombre(t)]
                 break
+        if local is None:
+            local = next((a for a in locales.values() if int(a.get("anilist_id") or 0) == int(media.get("id") or -1)), None)
+        if not aid and media.get("id"):
+            recordar_alias(titulos[:1], int(media["id"]))   # la próxima vez, sin preguntar a AniList
     if local is None:
         ficha = al._parse_media(media, "", "anilist", "MANGA")
         if not ficha or adulto.es_adulto(ficha):
@@ -122,6 +235,19 @@ def registrar_capitulo(titulo: str, capitulo: float, post: Callable = al._post) 
     return {"ok": True, "accion": "actualizado", "nombre": nombre, "capitulo": cap, "anterior": actual,
             "estado_anterior": local.get("estado_usuario") or "", "episodios_vistos": cap,
             "imagen": local.get("imagen") or ""}
+
+
+def elegir_obra(titulo: str, capitulo: float, anilist_id: int, alternativos: Optional[list[str]] = None,
+                post: Callable = al._post) -> dict:
+    """«¿Cuál es?» en la web de manga: recuerda tu elección y apunta el capítulo.
+    anilist_id 0 = ninguna (no se vuelve a preguntar por ese título)."""
+    titulos = _titulos_web(titulo, alternativos)
+    if not titulos:
+        return {"ok": False, "accion": "nada", "motivo": "sin título"}
+    recordar_alias(titulos, int(anilist_id))
+    if not anilist_id:
+        return {"ok": True, "accion": "ignorado"}
+    return registrar_capitulo(titulos[0], capitulo, post=post, alternativos=titulos[1:])
 
 
 def deshacer_capitulo(nombre: str, capitulo: int, anterior: int, accion: str) -> dict:

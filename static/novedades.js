@@ -116,7 +116,7 @@
   }
   // Hay otra ventana a la vista (un modal, el recorrido, otro aviso)
   function hayOtroAviso() {
-    return !!document.querySelector('.modal-bg.open, .mtour-on, .mdlg-fondo, .mnv-bg, .mnav-bg') ||
+    return !!document.querySelector('.modal-bg.open, .mtour-on, .mdlg-fondo, .mnv-bg, .mnav-bg, .mrg-bg') ||
       (document.getElementById('copia-aviso') || {style: {}}).style.display === 'flex';
   }
   function cuandoLibre(fn, n) {

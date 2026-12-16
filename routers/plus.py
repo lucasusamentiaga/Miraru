@@ -194,3 +194,53 @@ async def stats_avanzadas():
 async def wrapped_extra(year: Optional[int] = None):
     _exigir_plus()
     return await _hilo(stats_plus.wrapped_extra, year or datetime.datetime.now().year)
+
+
+# ── v2.18.40: regalos (cumpleaños e Instagram): una semana de Plus local ────
+class _Cumple(BaseModel):
+    dia: int
+    mes: int
+
+
+@router.get("/api/regalos")
+async def regalos_estado():
+    import regalos
+    d = regalos.estado()
+    d["plus_de_pago"] = plus.estado().get("fuente") == "store" and plus.activo()
+    return d
+
+
+@router.post("/api/regalos/cumple")
+async def regalos_poner_cumple(req: _Cumple):
+    """Solo día y mes (sin año). Se guarda en este PC."""
+    import regalos
+    try:
+        regalos.poner_cumple(req.dia, req.mes)
+    except (ValueError, TypeError) as e:
+        raise HTTPException(422, "Esa fecha no existe") from e
+    return regalos.estado()
+
+
+@router.delete("/api/regalos/cumple")
+async def regalos_borrar_cumple():
+    import regalos
+    regalos.borrar_cumple()
+    return regalos.estado()
+
+
+@router.post("/api/regalos/cumple/activar")
+async def regalos_activar_cumple():
+    import regalos
+    r = regalos.regalo_cumple()
+    if not r["ok"]:
+        raise HTTPException(409, r["motivo"])
+    return {**r, "plus": plus.estado()}
+
+
+@router.post("/api/regalos/instagram")
+async def regalos_instagram():
+    import regalos
+    r = regalos.regalo_instagram()
+    if not r["ok"]:
+        raise HTTPException(409, r["motivo"])
+    return {**r, "plus": plus.estado()}

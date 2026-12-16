@@ -291,6 +291,43 @@ async function iniciar() {
     if (!$('discord').checked) chrome.runtime.sendMessage({tipo: 'discord-quitar'}).catch(() => {});
   });
 
+  // v1.20: capítulos nuevos de lo que lees (ManhwaWeb)
+  const pintarNuevos = async () => {
+    const r = await chrome.runtime.sendMessage({tipo: 'manga-nuevos'}).catch(() => null);
+    const lista = (r && r.nuevos) || [];
+    const ul = $('nuevos-lista');
+    ul.textContent = '';
+    $('nuevos').hidden = !lista.length;
+    for (const o of lista.slice(0, 8)) {
+      const li = document.createElement('li');
+      const img = document.createElement(o.imagen ? 'img' : 'i');
+      if (o.imagen) { img.src = o.imagen; img.alt = ''; img.referrerPolicy = 'no-referrer'; }
+      const a = document.createElement('a');
+      a.href = /^https:\/\//.test(o.url) ? o.url : '#';
+      a.target = '_blank';
+      a.rel = 'noopener';
+      const b = document.createElement('b');
+      b.textContent = o.nombre;
+      b.setAttribute('data-no-i18n', '');
+      const sm = document.createElement('small');
+      sm.textContent = I.tr(o.nuevos === 1 ? '1 capítulo nuevo · vas por el {l}' : '{n} capítulos nuevos · vas por el {l}',
+                            {n: o.nuevos, l: o.leido});
+      a.append(b, sm);
+      const x = document.createElement('button');
+      x.type = 'button';
+      x.textContent = '×';
+      x.title = I.tr('Dejar de avisar de esta obra');
+      x.setAttribute('aria-label', x.title);
+      x.addEventListener('click', async () => {
+        await chrome.runtime.sendMessage({tipo: 'manga-nuevos-visto', id: o.id, quitar: true}).catch(() => {});
+        pintarNuevos();
+      });
+      li.append(img, a, x);
+      ul.appendChild(li);
+    }
+  };
+  pintarNuevos();
+
   // v1.12: manga en cualquier web (permiso opcional) y el historial de Netflix
   const pintarLector = (activo) => {
     const b = $('btn-lector');

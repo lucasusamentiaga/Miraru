@@ -16,7 +16,15 @@
     s.setProperty('--acento', claro ? (d.ink || d.a) : d.a);
     s.setProperty('--acento2', claro ? d.a : (d.b || d.a));
     s.setProperty('--acento-rgb', rgb(d.a));
-    for (const [k, v] of Object.entries(CLARO)) { if (claro) s.setProperty(k, v); else s.removeProperty(k); }
+    // v2.18.40: con un tema de Miraru (Negro, Océano, Niebla…) la extensión usa sus mismos colores.
+    const f = d.fondo;
+    if (f && f.bg) {
+      const capas = {'--bg': f.bg, '--bg2': f.elev || f.card, '--card': f.card, '--card-hi': f.card2 || f.card,
+                     '--borde': f.border, '--borde-hi': f.border, '--fg': f.fg, '--gris': f.muted};
+      for (const [k, v] of Object.entries(capas)) { if (v) s.setProperty(k, v); else s.removeProperty(k); }
+    } else {
+      for (const [k, v] of Object.entries(CLARO)) { if (claro) s.setProperty(k, v); else s.removeProperty(k); }
+    }
     document.documentElement.setAttribute('data-tema', claro ? 'claro' : 'oscuro');
   }
   try {

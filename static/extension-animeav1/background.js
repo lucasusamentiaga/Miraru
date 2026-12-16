@@ -352,8 +352,18 @@ chrome.runtime.onMessage.addListener((msg, sender, responder) => {
   if (msg && msg.tipo === 'manga-leido' && msg.titulo && Number(msg.capitulo) > 0) {
     // v1.13: primero directo (así la página puede decir «apuntado» con Deshacer); si Miraru
     // está cerrado, a la cola de siempre.
-    mandarManga({titulo: String(msg.titulo).slice(0, 300), capitulo: Number(msg.capitulo),
-                 url: String(msg.url || '').slice(0, 600)}).then(responder);
+    // v1.20: con sus otros títulos (inglés, romaji) y, si la web lo da, la obra para avisar de capítulos nuevos.
+    const alt = (Array.isArray(msg.alternativos) ? msg.alternativos : []).map(x => String(x).slice(0, 300)).slice(0, 8);
+    mandarManga({titulo: String(msg.titulo).slice(0, 300), alternativos: alt, capitulo: Number(msg.capitulo),
+                 url: String(msg.url || '').slice(0, 600)})
+      .then(r => { seguirObra(msg.obra, r, Number(msg.capitulo)); responder(r); });
+    return true;
+  }
+  if (msg && msg.tipo === 'manga-elegir' && msg.titulo && Number(msg.capitulo) > 0) {
+    const alt = (Array.isArray(msg.alternativos) ? msg.alternativos : []).map(x => String(x).slice(0, 300)).slice(0, 8);
+    elegirManga({titulo: String(msg.titulo).slice(0, 300), alternativos: alt, capitulo: Number(msg.capitulo),
+                 anilist_id: Math.max(0, parseInt(msg.anilist_id, 10) || 0)})
+      .then(r => { seguirObra(msg.obra, r, Number(msg.capitulo)); responder(r); });
     return true;
   }
   if (msg && msg.tipo === 'manga-deshacer' && msg.nombre) {
@@ -732,6 +742,90 @@ async function mandarManga(ev) {
   enviarCola();
   return {ok: false, guardado: true};
 }
+
+async function elegirManga(ev) {
+  const base = `http://127.0.0.1:${await puerto()}`;
+  try {
+    const r = await fetch(base + '/api/extension/manga/elegir', {
+      method: 'POST', headers: {'Content-Type': 'application/json', 'X-Miraru-Extension': '1'}, body: JSON.stringify(ev)});
+    return r.ok ? await r.json() : {ok: false};
+  } catch (_) { return {ok: false}; }
+}
+
+// ── v1.20: capítulos nuevos de lo que lees ─────────────────────────────────
+// Las obras de ManhwaWeb que lees se guardan aquí (máx. 40). Cada 6 h se mira
+// su lista de capítulos; si hay alguno por delante del que llevas, sale en el
+// icono (número) y en la ventana de la extensión, con su enlace.
+const SEGUIDAS_MAX = 40;
+async function seguirObra(obra, r, cap) {
+  if (!obra || !obra.id || !obra.sitio || !r || !r.ok || !r.nombre) return;
+  if (!/^[a-z0-9-]+_\d+$/i.test(obra.id)) return;
+  const {mangaSeguidas = {}} = await chrome.storage.local.get('mangaSeguidas');
+  const leido = Math.max(Number(cap) || 0, Number(r.episodios_vistos) || 0, (mangaSeguidas[obra.id] || {}).leido || 0);
+  mangaSeguidas[obra.id] = {sitio: obra.sitio, nombre: String(r.nombre).slice(0, 200), imagen: String(r.imagen || '').slice(0, 400),
+                            url: String(obra.url || '').slice(0, 400), leido, ultimo: Math.max(Number(obra.ultimo) || 0, leido),
+                            visto: Date.now()};
+  const ids = Object.keys(mangaSeguidas).sort((a, b) => (mangaSeguidas[b].visto || 0) - (mangaSeguidas[a].visto || 0));
+  for (const id of ids.slice(SEGUIDAS_MAX)) delete mangaSeguidas[id];
+  await chrome.storage.local.set({mangaSeguidas});
+  await pintarNuevos();
+}
+function nuevosDe(seguidas) {
+  return Object.entries(seguidas || {}).filter(([, o]) => o.ultimo > o.leido)
+    .map(([id, o]) => ({id, ...o, nuevos: Math.max(1, Math.floor(o.ultimo) - Math.floor(o.leido))}))
+    .sort((a, b) => b.nuevos - a.nuevos);
+}
+async function pintarNuevos() {
+  try {
+    const {mangaSeguidas = {}} = await chrome.storage.local.get('mangaSeguidas');
+    const n = nuevosDe(mangaSeguidas).length;
+    const t = await chrome.action.getBadgeText({});
+    const c = await chrome.action.getBadgeBackgroundColor({});
+    const mio = Array.isArray(c) && c[0] === 225 && c[1] === 29 && c[2] === 72;   // #e11d48
+    if (n && (!t || mio)) {                 // no tapa otra marca (guardados, actualización)
+      await chrome.action.setBadgeBackgroundColor({color: '#e11d48'});
+      await chrome.action.setBadgeText({text: String(Math.min(n, 99))});
+    } else if (!n && mio && /^\d+$/.test(t)) {
+      await chrome.action.setBadgeText({text: ''});
+    }
+  } catch (_) {}
+}
+async function buscarCapitulosNuevos() {
+  if (!(await lectorActivo())) return;
+  const {mangaSeguidas = {}} = await chrome.storage.local.get('mangaSeguidas');
+  for (const [id, o] of Object.entries(mangaSeguidas)) {
+    if (o.sitio !== 'manhwaweb') continue;
+    try {
+      const r = await fetch('https://api.manhwaweb.com/manhwa/see/' + encodeURIComponent(id), {credentials: 'omit'});
+      if (!r.ok) continue;
+      const d = await r.json();
+      const caps = (Array.isArray(d.chapters) ? d.chapters : []).map(c => Number(c && c.chapter)).filter(x => x > 0);
+      if (caps.length) o.ultimo = Math.max(...caps);
+    } catch (_) {}
+    await new Promise(res => setTimeout(res, 1500));   // sin prisas con su servidor
+  }
+  await chrome.storage.local.set({mangaSeguidas});
+  await pintarNuevos();
+}
+chrome.alarms.create('capitulos-nuevos', {periodInMinutes: 360, delayInMinutes: 3});
+chrome.alarms.onAlarm.addListener(a => { if (a.name === 'capitulos-nuevos') buscarCapitulosNuevos(); });
+chrome.runtime.onMessage.addListener((msg, _s, responder) => {
+  if (msg && msg.tipo === 'manga-nuevos') {
+    chrome.storage.local.get('mangaSeguidas').then(({mangaSeguidas = {}}) => responder({nuevos: nuevosDe(mangaSeguidas)}));
+    return true;
+  }
+  if (msg && msg.tipo === 'manga-nuevos-visto' && msg.id) {
+    chrome.storage.local.get('mangaSeguidas').then(async ({mangaSeguidas = {}}) => {
+      const o = mangaSeguidas[msg.id];
+      if (o && msg.quitar) delete mangaSeguidas[msg.id];
+      await chrome.storage.local.set({mangaSeguidas});
+      await pintarNuevos();
+      responder({ok: true});
+    });
+    return true;
+  }
+  return false;
+});
 
 async function deshacerManga(m) {
   const base = `http://127.0.0.1:${await puerto()}`;

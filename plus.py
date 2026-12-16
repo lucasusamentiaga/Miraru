@@ -154,6 +154,15 @@ def estado(refrescar_si_toca: bool = True) -> dict:
                     "prueba": pr, "comprobado": float(d.get("comprobado", 0) or 0)}
         if pr:
             base["prueba"] = pr
+        # v2.18.40: una semana de regalo (cumpleaños, apoyar en Instagram)
+        try:
+            import regalos
+            rg = regalos.activo(ahora)
+        except Exception:  # noqa: BLE001
+            rg = None
+        if rg:
+            return {**base, "plus": True, "fuente": "regalo", "plan": "", "caduca": float(rg["fin"]),
+                    "regalo": rg, "comprobado": float(d.get("comprobado", 0) or 0)}
     # Si ya no tienes Plus pero lo tuviste: cuándo terminó y qué plan era (para ofrecer volver).
     termino = d.get("termino") if not plus else None
     if not plus and not termino and d.get("plus") and caduca:

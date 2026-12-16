@@ -4401,6 +4401,8 @@ class AparienciaRequest(BaseModel):
     c: str = "#d946ef"
     light: str = "#c4b1ff"
     ink: str = "#5b34d6"
+    # v2.18.40: colores del tema (fondo, tarjetas, texto) para la extensión
+    fondo: Optional[dict[str, str]] = None
 
 
 @app.post("/api/apariencia")
@@ -4409,6 +4411,12 @@ def apariencia_guardar(req: AparienciaRequest):
     d = req.model_dump() if hasattr(req, "model_dump") else req.dict()
     if not all(re.match(_HEX, str(d[k])) for k in ("a", "b", "c", "light", "ink")):
         raise HTTPException(422, "color no válido")
+    fondo = d.get("fondo") or {}
+    claves = ("bg", "elev", "card", "card2", "border", "fg", "muted")
+    if fondo and (set(fondo) - set(claves) or not all(re.match(_HEX, str(v)) for v in fondo.values())):
+        raise HTTPException(422, "color no válido")
+    if not fondo:
+        d.pop("fondo", None)
     db.set_config("apariencia", json.dumps(d))
     return {"ok": True}
 
@@ -6763,6 +6771,12 @@ class MangaLeidoRequest(BaseModel):
     titulo: str = Field(..., min_length=1, max_length=300)
     capitulo: float = Field(..., gt=0, le=100000)
     url: str = Field("", max_length=600)
+    # v2.18.40: otros títulos que da la web (inglés, romaji…), por si el principal está traducido
+    alternativos: list[str] = Field(default_factory=list, max_items=8)
+
+
+class MangaElegirRequest(MangaLeidoRequest):
+    anilist_id: int = Field(..., ge=0, le=10_000_000)   # 0 = «no es ninguno»
 
 
 @app.post("/api/extension/manga")
@@ -6776,7 +6790,23 @@ async def extension_manga(req: MangaLeidoRequest, request: Request):
     loop = asyncio.get_running_loop()
     try:
         return await asyncio.wait_for(loop.run_in_executor(
-            executor, lectura.registrar_capitulo, req.titulo, req.capitulo), timeout=30)
+            executor, lambda: lectura.registrar_capitulo(req.titulo, req.capitulo,
+                                                         alternativos=[a[:300] for a in req.alternativos])), timeout=40)
+    except asyncio.TimeoutError as e:
+        raise HTTPException(502, "AniList no responde. Se reintentará.") from e
+
+
+@app.post("/api/extension/manga/elegir")
+async def extension_manga_elegir(req: MangaElegirRequest, request: Request):
+    """v2.18.40: «¿Cuál es?» en la web de manga. Se recuerda para ese título."""
+    if request.headers.get("X-Miraru-Extension") != "1":
+        raise HTTPException(403, "Solo la extensión de Miraru puede usar esta ruta")
+    import lectura
+    loop = asyncio.get_running_loop()
+    try:
+        return await asyncio.wait_for(loop.run_in_executor(
+            executor, lambda: lectura.elegir_obra(req.titulo, req.capitulo, req.anilist_id,
+                                                  alternativos=[a[:300] for a in req.alternativos])), timeout=30)
     except asyncio.TimeoutError as e:
         raise HTTPException(502, "AniList no responde. Se reintentará.") from e
 

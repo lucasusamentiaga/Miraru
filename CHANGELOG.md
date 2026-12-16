@@ -1,5 +1,22 @@
 # Changelog
 
+## v2.18.40 — Temas y personalización, manga en cualquier web, regalos de Plus
+
+- **Temas** (`static/customize.js`, `static/theme.css`): 9 temas (Noche, Claro, Negro puro, Alto contraste gratis;
+  Grafito, Océano, Sumi, Niebla y Hanami con Plus) que fijan las capas de la app (fondo, tarjetas, bordes, texto);
+  acento «Sello» nuevo y color propio (Plus) con paleta calculada para que el texto blanco se lea; tamaño del texto
+  (zoom de la página), densidad amplia, tamaño de portadas y tipo de letra (Plus). Panel de Apariencia rediseñado con
+  vista previa en vivo y sin cerrarse a cada cambio. El tema viaja a la extensión (`fondo` en `/api/apariencia`).
+  Contraste del texto secundario ≥ 4,5:1 en todos los temas (test).
+- **Extensión 1.20 — manga y manhwa en cualquier web** (`lector.js`): reglas para ManhwaWeb (otros títulos y lista de
+  capítulos por su API) y WEBTOON; capítulos con decimales; se apunta al llegar al final (82 %) o a los 150 s;
+  «¿Qué obra es?» cuando el título no casa entero (`/api/extension/manga/elegir`, recordado en `manga_alias`);
+  un apodo de una palabra («Roshidere») ya no apunta un spin-off en la obra original; capítulos nuevos de lo que
+  lees en ManhwaWeb (número en el icono y lista en la ventana).
+- **Regalos** (`regalos.py`, `static/regalos.js`): cumpleaños (solo día y mes, borrable, solo en este PC) con una
+  semana de Plus local que se activa ese día y una vez al año; semana de Plus por apoyar en Instagram, una vez por
+  instalación. Felicitación por turno con las demás ventanas automáticas.
+
 ## v2.18.39 — Series y pelis en tu idioma
 
 - **Recuadro de conexión de TMDB** (`peliculas.html`, `_KB`/`_KBM`): en portugués, francés y alemán salía en inglés
