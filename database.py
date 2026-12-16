@@ -828,7 +828,7 @@ def log_episode(nombre: str, episodio: int):
         return
     try:
         with get_conn() as conn:
-            conn.execute(
+            cur = conn.execute(
                 # 'localtime': el resto de la app (rachas, heatmap, wrapped)
                 # compara con date.today(), que es LOCAL. Guardar en UTC hacía
                 # que lo visto de noche contara como el día anterior y rompiera
@@ -837,8 +837,15 @@ def log_episode(nombre: str, episodio: int):
                 "VALUES(?, ?, datetime('now','localtime'))",
                 (nombre, episodio),
             )
+            nuevo = cur.rowcount == 1
     except Exception:
-        pass  # no crashear por logs
+        nuevo = False  # no crashear por logs
+    if nuevo:      # v2.18.38: a Trakt, solo la primera vez que se apunta
+        try:
+            import trakt
+            trakt.visto_anime(nombre, episodio)
+        except Exception:  # noqa: BLE001
+            pass
     try:   # v2.18.10: «Continuar viendo» de Windows al día
         import jumplist
         jumplist.avisar_cambio()

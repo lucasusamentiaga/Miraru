@@ -50,20 +50,20 @@
     {sel: '#lista .fq-header', ico: '📁', tit: 'Cada saga, en su carpeta',
      txt: function () {
        return (nCarpetas() > 1 ? ['Tienes ' + nCarpetas() + ' sagas agrupadas.'] : []).concat(
-         ['Las etiquetas dicen la temporada de verdad (T1, T3 P2, Final, OVA) y su color, cómo vas. Pulsa la cabecera para abrirla.']);
+         ['Las etiquetas dicen la temporada de verdad (T1, T3 P2, Final, OVA) y su color, cómo vas. Con 🧭 ves en qué orden verla y con ✓ la marcas entera.']);
      }},
     {sel: '#lista .ac', ico: '🃏', tit: 'Cada anime', antes: abrirPrimeraCarpeta, despues: cerrarCarpeta,
-     txt: 'Pulsa la portada para editarlo o «+1» para apuntar un episodio. La nota de IMDb va abajo a la izquierda.', lado: 'lado'},
+     txt: 'Pulsa la portada para ver su ficha (nota del 1 al 10, veces que lo has visto, dónde verlo) o «+1» para apuntar un episodio.', lado: 'lado'},
     {sel: '#continuar-wrap', ico: '▶️', tit: 'Continuar viendo',
      txt: 'Lo que tienes a medias, con el siguiente episodio a un clic.'},
     {sel: '#tb2', ico: '🎛️', tit: 'Busca, filtra y ordena',
      txt: 'Encuentra algo en tu lista, filtra por estado, ordena como quieras o pulsa «¿Qué veo?» si no te decides.'},
     {sel: '.header-nav', ico: '🧭', tit: 'Las otras pantallas',
-     txt: 'Estadísticas (con tu nivel, tus logros y «Mi año en anime»), estrenos de la semana, calendario, recomendaciones y «Series y pelis» para lo que no es anime.'},
+     txt: 'Estadísticas (con tu nivel, tus logros y «Mi año en anime»), estrenos y noticias, calendario, recomendaciones y «Series y pelis» para lo que no es anime.'},
     {sel: '#btn-notif-perm', ico: '🔔', tit: 'Que no se te escape un episodio',
      txt: 'Activa los avisos y Miraru te dice cuándo sale un episodio nuevo de lo que estás viendo. El número rojo son los que tienes por ver.'},
     {sel: '#btn-mas', ico: '⋯', tit: 'Todo lo demás, en «Más»',
-     txt: 'Importar y exportar, AniList, la extensión de AnimeAV1, la copia en la nube, el acceso móvil, el tema y los ajustes viven aquí.'},
+     txt: 'Importar (también tu historial de Netflix), sincronizar con AniList y Trakt, la extensión del navegador (con Discord), la copia en la nube, los avisos en el móvil, el tema y los ajustes viven aquí.'},
     {sel: ['#miraru-ayuda', '#miraru-fab'], ico: '🎨', tit: 'Hazla tuya',
      txt: 'Con 🎨 cambias el color, el tema y la densidad. Con «?» repites este recorrido cuando quieras.', lado: 'arriba'},
     {sel: null, ico: '🎉', tit: '¡Listo!', fin: true,
@@ -91,9 +91,9 @@
       {sel: '#inp-nombre', ico: '🔎', tit: 'Añade un anime',
        txt: 'Escribe el nombre o pega el enlace de la página donde lo ves. Mientras escribes salen resultados; con ↑ ↓ te mueves y Enter abre todas las opciones. Si tiene más temporadas, puedes añadir la saga entera.'},
       {sel: '#lista .fq-header', ico: '📁', tit: 'Cada saga, en su carpeta',
-       txt: 'Las temporadas de un mismo anime van juntas. Las etiquetas dicen la temporada real (T1, T3 P2, Final, OVA) y su color, cómo vas.'},
+       txt: 'Las temporadas de un mismo anime van juntas y las nuevas entran solas. Las etiquetas dicen la temporada real (T1, T3 P2, Final, OVA). Con 🧭 ves en qué orden verla y con ✓ la marcas entera de un clic (y se puede deshacer).'},
       {sel: '#lista .ac', ico: '🃏', tit: 'Cada anime', antes: abrirPrimeraCarpeta, despues: cerrarCarpeta, lado: 'lado',
-       txt: 'Pulsa la portada para ver su ficha y editarlo: estado, nota, fechas, notas y «Notificar nuevos eps». Con «+1» apuntas un episodio.'},
+       txt: 'Pulsa la portada para ver su ficha y editarlo: estado, nota del 1 al 10, veces que lo has visto, fechas, notas y «Notificar nuevos eps». Con «+1» apuntas un episodio.'},
       {sel: '#continuar-wrap', ico: '▶️', tit: 'Continuar viendo',
        txt: 'Lo que tienes a medias, ordenado por lo último que viste, con el siguiente episodio a un clic.'},
       {sel: '#tb2', ico: '🎛️', tit: 'Filtra y ordena tu lista',
@@ -101,17 +101,17 @@
       {sel: '#btn-notif-perm', ico: '🔔', tit: 'Avisos',
        txt: 'Ábrelo para ver qué episodios ya puedes ver, cuándo sale el siguiente y de qué animes te avisa. Desde ahí enciendes los avisos en el escritorio.'},
       {sel: '#btn-mas', ico: '⋯', tit: 'Más',
-       txt: 'Importar tu lista de AniList o MyAnimeList, sincronizar con AniList, la extensión para el navegador, la copia en la nube, Miraru en el móvil, Miraru Plus, el idioma y los ajustes.'}
+       txt: 'Importar tu lista de AniList, MyAnimeList o tu historial de Netflix; sincronizar con AniList, AnimeAV1 y Trakt; la extensión para el navegador (apunta solo lo que ves y lo enseña en Discord); la copia en la nube; Miraru en el móvil; Miraru Plus y los ajustes.'}
     ],
     '/manga': [
       {sel: '#inp-nombre', ico: '📖', tit: 'Tu manga, aparte',
        txt: 'Funciona igual que el anime: busca un manga y añádelo. Aquí se cuentan capítulos y volúmenes leídos, y no se mezclan con tus horas de anime.'}
     ],
     '/stats': [
-      {sel: '.st-tabs', ico: '🗂️', tit: 'Tres apartados',
-       txt: 'Estadísticas de anime, de manga y de series y pelis, cada una con lo suyo.'},
+      {sel: '.st-tabs', ico: '🗂️', tit: 'Cuatro apartados',
+       txt: 'Anime, manga, series y pelis por separado, y «Total» con todo junto: tus horas repartidas y lo mejor de todo.'},
       {sel: '#kpis', ico: '📈', tit: 'Tus números',
-       txt: 'Cuántos animes tienes, episodios y horas vistas, tu nota media y tu género favorito.'},
+       txt: 'Episodios y horas vistas, títulos vistos (una saga cuenta como uno), tu nota media y tu género favorito. Pulsa «Títulos vistos», «Completados» o «Viendo ahora» para ver la lista.'},
       {sel: '.wrap-abrir', ico: '✨', tit: 'Mi año en anime',
        txt: 'Tu resumen del año: el anime que más viste, tus meses fuertes y tus rachas. Se descarga como imagen, también en formato para stories.'},
       {sel: '#heatmap', ico: '🟩', tit: 'Tu actividad',
@@ -125,11 +125,13 @@
     ],
     '/novedades': [
       {sel: '.plat-bar', ico: '🎬', tit: 'Lo nuevo, por plataforma',
-       txt: 'Los estrenos de anime en Crunchyroll, Netflix, Amazon y Disney+, y las noticias. Desde cada tarjeta lo añades a tu lista.'}
+       txt: 'Los estrenos de anime en Crunchyroll, Netflix, Amazon y Disney+. Desde cada tarjeta lo añades a tu lista, y en «Noticias» tienes lo último del anime.'}
     ],
     '/calendario': [
       {sel: '#container', ico: '📅', tit: 'La semana, día a día',
-       txt: 'Qué episodios salen cada día y a qué hora (en tu hora). Lo que sigues sale destacado.'}
+       txt: 'Qué episodios salen cada día de lo que estás viendo y a qué hora (en tu hora). Con «Añadir a mi calendario» te los llevas al móvil, Google u Outlook.'},
+      {sel: '.cal-tipo', ico: '🎬', tit: 'Anime o series y pelis',
+       txt: 'Cambia aquí al calendario de tus series (el próximo episodio) y los estrenos de las películas que tienes pendientes.'}
     ],
     '/recomendaciones': [
       {sel: '#beginner', ico: '🌱', tit: 'Para empezar',
@@ -143,7 +145,9 @@
       {sel: '#search', ico: '🎞️', tit: 'Series y películas',
        txt: 'Para lo que no es anime: busca series y pelis y llévalas igual que tu anime, con su estado, nota y episodios.'},
       {sel: '#content', ico: '🗃️', tit: 'Tu colección',
-       txt: 'Filtra por series o películas, por estado o por favoritas, y ordénalas como quieras.'}
+       txt: 'Filtra por series o películas, por estado o por favoritas, y ordénalas como quieras.'},
+      {sel: '.pl-nav', ico: '🧭', tit: 'Todo lo de series y pelis',
+       txt: 'Sus estadísticas, novedades de cine y series, noticias, su propio calendario y recomendaciones según lo que has visto.'}
     ]
   };
 

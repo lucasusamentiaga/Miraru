@@ -30,6 +30,14 @@ header h1{
 @media (prefers-reduced-motion:reduce){header h1{animation:none}}
 .back{background:var(--card);border:1px solid var(--border);border-radius:8px;color:var(--muted);padding:6px 14px;font-size:13px;text-decoration:none}
 .back:hover{border-color:var(--accent);color:var(--light)}
+/* v2.18.38: Anime | Series y pelis */
+.cal-tipo{display:inline-flex;gap:2px;padding:3px;border-radius:10px;border:1px solid var(--border);background:var(--card)}
+.cal-tipo a{padding:5px 12px;border-radius:7px;font-size:13px;color:var(--muted);text-decoration:none;white-space:nowrap}
+.cal-tipo a:hover{color:var(--light)}
+.cal-tipo a[aria-current=page]{background:rgba(var(--accent-rgb,124,58,237),.22);color:var(--light);font-weight:600}
+[data-theme=light] .cal-tipo{background:#fff;border-color:#d4d0ec}
+[data-theme=light] .cal-tipo a[aria-current=page]{color:#2a1f5c}
+@media (max-width:680px){.cal-tipo a{padding:5px 9px;font-size:12px}}
 [data-theme=light] header{background:#fff;border-color:#d4d0ec}
 [data-theme=light] .back{background:#fff;color:#4b4b6b;border-color:#d4d0ec}
 main{max-width:1480px;margin:0 auto;padding:26px 20px 90px}
@@ -92,17 +100,21 @@ main{max-width:1480px;margin:0 auto;padding:26px 20px 90px}
 <!-- Sistema visual unificado (theme.css) -->
 <link rel="stylesheet" href="/static/theme.css">
 <script src="/static/customize.js"></script>
-<script src="/static/mascota.js?v=2.18.37" defer></script>
-<script src="/static/tour.js?v=2.18.37" defer></script>
+<script src="/static/mascota.js?v=2.18.38" defer></script>
+<script src="/static/tour.js?v=2.18.38" defer></script>
 <script src="/static/i18n-dom.js" defer></script>
 </head>
 <body>
 <header>
   <h1>📅 Calendario semanal</h1>
+  <nav class="cal-tipo" aria-label="Qué calendario">
+    <a href="/calendario" id="cal-anime"><span aria-hidden="true">🎌</span> <span>Anime</span></a>
+    <a href="/calendario?tipo=media" id="cal-media"><span aria-hidden="true">🎬</span> <span>Series y pelis</span></a>
+  </nav>
   <!-- v2.18.25: tus estrenos en el calendario del móvil, Google u Outlook -->
-  <a href="/api/calendario.ics" class="back cal-exp" download="miraru-estrenos.ics"
+  <a href="/api/calendario.ics" class="back cal-exp" id="cal-ics" download="miraru-estrenos.ics"
      title="Descarga tus estrenos de las próximas 4 semanas e impórtalos en tu calendario">⬇ Añadir a mi calendario</a>
-  <a href="/app" class="back">← Volver</a>
+  <a href="/app" class="back" id="cal-volver">← Volver</a>
 </header>
 <main id="container">
   <div class="loading"><div class="spin"></div>Cargando calendario…</div>
@@ -114,28 +126,41 @@ function _thumbUrl(url) { return url ? url.replace('/cover/small/', '/cover/medi
 
 // Textos de esta página (fechas y cuentas atrás con números: más fácil aquí que en el traductor general)
 const TX = {
-  es: {sem: 'Esta semana', res: (e, a) => `<b>${e}</b> ${e === 1 ? 'episodio' : 'episodios'} de lo que estás viendo`, hoy: 'Hoy', man: 'Mañana',
+  es: {resM: (e) => `<b>${e}</b> ${e === 1 ? 'estreno' : 'estrenos'} de tus series y pelis`, epM: (t, n, tot) => (t ? `T${t} · ` : '') + `Episodio ${n}` + (tot && tot !== '?' ? ` de ${tot}` : ''), peli: 'Estreno de la película', pieM: 'Salen el próximo episodio de las series que ves o tienes pendientes y el estreno de las películas pendientes. TMDB solo da el día, no la hora.', vacioM: 'Esta semana no se estrena nada de tus series y pelis', vacioTxM: 'Aquí salen los episodios nuevos de tus series y los estrenos de tus películas pendientes durante los próximos 7 días.', irM: 'Ir a Series y pelis', sinTmdb: 'Para ver este calendario, conecta TMDB en Series y pelis.',
+       sem: 'Esta semana', res: (e, a) => `<b>${e}</b> ${e === 1 ? 'episodio' : 'episodios'} de lo que estás viendo`, hoy: 'Hoy', man: 'Mañana',
        nada: 'Nada', ep: (n, t) => `Episodio ${n}` + (t && t !== '?' ? ` de ${t}` : ''), en: (h, m) => h ? `en ${h} h` : `en ${m} min`,
        pie: 'Salen los animes que tienes en «Viendo». La hora es la de tu PC.', vacio: 'Esta semana no sale nada de lo que ves',
        vacioTx: 'Aquí salen los episodios nuevos de los animes que tienes en «Viendo» durante los próximos 7 días.', ir: 'Ir a mi lista', err: 'No se pudo cargar el calendario', reintentar: 'Reintentar'},
-  en: {sem: 'This week', res: (e) => `<b>${e}</b> ${e === 1 ? 'episode' : 'episodes'} of what you're watching`, hoy: 'Today', man: 'Tomorrow',
+  en: {resM: (e) => `<b>${e}</b> ${e === 1 ? 'release' : 'releases'} from your shows and movies`, epM: (t, n, tot) => (t ? `S${t} · ` : '') + `Episode ${n}` + (tot && tot !== '?' ? ` of ${tot}` : ''), peli: 'Movie release', pieM: 'Shows the next episode of the shows you watch or plan to watch, and the release of your planned movies. TMDB only gives the day, not the time.', vacioM: 'Nothing from your shows and movies comes out this week', vacioTxM: 'New episodes of your shows and releases of your planned movies show up here for the next 7 days.', irM: 'Go to Shows & movies', sinTmdb: 'To see this calendar, connect TMDB in Shows & movies.',
+       sem: 'This week', res: (e) => `<b>${e}</b> ${e === 1 ? 'episode' : 'episodes'} of what you're watching`, hoy: 'Today', man: 'Tomorrow',
        nada: 'Nothing', ep: (n, t) => `Episode ${n}` + (t && t !== '?' ? ` of ${t}` : ''), en: (h, m) => h ? `in ${h} h` : `in ${m} min`,
        pie: 'Shows the anime you have in «Watching». Times are your PC\'s.', vacio: 'Nothing you watch airs this week',
        vacioTx: 'New episodes of the anime you have in «Watching» show up here for the next 7 days.', ir: 'Go to my list', err: 'Could not load the calendar', reintentar: 'Retry'},
-  fr: {sem: 'Cette semaine', res: (e) => `<b>${e}</b> ${e === 1 ? 'épisode' : 'épisodes'} de ce que tu regardes`, hoy: "Aujourd'hui", man: 'Demain',
+  fr: {resM: (e) => `<b>${e}</b> ${e === 1 ? 'sortie' : 'sorties'} de tes séries et films`, epM: (t, n, tot) => (t ? `S${t} · ` : '') + `Épisode ${n}` + (tot && tot !== '?' ? ` sur ${tot}` : ''), peli: 'Sortie du film', pieM: "Affiche le prochain épisode des séries que tu regardes ou prévois de voir, et la sortie des films prévus. TMDB ne donne que le jour, pas l'heure.", vacioM: 'Rien de tes séries et films ne sort cette semaine', vacioTxM: 'Les nouveaux épisodes de tes séries et les sorties de tes films prévus apparaissent ici pour les 7 prochains jours.', irM: 'Aller à Séries et films', sinTmdb: 'Pour voir ce calendrier, connecte TMDB dans Séries et films.',
+       sem: 'Cette semaine', res: (e) => `<b>${e}</b> ${e === 1 ? 'épisode' : 'épisodes'} de ce que tu regardes`, hoy: "Aujourd'hui", man: 'Demain',
        nada: 'Rien', ep: (n, t) => `Épisode ${n}` + (t && t !== '?' ? ` sur ${t}` : ''), en: (h, m) => h ? `dans ${h} h` : `dans ${m} min`,
        pie: "Affiche les anime que tu as dans «En cours». L'heure est celle de ton PC.", vacio: 'Rien de ce que tu regardes ne sort cette semaine',
        vacioTx: 'Les nouveaux épisodes des anime que tu as dans «En cours» apparaissent ici pour les 7 prochains jours.', ir: 'Aller à ma liste', err: 'Impossible de charger le calendrier', reintentar: 'Réessayer'},
-  de: {sem: 'Diese Woche', res: (e) => `<b>${e}</b> ${e === 1 ? 'Folge' : 'Folgen'} von dem, was du schaust`, hoy: 'Heute', man: 'Morgen',
+  de: {resM: (e) => `<b>${e}</b> ${e === 1 ? 'Neuerscheinung' : 'Neuerscheinungen'} deiner Serien und Filme`, epM: (t, n, tot) => (t ? `S${t} · ` : '') + `Folge ${n}` + (tot && tot !== '?' ? ` von ${tot}` : ''), peli: 'Filmstart', pieM: 'Zeigt die nächste Folge der Serien, die du schaust oder schauen willst, und den Start deiner geplanten Filme. TMDB nennt nur den Tag, nicht die Uhrzeit.', vacioM: 'Diese Woche erscheint nichts von deinen Serien und Filmen', vacioTxM: 'Neue Folgen deiner Serien und Starts deiner geplanten Filme erscheinen hier für die nächsten 7 Tage.', irM: 'Zu Serien & Filme', sinTmdb: 'Um diesen Kalender zu sehen, verbinde TMDB unter Serien & Filme.',
+       sem: 'Diese Woche', res: (e) => `<b>${e}</b> ${e === 1 ? 'Folge' : 'Folgen'} von dem, was du schaust`, hoy: 'Heute', man: 'Morgen',
        nada: 'Nichts', ep: (n, t) => `Folge ${n}` + (t && t !== '?' ? ` von ${t}` : ''), en: (h, m) => h ? `in ${h} Std.` : `in ${m} Min.`,
        pie: 'Zeigt die Anime, die du unter «Am Schauen» hast. Uhrzeit deines PCs.', vacio: 'Diese Woche kommt nichts von dem, was du schaust',
        vacioTx: 'Neue Folgen der Anime unter «Am Schauen» erscheinen hier für die nächsten 7 Tage.', ir: 'Zu meiner Liste', err: 'Kalender konnte nicht geladen werden', reintentar: 'Erneut versuchen'},
-  pt: {sem: 'Esta semana', res: (e) => `<b>${e}</b> ${e === 1 ? 'episódio' : 'episódios'} do que você está assistindo`, hoy: 'Hoje', man: 'Amanhã',
+  pt: {resM: (e) => `<b>${e}</b> ${e === 1 ? 'estreia' : 'estreias'} das suas séries e filmes`, epM: (t, n, tot) => (t ? `T${t} · ` : '') + `Episódio ${n}` + (tot && tot !== '?' ? ` de ${tot}` : ''), peli: 'Estreia do filme', pieM: 'Mostra o próximo episódio das séries que você assiste ou quer assistir e a estreia dos filmes que você quer ver. O TMDB só informa o dia, não o horário.', vacioM: 'Nada das suas séries e filmes estreia esta semana', vacioTxM: 'Os episódios novos das suas séries e as estreias dos filmes que você quer ver aparecem aqui para os próximos 7 dias.', irM: 'Ir para Séries e filmes', sinTmdb: 'Para ver este calendário, conecte o TMDB em Séries e filmes.',
+       sem: 'Esta semana', res: (e) => `<b>${e}</b> ${e === 1 ? 'episódio' : 'episódios'} do que você está assistindo`, hoy: 'Hoje', man: 'Amanhã',
        nada: 'Nada', ep: (n, t) => `Episódio ${n}` + (t && t !== '?' ? ` de ${t}` : ''), en: (h, m) => h ? `em ${h} h` : `em ${m} min`,
        pie: 'Mostra os animes que você tem em «Assistindo». O horário é o do seu PC.', vacio: 'Nada do que você assiste sai esta semana',
        vacioTx: 'Os episódios novos dos animes que você tem em «Assistindo» aparecem aqui para os próximos 7 dias.', ir: 'Ir para minha lista', err: 'Não foi possível carregar o calendário', reintentar: 'Tentar de novo'},
 };
 const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const MEDIA = new URLSearchParams(location.search).get('tipo') === 'media';
+(function () {
+  document.getElementById(MEDIA ? 'cal-media' : 'cal-anime').setAttribute('aria-current', 'page');
+  if (MEDIA) {
+    document.getElementById('cal-ics').hidden = true;        // el .ics es de anime
+    document.getElementById('cal-volver').href = '/peliculas';
+  }
+})();
 function el(tag, cls, txt) { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
 
 async function cargar() {
@@ -145,7 +170,7 @@ async function cargar() {
   const T = TX[lang] || TX.es;
   cont.setAttribute('data-no-i18n', '');          // los textos ya van en su idioma
   try {
-    const r = await fetch('/api/calendario');
+    const r = await fetch(MEDIA ? '/api/media/calendario' : '/api/calendario');
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const d = await r.json();
     // v2.18.31: si no se pudo consultar, decirlo (antes salía «no sale nada» sin ser verdad).
@@ -154,14 +179,14 @@ async function cargar() {
     if (!d.total) {
       const e = el('div', 'empty');
       e.insertAdjacentHTML('beforeend', '<img class="mascota-pant" src="/static/mascota.svg" alt="" width="96" height="96">');
-      e.append(el('h3', null, T.vacio), el('p', null, T.vacioTx));
-      const a = el('a', null, T.ir); a.href = '/app'; e.appendChild(a);
+      e.append(el('h3', null, MEDIA ? T.vacioM : T.vacio), el('p', null, MEDIA ? (d.sin_tmdb ? T.sinTmdb : T.vacioTxM) : T.vacioTx));
+      const a = el('a', null, MEDIA ? T.irM : T.ir); a.href = MEDIA ? '/peliculas' : '/app'; e.appendChild(a);
       cont.appendChild(e);
       return;
     }
     const cab = el('div', 'cab');
     const h = el('h2', null, T.sem);
-    const res = el('p'); res.innerHTML = T.res(Number(d.total) || 0);
+    const res = el('p'); res.innerHTML = (MEDIA ? T.resM : T.res)(Number(d.total) || 0);
     cab.append(h, res);
 
     const semana = el('div', 'semana');
@@ -195,7 +220,8 @@ async function cargar() {
         if (ep.hora) por.appendChild(el('span', 'hora', ep.hora));
         if (falta) por.appendChild(el('span', 'falta', falta));
         const tx = el('div', 'tx');
-        tx.append(el('div', 'nm', ep.nombre), el('div', 'num', T.ep(ep.episodio, ep.total_eps)));
+        tx.append(el('div', 'nm', ep.nombre), el('div', 'num', !MEDIA ? T.ep(ep.episodio, ep.total_eps)
+          : ep.tipo === 'serie' ? T.epM(ep.temporada, ep.episodio, ep.total_eps) : T.peli));
         const chips = el('div', 'chips');            // en el móvil la hora va aquí
         if (ep.hora) chips.appendChild(el('span', 'hora', ep.hora));
         if (falta) chips.appendChild(el('span', 'falta', falta));
@@ -207,7 +233,7 @@ async function cargar() {
       semana.appendChild(col);
     }
     semana.style.setProperty('--dias', semana.children.length);
-    cont.append(cab, semana, el('p', 'pie', T.pie));
+    cont.append(cab, semana, el('p', 'pie', MEDIA ? T.pieM : T.pie));
   } catch (e) {
     cont.innerHTML = '';
     const eb = el('div', 'empty');

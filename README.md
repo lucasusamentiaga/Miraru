@@ -61,12 +61,14 @@ o la [versión portable](https://github.com/lucasusamentiaga/Miraru/releases/lat
 
 **Más**
 - **Sincronización con AniList y AnimeAV1** en los dos sentidos, con barra de progreso
+- **Trakt**: lo que marcas (anime, series y películas) se apunta en tu historial de Trakt, y puedes traerte lo que ya tenías allí
+- **Discord**: tu perfil enseña qué estás viendo, con la portada y el episodio
 - Sincronización con Google Sheets (opcional)
 - Acceso desde el **móvil** por la WiFi de casa, con PIN (instalable como app)
 - **Copia en la nube** (OneDrive, Google Drive, Dropbox): si formateas el PC, recuperas tu lista con un clic
 - **AnimeAV1 al instante**: con la extensión «Miraru × AnimeAV1», lo que marcas como visto allí se apunta solo
 - Funciona sin conexión con lo que ya tienes guardado
-- 4 idiomas (español, inglés, francés, alemán), modo claro y oscuro y colores personalizables
+- 5 idiomas (español, inglés, francés, alemán y portugués de Brasil), modo claro y oscuro y colores personalizables
 - Importa desde MyAnimeList (XML), AniList o pegando el texto de cualquier web; exporta a CSV y JSON; copias de seguridad automáticas
 
 ## 📥 Instalación
@@ -187,6 +189,7 @@ Miraru guarda tu lista en tu propio equipo. Solo se conecta a servicios externos
 - **Backend**: Python 3.10+, FastAPI, SQLite
 - **Frontend**: HTML, CSS y JavaScript sin frameworks, Service Worker (sin conexión y notificaciones)
 - **Datos**: AniList (GraphQL), Jikan v4 (MyAnimeList), Kitsu, TMDB, AnimeThemes
+- **Trakt**: Miraru usa la API de Trakt, pero Trakt no lo respalda ni lo certifica (*Miraru uses Trakt but is not endorsed or certified by Trakt*)
 - **Empaquetado**: PyInstaller
 
 ## 📄 Licencia

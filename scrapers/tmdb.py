@@ -183,6 +183,32 @@ def detalle(tmdb_id: int, tipo: str, api_key: str, lang: str = "es-ES") -> Optio
     )
 
 
+def proximo(tmdb_id: int, tipo: str, api_key: str, lang: str = "es-ES") -> Optional[dict]:
+    """v2.18.38: lo próximo que sale (para el calendario de Series y pelis).
+    Serie: el siguiente episodio {fecha, temporada, episodio, total, imagen}.
+    Película: su estreno {fecha, imagen}. None si no hay nada anunciado."""
+    if not api_key:
+        return None
+    try:
+        resp = _session.get(f"{BASE}/{'movie' if tipo == 'pelicula' else 'tv'}/{int(tmdb_id)}",
+                            params={"api_key": api_key, "language": lang}, timeout=12)
+        resp.raise_for_status()
+        d = resp.json()
+    except Exception:
+        return None
+    if tipo == "pelicula":
+        f = d.get("release_date") or ""
+        return {"fecha": f, "imagen": _img(d.get("poster_path"))} if f else None
+    nx = d.get("next_episode_to_air") or {}
+    if not nx.get("air_date"):
+        return None
+    temp = int(nx.get("season_number") or 0)
+    total = next((int(t.get("episode_count") or 0) for t in d.get("seasons") or []
+                  if int(t.get("season_number") or -1) == temp), 0)
+    return {"fecha": nx["air_date"], "temporada": temp, "episodio": int(nx.get("episode_number") or 0),
+            "total": total or "?", "imagen": _img(d.get("poster_path"))}
+
+
 def tendencias(api_key: str, lang: str = "es-ES", limit: int = 20) -> list[MediaData]:
     """Películas y series en tendencia esta semana (TMDB /trending/all/week).
     Para descubrimiento: qué ver ahora. Ignora 'person'."""

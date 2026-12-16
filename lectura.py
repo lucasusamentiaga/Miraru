@@ -188,6 +188,15 @@ def _vistos_media() -> dict:
         return {}
 
 
+def _a_trakt(fn: Callable) -> None:
+    """v2.18.38: lo que acabas de ver, también a Trakt (si está conectado)."""
+    try:
+        import trakt
+        fn(trakt)
+    except Exception as e:  # noqa: BLE001
+        log.info("Trakt: %s", e)
+
+
 def registrar_no_anime(serie: str, temporada: Optional[int], episodio: Optional[int],
                        clave_ep: str = "", fecha: str = "") -> dict:
     """Un episodio (o una peli) de algo que no es anime → «Series y pelis»."""
@@ -202,6 +211,7 @@ def registrar_no_anime(serie: str, temporada: Optional[int], episodio: Optional[
     if pelicula:
         if m.get("estado_usuario") != "completado":
             db.actualizar_media(m["id"], {"estado_usuario": "completado"})
+            _a_trakt(lambda t: t.visto_peli(int(m.get("tmdb_id") or 0)))
         return {"ok": True, "accion": "pelicula", "nombre": m["titulo"], "seccion": "media", "id": m["id"]}
     vistos = _vistos_media()
     lista = set(vistos.get(str(m["id"])) or [])
@@ -214,6 +224,8 @@ def registrar_no_anime(serie: str, temporada: Optional[int], episodio: Optional[
     if m.get("estado_usuario") in ("pendiente", "", None):
         cambios["estado_usuario"] = "viendo"
     db.actualizar_media(m["id"], cambios)
+    if nuevo and episodio:
+        _a_trakt(lambda t: t.visto_serie(int(m.get("tmdb_id") or 0), int(temporada or 1), int(episodio)))
     return {"ok": True, "accion": "serie" if nuevo else "ya estaba", "nombre": m["titulo"], "id": m["id"],
             "episodios_vistos": len(lista), "seccion": "media"}
 

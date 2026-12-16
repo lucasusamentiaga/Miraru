@@ -43,6 +43,8 @@ main{padding:20px;max-width:900px;margin:0 auto}
 [data-theme=light] #kpis .kpi{background:#fff}
 .vo-kpis .kpi{border:0;border-radius:0;background:var(--card);box-shadow:none}
 [data-theme=light] .vo-kpis .kpi{background:#fff}
+.vo-kpis .kpi-btn:hover{background:var(--card2)}
+[data-theme=light] .vo-kpis .kpi-btn:hover{background:#f4f2fb}
 /* v2.14.1: dos columnas que en el móvil se salían de la pantalla. */
 @media (min-width:761px){#kpis{grid-template-columns:repeat(5,minmax(0,1fr))}}
 .kpi-sub{font-size:11px;color:var(--muted);margin-top:3px;opacity:.85}
@@ -406,14 +408,14 @@ a.anime-row:hover{background:var(--card2)}
 <!-- Sistema visual unificado (theme.css) -->
 <link rel="stylesheet" href="/static/theme.css">
 <script src="/static/customize.js"></script>
-<script src="/static/mascota.js?v=2.18.37" defer></script>
-<script src="/static/tour.js?v=2.18.37" defer></script>
+<script src="/static/mascota.js?v=2.18.38" defer></script>
+<script src="/static/tour.js?v=2.18.38" defer></script>
 <script src="/static/i18n-dom.js" defer></script>
 <script src="/static/dialogos.js" defer></script>
 </head>
 <body>
 <header>
-  <a href="/" title="Menú de inicio" aria-label="Miraru: menú de inicio" style="display:contents"><img src="/static/logo.png?v=2.18.37" alt="" onerror="this.style.display='none'"></a>
+  <a href="/" title="Menú de inicio" aria-label="Miraru: menú de inicio" style="display:contents"><img src="/static/logo.png?v=2.18.38" alt="" onerror="this.style.display='none'"></a>
   <h1 id="h-stats">Estadísticas</h1>
   <a href="/api/export/share" id="btn-compartir" class="back-btn" style="margin-left:auto"
      title="Descarga una página HTML con toda tu biblioteca para compartir o subir a GitHub Pages">🔗 Compartir biblioteca</a>
@@ -433,11 +435,11 @@ a.anime-row:hover{background:var(--card2)}
       <div class="value" id="k-total">–</div>
       <div class="label" id="lbl-total">Total animes</div>
     </div>
-    <div class="kpi" title="Una saga entera (todas sus temporadas) cuenta como un título">
+    <button type="button" class="kpi kpi-btn" onclick="abrirListaKpi('titulos')" title="Ver cuáles (una saga entera cuenta como un título)">
       <div class="kpi-icon">🗂️</div>
       <div class="value" id="k-titulos">–</div>
       <div class="label">Títulos vistos</div>
-    </div>
+    </button>
     <div class="kpi">
       <div class="kpi-icon">▶️</div>
       <div class="value" id="k-eps">–</div>
@@ -1160,7 +1162,14 @@ const _LISTAS_KPI = {
   completados: {t: 'Completados', ico: '🏆', vacio: 'Aún no has terminado ningún anime.'},
   viendo:      {t: 'Viendo ahora', ico: '👀', vacio: 'No estás viendo nada ahora mismo.'},
   anio:        {t: 'Lo que has visto este año', ico: '✨', vacio: 'Este año aún no has marcado episodios con +1.'},
+  // v2.18.38: los que cuenta «Títulos vistos» (una saga = uno)
+  titulos:       {t: 'Títulos vistos', ico: '🗂️', vacio: 'Aún no has terminado ningún título.'},
+  titulos_total: {t: 'Títulos vistos', ico: '🗂️', vacio: 'Aún no has terminado ningún título.'},
 };
+const _trS = s => (window.miraruTraducir ? window.miraruTraducir(s) : s);
+const _IR_TIPO = {anime: n => '/app#anime=' + encodeURIComponent(n), manga: n => '/manga#anime=' + encodeURIComponent(n),
+                  serie: () => '/peliculas', pelicula: () => '/peliculas'};
+const _TIPO_TXT = {manga: 'Manga', serie: 'Serie', pelicula: 'Película'};
 async function abrirListaKpi(tipo) {
   const cfg = _LISTAS_KPI[tipo];
   let filas = [];
@@ -1171,6 +1180,14 @@ async function abrirListaKpi(tipo) {
       filas = (w.vistos_anio || []).map(a => ({nombre: a.nombre, imagen: a.imagen, meta: a.episodios + ' ' + (a.episodios === 1 ? 'episodio' : 'episodios') + ' este año'
         + (a.completado ? ' · ' + (window.miraruTraducir ? window.miraruTraducir('terminado') : 'terminado')
            : Number(a.vas_por || 0) > a.episodios ? ' · ' + (window.miraruTraducir ? window.miraruTraducir('vas por el ep {n}') : 'vas por el ep {n}').replace('{n}', a.vas_por) : '')}));
+    } else if (tipo.startsWith('titulos')) {
+      const d = await (await fetch('/api/stats/titulos-vistos?ambito=' + (tipo === 'titulos_total' ? 'total' : 'anime'), {cache: 'no-store'})).json();
+      filas = (d.titulos || []).map(f => {
+        const partes = f.partes > 1 ? _trS('{t} de {p} partes terminadas').replace('{t}', f.terminadas).replace('{p}', f.partes) : '';
+        const meta = [tipo === 'titulos_total' && _TIPO_TXT[f.tipo] ? _trS(_TIPO_TXT[f.tipo]) : '', partes,
+                      f.nota ? f.nota + '/10' : ''].filter(Boolean).join(' · ');
+        return {nombre: f.nombre, imagen: f.imagen, meta, href: (_IR_TIPO[f.tipo] || _IR_TIPO.anime)(f.ir || f.nombre)};
+      });
     } else {
       const d = await (await fetch('/api/animes/slim', {cache: 'no-store'})).json();
       const est = tipo === 'viendo' ? ['viendo', 'watching'] : ['completado', 'completed'];
@@ -1204,7 +1221,7 @@ async function abrirListaKpi(tipo) {
     const frag = document.createDocumentFragment();
     vis.forEach(f => {
       const li = _wEl('li');
-      const a = _wEl('a', 'lk-fila'); a.href = '/app#anime=' + encodeURIComponent(f.nombre);
+      const a = _wEl('a', 'lk-fila'); a.href = f.href || '/app#anime=' + encodeURIComponent(f.nombre);
       const img = _wEl('img'); img.alt = ''; img.loading = 'lazy';
       if (f.imagen) img.src = _thumbUrl(f.imagen); else img.style.visibility = 'hidden';
       img.onerror = () => { img.style.visibility = 'hidden'; };
@@ -1881,8 +1898,9 @@ function _voLista(items, fn) {
   } else items.forEach((a, i) => l.append(fn(a, i)));
   return l;
 }
-function _voKpi(ico, valor, txt) {
-  const k = document.createElement('div'); k.className = 'kpi';
+function _voKpi(ico, valor, txt, alPulsar) {
+  const k = document.createElement(alPulsar ? 'button' : 'div'); k.className = alPulsar ? 'kpi kpi-btn' : 'kpi';
+  if (alPulsar) { k.type = 'button'; k.onclick = alPulsar; k.title = _stTr('Ver cuáles'); }
   const i = document.createElement('div'); i.className = 'kpi-icon'; i.textContent = ico;
   const v = document.createElement('div'); v.className = 'value'; v.textContent = valor;
   if (String(valor).length > 9) v.style.cssText = 'font-size:16px;line-height:1.3';
@@ -2017,7 +2035,7 @@ async function _pintarTotal() {
   cont.append(rec);
   // Cifras
   const kp = document.createElement('div'); kp.className = 'grid vo-kpis'; kp.style.marginBottom = '16px';
-  kp.append(_voKpi('🗂️', fmt(d.titulos_vistos), 'Títulos vistos'), _voKpi('▶️', fmt(d.episodios), 'Episodios vistos'),
+  kp.append(_voKpi('🗂️', fmt(d.titulos_vistos), 'Títulos vistos', () => abrirListaKpi('titulos_total')), _voKpi('▶️', fmt(d.episodios), 'Episodios vistos'),
             _voKpi('🎬', fmt(d.peliculas), 'Películas vistas'), _voKpi('📄', fmt(d.capitulos), 'Capítulos leídos'),
             _voKpi('🔁', fmt(d.revisiones), 'Veces que repetiste algo'), _voKpi('⭐', d.nota_media ? String(d.nota_media).replace('.', ',') : '–', 'Nota media'),
             _voKpi('📚', fmt(d.titulos), 'Títulos en tu biblioteca'), _voKpi('🏆', fmt(d.terminados), 'Terminados'));

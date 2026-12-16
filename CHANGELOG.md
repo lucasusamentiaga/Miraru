@@ -1,5 +1,25 @@
 # Changelog
 
+## v2.18.38 — Trakt, calendario de series y pelis, «Títulos vistos» en lista
+
+- **Trakt** (`trakt.py`, `routers/trakt.py`): conexión con el flujo de código de dispositivo en `auth.trakt.tv` (solo
+  Client ID: Trakt pide no mandar el Client Secret desde el escritorio). Lo que se apunta por primera vez (`ep_log`,
+  episodios de series y pelis de la extensión, marcar a mano en Series y pelis) va a `POST /sync/history` en cola
+  persistente (`trakt_cola`) con reintentos; nada durante importaciones (`trakt.silencio()`). Anime → TMDB con la lista
+  de equivalencias al revés; partes de una misma temporada solo si se sabe el desplazamiento; sin temporada, por
+  número absoluto con las temporadas de Trakt. «Traer mi historial de Trakt» reutiliza el importador de Netflix (copia
+  antes). Sección en «Sincronizar listas» (botón «AniList y Trakt»), oculta mientras no haya Client ID público: la app
+  292074 está en Development y solo se activa con la config `trakt_client_id`. Aviso de marca en la app, el README y
+  PRIVACY.md.
+- **Calendario de series y pelis** (`GET /api/media/calendario`, `tmdb.proximo`): el enlace de Series y pelis abría el
+  de anime. Ahora `/calendario?tipo=media` enseña el próximo episodio de las series que ves (o pendientes en emisión) y
+  el estreno de las pelis pendientes (TMDB solo da el día); selector «Anime | Series y pelis» arriba.
+- **«Títulos vistos» se abre en una lista** (`GET /api/stats/titulos-vistos?ambito=anime|total`): una fila por saga
+  con las partes terminadas; en «Total» también manga, series y películas.
+- **Recorrido** al día (orden de sagas, completar grupo, 4 pestañas de Estadísticas con listas, calendario doble,
+  barra de Series y pelis, Trakt y Discord en «Más»).
+- Discord: icono de sello en la app del Developer Portal; comprobado en un perfil real.
+
 ## v2.18.37 — Discord Rich Presence
 
 - **Discord** (`discord_rpc.py`, `routers/discord.py`): la extensión 1.19.0 manda `POST /api/presencia` cada 15 s mientras

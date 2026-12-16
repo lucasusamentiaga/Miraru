@@ -13,6 +13,20 @@ from __future__ import annotations
 # pasos (opcional): frases cortas → «Cómo empezar», numeradas.
 NOVEDADES: list[dict] = [
     {
+        "version": "2.18.38",
+        "titulo": "Calendario de series y lista de títulos",
+        "puntos": [
+            {"icono": "📅", "titulo": "Calendario de series y pelis",
+             "texto": "Desde «Series y pelis», el calendario enseña el próximo episodio de tus series y los estrenos de las películas que tienes pendientes. Arriba cambias entre anime y series.",
+             "accion": {"texto": "Ver calendario", "url": "/calendario?tipo=media"}},
+            {"icono": "🗂️", "titulo": "Tus títulos vistos, en una lista",
+             "texto": "En Estadísticas, pulsa «Títulos vistos» para ver cuáles son. Una saga entera cuenta como uno y te dice cuántas partes has terminado.",
+             "accion": {"texto": "Ver estadísticas", "url": "/stats"}},
+            {"icono": "🧭", "titulo": "Recorrido al día",
+             "texto": "El recorrido por la app enseña lo nuevo: el orden de cada saga, las estadísticas por apartado y el calendario de series. Repítelo con el botón «?»."},
+        ],
+    },
+    {
         "version": "2.18.37",
         "titulo": "Lo que ves, en tu Discord",
         "puntos": [

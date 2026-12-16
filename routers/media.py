@@ -7,6 +7,8 @@ la infraestructura compartida (executor) vive en core.py.
 from __future__ import annotations
 
 import asyncio
+import datetime
+import time
 from typing import Optional
 
 from fastapi import APIRouter, HTTPException
@@ -59,6 +61,83 @@ def _tmdb_lang() -> str:
 # ── Endpoints ─────────────────────────────────────────────────────────────────
 # OJO con el orden: las rutas literales (/tmdb-key, /stats, /tendencias) van
 # ANTES que las paramétricas (/{media_id}) para que no las capturen.
+
+# v2.18.38: calendario de Series y pelis (antes el enlace abría el de anime).
+_CAL_CACHE: dict = {"clave": None, "ts": 0.0, "datos": None}
+_CAL_TTL = 3 * 3600
+_CAL_MAX = 60
+_TERMINADA = {"Ended", "Canceled"}
+
+
+def calendario_media(hoy: Optional[datetime.date] = None, proximo=None) -> dict:
+    """Lo que sale en los próximos 7 días de lo que tienes en Series y pelis:
+    el siguiente episodio de las series que ves (o tienes pendientes y siguen
+    en emisión) y el estreno de las películas pendientes. TMDB solo da el día,
+    no la hora."""
+    import core
+    hoy = hoy or datetime.date.today()
+    proximo = proximo or tmdb_scraper.proximo
+    key = _tmdb_key()
+    if not key:
+        return {"dias": {}, "total": 0, "sin_tmdb": True}
+    elegidos = []
+    for m in db.listar_media():
+        if not int(m.get("tmdb_id") or 0):
+            continue
+        est = m.get("estado_usuario") or "pendiente"
+        if m.get("tipo") == "serie":
+            if est == "viendo" or (est == "pendiente" and (m.get("estado_media") or "") not in _TERMINADA):
+                elegidos.append(m)
+        elif est == "pendiente" and str(m.get("anio") or "0")[:4] >= str(hoy.year - 1):
+            elegidos.append(m)
+    elegidos.sort(key=lambda m: (m.get("estado_usuario") != "viendo", m.get("tipo") != "serie"))
+    elegidos = elegidos[:_CAL_MAX]
+    lang = _tmdb_lang()
+    res = core.en_paralelo(lambda m: proximo(int(m["tmdb_id"]), m.get("tipo") or "pelicula", key, lang), elegidos, 8)
+    dias: dict = {}
+    fallos = 0
+    fin = hoy + datetime.timedelta(days=7)
+    for m, r in zip(elegidos, res, strict=True):
+        if isinstance(r, Exception):
+            fallos += 1
+            continue
+        if not r:
+            continue
+        try:
+            f = datetime.date.fromisoformat(r["fecha"][:10])
+        except ValueError:
+            continue
+        if not (hoy <= f <= fin):
+            continue
+        item = {"nombre": m.get("titulo") or "", "hora": "", "imagen": r.get("imagen") or m.get("imagen") or "",
+                "tipo": m.get("tipo") or "pelicula", "id": m.get("id")}
+        if m.get("tipo") == "serie":
+            item.update(episodio=r.get("episodio") or "?", temporada=r.get("temporada") or 0,
+                        total_eps=r.get("total") or "?")
+        dias.setdefault(f.isoformat(), []).append(item)
+    for v in dias.values():
+        v.sort(key=lambda e: (e["tipo"] != "serie", e["nombre"].casefold()))
+    out = {"dias": dict(sorted(dias.items())), "total": sum(len(v) for v in dias.values()),
+           "series": sum(1 for m in elegidos if m.get("tipo") == "serie")}
+    if fallos and not out["total"]:
+        out["error"] = "No se pudo consultar"
+    return out
+
+
+@router.get("/calendario")
+async def calendario_media_endpoint():
+    lista = db.listar_media()
+    clave = (get_lang(), tuple((m.get("id"), m.get("estado_usuario")) for m in lista))
+    ahora = time.time()
+    if _CAL_CACHE["clave"] == clave and ahora - _CAL_CACHE["ts"] < _CAL_TTL and _CAL_CACHE["datos"] is not None:
+        return _CAL_CACHE["datos"]
+    # En un hilo aparte (no en `executor`): dentro se reparte en `executor` y esperar
+    # desde el mismo pool podría bloquearlo si está lleno.
+    datos = await asyncio.to_thread(calendario_media)
+    if not datos.get("error"):
+        _CAL_CACHE.update(clave=clave, ts=ahora, datos=datos)
+    return datos
+
 
 @router.get("/tmdb-key")
 async def get_tmdb_key():
@@ -228,10 +307,33 @@ async def actualizar_media_endpoint(media_id: int, req: MediaUpdateRequest):
               if v is not None}
     if not campos:
         raise HTTPException(400, "No hay campos para actualizar")
+    antes = db.obtener_media(media_id) or {}
     ok, msg = db.actualizar_media(media_id, campos)
     if not ok:
         raise HTTPException(404, msg)
+    _a_trakt(antes, campos)
     return {"ok": True}
+
+
+def _a_trakt(antes: dict, campos: dict) -> None:
+    """v2.18.38: marcar a mano una peli vista o episodios de una serie → Trakt.
+    Igual que en anime, hasta 12 de golpe (más suele ser corregir un dato)."""
+    try:
+        import trakt
+        tmdb = int(antes.get("tmdb_id") or 0)
+        if not tmdb or not trakt.enviar_activo():
+            return
+        if antes.get("tipo") == "pelicula":
+            if campos.get("estado_usuario") == "completado" and antes.get("estado_usuario") != "completado":
+                trakt.visto_peli(tmdb)
+            return
+        if "episodios_vistos" in campos:
+            viejos, nuevos = int(antes.get("episodios_vistos") or 0), int(campos["episodios_vistos"] or 0)
+            if 0 < nuevos - viejos <= 12:
+                for n in range(viejos + 1, nuevos + 1):
+                    trakt.visto_serie_absoluto(tmdb, n)
+    except Exception:  # noqa: BLE001
+        pass
 
 
 @router.delete("/{media_id}")

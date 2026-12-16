@@ -52,6 +52,15 @@ adultos.
   ella Miraru lee tu lista de AniList y sube los cambios que hagas (estado, episodios y
   nota). Puedes desconectarla en Miraru (AniList → Desconectar) o quitar el permiso en
   los ajustes de tu cuenta de AniList.
+- *Trakt*: al pulsar «Conectar con Trakt», Miraru te enseña un código que escribes en la
+  web de Trakt para autorizarlo; Trakt devuelve una clave de acceso que se guarda solo en
+  tu ordenador (no va en la copia en la nube). Con ella Miraru apunta en tu historial de
+  Trakt los episodios y películas que marcas (el identificador de TMDB, la temporada, el
+  episodio y la hora) y, si lo pides, trae tu historial de Trakt. Puedes apagar el envío o
+  desconectar en Miraru, o quitar el permiso en los ajustes de tu cuenta de Trakt.
+- *Discord*: con la extensión y la app de Discord abiertas, Miraru le dice a la app de
+  Discord de tu ordenador (por su canal local, sin pasar por internet) qué estás viendo,
+  para que salga en tu perfil. Se apaga en los ajustes de la extensión.
 - *Importar tu lista*: con tu nombre de usuario de AniList (se lee tu lista pública) o con
   el archivo .xml que exportas de MyAnimeList (se lee en tu ordenador).
 - *AnimeAV1*: importar o subir tu lista usando la sesión que copias de tu navegador; se
@@ -143,6 +152,15 @@ Miraru hides from searches any content those sources flag as adults-only.
   your AniList list and upload the changes you make (status, episodes and score). You can
   disconnect it in Miraru (AniList → Disconnect) or revoke it in your AniList account
   settings.
+- *Trakt*: pressing "Connect to Trakt" shows a code that you type on the Trakt website to
+  authorise Miraru; Trakt returns an access key that is stored only on your computer (it
+  is not included in the cloud backup). With it Miraru adds the episodes and movies you
+  mark to your Trakt history (the TMDB identifier, season, episode and time) and, if you
+  ask, brings in your Trakt history. You can turn sending off or disconnect in Miraru, or
+  revoke access in your Trakt account settings.
+- *Discord*: with the extension and the Discord app open, Miraru tells the Discord app on
+  your computer (through its local channel, not over the internet) what you are watching,
+  so it shows on your profile. Turn it off in the extension settings.
 - *Import your list*: with your AniList username (your public list is read) or with the
   .xml file you export from MyAnimeList (read on your computer).
 - *AnimeAV1*: import or upload your list using the session you copy from your browser;

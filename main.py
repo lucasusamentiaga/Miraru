@@ -147,6 +147,12 @@ async def _lifespan(app: FastAPI):
         except Exception as e:  # noqa: BLE001
             _sync_log.warning("telegram: %s", e)
         copia_nube.iniciar_hilo()
+        try:   # v2.18.38: lo que quedó por mandar a Trakt
+            if trakt.conectado():
+                trakt.arrancar()
+                trakt._evento.set()
+        except Exception as e:  # noqa: BLE001
+            _sync_log.warning("trakt: %s", e)
         import plus as _plus
         import sincro_pcs
         sincro_pcs.iniciar_hilo(_plus.activo)    # v2.18: Plus, entre PCs
@@ -234,6 +240,7 @@ if STATIC_DIR.exists():
 # main.py era un monolito de ~2.900 líneas: se va troceando por dominios para
 # que cada archivo sea manejable (y quepa en contexto al iterar con la IA).
 import seguridad  # noqa: E402
+import trakt  # noqa: E402
 from routers import discord as discord_router  # noqa: E402
 from routers import gamificacion as gamificacion_router  # noqa: E402
 from routers import media as media_router  # noqa: E402  (tras crear `app`)
@@ -241,6 +248,7 @@ from routers import noticias as noticias_router  # noqa: E402
 from routers import plus as plus_router  # noqa: E402
 from routers import push as push_router  # noqa: E402
 from routers import themes as themes_router  # noqa: E402
+from routers import trakt as trakt_router  # noqa: E402
 
 app.include_router(media_router.router)
 app.include_router(gamificacion_router.router)
@@ -249,6 +257,7 @@ app.include_router(themes_router.router)
 app.include_router(push_router.router)
 app.include_router(plus_router.router)
 app.include_router(discord_router.router)
+app.include_router(trakt_router.router)
 
 
 # ── v2.18.13: otras webs no pueden cambiar nada de Miraru (ver seguridad.py) ──
@@ -3528,13 +3537,51 @@ async def get_stats():
 def _titulos_vistos(animes: list[dict]) -> int:
     """v2.18.32: obras vistas: una saga entera (todas sus temporadas) cuenta como
     UN título. Cuenta la caja si has terminado algo de ella."""
+    return len(_lista_titulos_vistos(animes))
+
+
+_HECHO = ("completado", "completed")
+
+
+def _lista_titulos_vistos(animes: list[dict]) -> list[dict]:
+    """v2.18.38: los títulos que cuenta «Títulos vistos» (para enseñarlos en una
+    lista). Una saga = una fila, con cuántas de sus partes has terminado."""
     import franquicias as fq_mod
+    anime = [a for a in animes if (a.get("tipo") or "anime") != "manga"]
     try:
-        grupos = fq_mod.agrupar_franquicias([a for a in animes if (a.get("tipo") or "anime") != "manga"],
-                                            _relaciones_guardadas(), raiz_de=_raiz_de_saga_fn())
+        grupos = fq_mod.agrupar_franquicias(anime, _relaciones_guardadas(), raiz_de=_raiz_de_saga_fn())
     except Exception:
-        return sum(1 for a in animes if a.get("estado_usuario") in ("completado", "completed"))
-    return sum(1 for g in grupos if any(a.get("estado_usuario") in ("completado", "completed") for a in g["animes"]))
+        grupos = [{"nombre": a.get("nombre"), "imagen": a.get("imagen") or "", "animes": [a]} for a in anime]
+    out = []
+    for g in grupos:
+        hechos = [a for a in g["animes"] if a.get("estado_usuario") in _HECHO]
+        if not hechos:
+            continue
+        uno = len(g["animes"]) == 1
+        out.append({"nombre": hechos[0].get("nombre") if uno else (g.get("nombre") or hechos[0].get("nombre")),
+                    "ir": hechos[0].get("nombre"),
+                    "imagen": next((a.get("imagen") for a in hechos + g["animes"] if a.get("imagen")), g.get("imagen") or ""),
+                    "tipo": "anime",
+                    "partes": 0 if uno else len(g["animes"]), "terminadas": 0 if uno else len(hechos),
+                    "nota": hechos[0].get("puntuacion") if uno else None})
+    return out
+
+
+@app.get("/api/stats/titulos-vistos")
+async def stats_titulos_vistos(ambito: str = "anime"):
+    """Lista de «Títulos vistos». `ambito=total` añade el manga y las series y
+    películas terminados (como la cifra de la pestaña Total)."""
+    animes = db.listar_animes()
+    filas = _lista_titulos_vistos(animes)
+    if ambito == "total":
+        filas += [{"nombre": a.get("nombre"), "ir": a.get("nombre"), "imagen": a.get("imagen") or "", "tipo": "manga",
+                   "partes": 0, "terminadas": 0, "nota": a.get("puntuacion")}
+                  for a in animes if (a.get("tipo") or "anime") == "manga" and a.get("estado_usuario") in _HECHO]
+        filas += [{"nombre": m.get("titulo"), "ir": m.get("titulo"), "imagen": m.get("imagen") or "",
+                   "tipo": m.get("tipo") or "pelicula", "partes": 0, "terminadas": 0, "nota": m.get("puntuacion")}
+                  for m in db.listar_media() if m.get("estado_usuario") in _HECHO]
+    filas.sort(key=lambda f: str(f["nombre"] or "").casefold())
+    return {"titulos": filas, "total": len(filas)}
 
 
 def _viendo_ahora(items: list[dict], n: int = 6) -> list[dict]:
@@ -6782,7 +6829,8 @@ def _importar_por_perfiles(entradas: list[dict], perfil_def: str, mios: Optional
         if p not in a_lista:
             res["aparte"][p or "Netflix"] = db.guardar_aparte(p, v)
             continue
-        r = lectura.importar_netflix(v, lambda i, n, t: progreso.avanzar(1, t), perfil=p)
+        with trakt.silencio():     # v2.18.38: lo importado no es «visto ahora»
+            r = lectura.importar_netflix(v, lambda i, n, t: progreso.avanzar(1, t), perfil=p)
         for k in ("anime", "series", "peliculas"):
             res[k] += r[k]
         res["fallos"] += r["fallos"]

@@ -191,6 +191,16 @@ body.sel-mode .ac.selected{opacity:1}
 .av1-ext-estado.ok{color:var(--fg)}
 .sync-estado{display:flex;align-items:center;gap:12px;margin-bottom:16px;background:var(--card2);border:1px solid var(--border);border-radius:12px;padding:12px 14px}
 .sync-resultado{background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:10px 14px;font-size:13px;margin-bottom:12px}
+/* v2.18.38: Trakt (código de activación) */
+.trakt-codigo{display:block;width:100%;margin:4px 0 12px;padding:14px 12px;border-radius:12px;border:1px dashed rgba(var(--accent-rgb),.55);
+  background:var(--card2);color:var(--fg);font:700 30px/1.1 ui-monospace,"Cascadia Mono",Consolas,monospace;letter-spacing:.14em;
+  text-align:center;cursor:copy;transition:background .2s cubic-bezier(.22,1,.36,1)}
+.trakt-codigo:hover{background:rgba(var(--accent-rgb),.12)}
+.trakt-espera{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted);margin-bottom:12px}
+.trakt-enviar{display:flex;align-items:flex-start;gap:10px;margin:0 0 14px;font-size:13px;line-height:1.45;cursor:pointer}
+.trakt-enviar input{accent-color:var(--accent);width:16px;height:16px;margin-top:1px;flex:none}
+.trakt-enviar small{display:block;color:var(--muted);font-size:11.5px}
+@media (prefers-reduced-motion:reduce){.trakt-codigo{transition:none}}
 #av1-cookie{width:100%;font-family:ui-monospace,Consolas,monospace;font-size:12px}
 #aviso-sin-servidor{position:sticky;top:0;z-index:60;padding:10px 16px;font-size:13px;line-height:1.45;
   background:rgba(251,191,36,.14);border-bottom:1px solid rgba(251,191,36,.45);color:var(--fg)}
@@ -1071,17 +1081,17 @@ body.sel-mode .ac .salir{display:none}
 <!-- Sistema visual unificado (theme.css) -->
 <link rel="stylesheet" href="/static/theme.css">
 <script src="/static/customize.js"></script>
-<script src="/static/retomar.js?v=2.18.37"></script>
-<script src="/static/novedades.js?v=2.18.37" defer></script>
-<script src="/static/selects.js?v=2.18.37" defer></script>
-<script src="/static/temporadas.js?v=2.18.37"></script>
-<script src="/static/primeros.js?v=2.18.37" defer></script>
-<script src="/static/tour.js?v=2.18.37" defer></script>
-<script src="/static/navegador.js?v=2.18.37" defer></script>
-<script src="/static/avisos.js?v=2.18.37" defer></script>
-<script src="/static/queveo.js?v=2.18.37" defer></script>
-<script src="/static/mascota.js?v=2.18.37" defer></script>
-<script src="/static/orden.js?v=2.18.37" defer></script>
+<script src="/static/retomar.js?v=2.18.38"></script>
+<script src="/static/novedades.js?v=2.18.38" defer></script>
+<script src="/static/selects.js?v=2.18.38" defer></script>
+<script src="/static/temporadas.js?v=2.18.38"></script>
+<script src="/static/primeros.js?v=2.18.38" defer></script>
+<script src="/static/tour.js?v=2.18.38" defer></script>
+<script src="/static/navegador.js?v=2.18.38" defer></script>
+<script src="/static/avisos.js?v=2.18.38" defer></script>
+<script src="/static/queveo.js?v=2.18.38" defer></script>
+<script src="/static/mascota.js?v=2.18.38" defer></script>
+<script src="/static/orden.js?v=2.18.38" defer></script>
 <script src="/static/i18n-dom.js" defer></script>
 <script src="/static/dialogos.js" defer></script>
 </head>
@@ -1339,7 +1349,7 @@ fetch('/api/version').then(r => r.json()).then(d => {
 <div class="modal-bg" id="modal-extension" onclick="if(event.target===this)cerrarModal('modal-extension')">
   <div class="modal ext" role="dialog" aria-modal="true" aria-labelledby="ext-tit">
     <button class="ext-x" type="button" aria-label="Cerrar" onclick="cerrarModal('modal-extension')">×</button>
-    <div class="ext-hero" aria-hidden="true"><span class="ext-av1">AV1</span><span class="ext-ola"><i></i><i></i><i></i></span><img src="/static/logo.svg?v=2.18.37" alt=""></div>
+    <div class="ext-hero" aria-hidden="true"><span class="ext-av1">AV1</span><span class="ext-ola"><i></i><i></i><i></i></span><img src="/static/logo.svg?v=2.18.38" alt=""></div>
     <h3 id="ext-tit">Lo que ves, apuntado solo</h3>
     <p class="ext-sub">Con la extensión del navegador, cada episodio se apunta en Miraru en ese mismo momento. Si no tenías el anime, se añade solo.</p>
     <ul class="ext-donde">
@@ -1558,6 +1568,42 @@ fetch('/api/version').then(r => r.json()).then(d => {
       </div>
     </div>
 
+
+    <!-- v2.18.38: Trakt -->
+    <section id="trakt-sec" hidden>
+    <h4 class="sync-servicio" style="border-top:1px solid var(--border);padding-top:16px;margin-top:18px">Trakt</h4>
+    <div id="trakt-off">
+      <p class="sync-ayuda">Lo que marques en Miraru (anime, series y películas) se apunta también en tu historial de Trakt.</p>
+      <div class="modal-actions" style="justify-content:flex-start">
+        <button class="btn btn-p" type="button" onclick="traktConectar()">Conectar con Trakt →</button>
+      </div>
+    </div>
+    <div id="trakt-cod" hidden>
+      <p class="sync-ayuda">Abre la página de Trakt, inicia sesión si hace falta y escribe este código:</p>
+      <button type="button" class="trakt-codigo" id="trakt-codigo" data-no-i18n onclick="traktCopiar()" title="Copiar"></button>
+      <div class="trakt-espera"><span class="spin"></span><span>Esperando a que lo apruebes en Trakt…</span></div>
+      <div class="modal-actions" style="justify-content:flex-start">
+        <a class="btn btn-p" id="trakt-abrir" href="https://auth.trakt.tv/activate" target="_blank" rel="noopener">Abrir Trakt</a>
+        <button class="btn btn-g" type="button" onclick="traktCancelar()">Cancelar</button>
+      </div>
+    </div>
+    <div id="trakt-on" hidden>
+      <div class="sync-estado">
+        <span style="font-size:24px" aria-hidden="true">✅</span>
+        <div style="font-weight:600;font-size:14px">Conectado a Trakt <span id="trakt-usuario" data-no-i18n style="color:var(--light)"></span></div>
+      </div>
+      <label class="trakt-enviar"><input type="checkbox" id="trakt-enviar" onchange="traktEnviar(this.checked)">
+        <span>Apuntar en Trakt lo que marco<small>Episodios de anime, series y películas, al momento.</small></span></label>
+      <button class="btn btn-p" type="button" style="width:100%;justify-content:center;margin-bottom:10px" onclick="traktImportar()">📥 Traer mi historial de Trakt</button>
+      <p class="sync-nota">Trae lo que has visto según Trakt: el anime a tu lista y lo demás a Series y pelis. Nunca baja tu progreso y antes se hace una copia de tu lista.</p>
+      <div id="trakt-result" class="sync-resultado" hidden></div>
+      <div class="modal-actions" style="justify-content:flex-start">
+        <button class="btn btn-g" type="button" style="color:var(--danger);border-color:var(--danger)" onclick="traktDesconectar()">Desconectar Trakt</button>
+      </div>
+    </div>
+    <p class="sync-nota" style="margin:10px 0 0">Miraru usa Trakt, pero Trakt no lo respalda ni lo certifica.</p>
+    </section>
+
     <div class="modal-actions" style="border-top:1px solid var(--border);padding-top:14px;margin-top:16px">
       <button class="btn btn-g" onclick="cerrarModal('modal-anilist')">Cerrar</button>
     </div>
@@ -1569,7 +1615,7 @@ fetch('/api/version').then(r => r.json()).then(d => {
 <header>
   <!-- v2.18.20: el logo y el nombre llevan al menú de inicio -->
   <a class="h-home" href="/" title="Menú de inicio" aria-label="Miraru: menú de inicio">
-  <img class="logo" src="/static/logo.png?v=2.18.37" alt="" onerror="this.style.display='none'">
+  <img class="logo" src="/static/logo.png?v=2.18.38" alt="" onerror="this.style.display='none'">
   <span class="app-title" id="h-app-name">Miraru</span></a>
   <span class="app-modo" data-solo="manga">Manga</span>
   <a id="update-badge" href="#" target="_blank" rel="noopener" style="display:none;text-decoration:none;background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#1a1a24;border-radius:99px;padding:3px 10px;font-size:11px;font-weight:700;margin-left:6px" title="Nueva versión disponible en GitHub">⬆ <span id="update-badge-txt">v?</span></a>
@@ -1617,7 +1663,7 @@ fetch('/api/version').then(r => r.json()).then(d => {
         <button class="btn btn-ghost btn-sm" role="menuitem" onclick="exportarJSON();toggleMenuMas(false)">📄 <span class="lbl">Exportar JSON</span></button>
         <button class="btn btn-sync" id="btn-sync" role="menuitem" onclick="sincronizar()">↑ Sync</button>
         <div class="grupo">Conectar</div>
-        <button class="btn btn-ghost btn-sm" role="menuitem" onclick="abrirAniList();toggleMenuMas(false)" title="Sincronizar con AniList" id="btn-anilist">🔗<span class="lbl">AniList</span></button>
+        <button class="btn btn-ghost btn-sm" role="menuitem" onclick="abrirAniList();toggleMenuMas(false)" title="Sincronizar con AniList, AnimeAV1 y Trakt" id="btn-anilist">🔗<span class="lbl">AniList y Trakt</span></button>
         <button class="btn btn-ghost btn-sm" role="menuitem" onclick="abrirExtension();toggleMenuMas(false)" title="Extensión del navegador: apunta sola lo que ves en AnimeAV1, Netflix y Crunchyroll" id="btn-extension" data-solo="anime">🧩<span class="lbl">Extensión del navegador</span></button>
         <button class="btn btn-ghost btn-sm" role="menuitem" onclick="abrirCopia();toggleMenuMas(false)" title="Copia en la nube" id="btn-copia">☁<span class="lbl">Copia en la nube</span></button>
         <a href="/mobile" class="btn btn-ghost btn-sm" role="menuitem" title="Acceso móvil">📱<span class="lbl">Móvil</span></a>
@@ -6650,6 +6696,7 @@ async function abrirAniList() {
     document.getElementById('al-avanzado').open = !facil;
   } catch (_) {}
   await _av1Estado();
+  traktPintar();
   abrirModalEl('modal-anilist');
 }
 
@@ -7374,6 +7421,75 @@ async function anilistResolveIds() {
     toast('Error al resolver IDs: ' + e.message, 'err');
   }
   txt.textContent = orig;
+}
+
+// ── Trakt (v2.18.38) ─────────────────────────────────────────────────────────
+async function _traktApi(ruta, cuerpo) {
+  const op = cuerpo === undefined ? {} : {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(cuerpo)};
+  const r = await fetch('/api/trakt' + ruta, op);
+  let j = {};
+  try { j = await r.json(); } catch (_) {}
+  if (!r.ok) throw new Error(j.detail || T('error'));
+  return j;
+}
+async function traktPintar(e) {
+  try { e = e || await _traktApi(''); } catch (_) { return; }
+  const sec = document.getElementById('trakt-sec');
+  if (!sec) return;
+  sec.hidden = !e.disponible;
+  if (!e.disponible) return;
+  const cod = !e.conectado && e.codigo;
+  document.getElementById('trakt-off').hidden = !!(e.conectado || cod);
+  document.getElementById('trakt-cod').hidden = !cod;
+  document.getElementById('trakt-on').hidden = !e.conectado;
+  if (cod) {
+    document.getElementById('trakt-codigo').textContent = e.codigo.codigo;
+    document.getElementById('trakt-abrir').href = e.codigo.url || 'https://auth.trakt.tv/activate';
+  }
+  if (e.conectado) {
+    document.getElementById('trakt-usuario').textContent = e.usuario || '';
+    document.getElementById('trakt-enviar').checked = !!e.enviar;
+  }
+  if (e.error && !cod && !e.conectado) toast(_tr(e.error), 'err');
+  if (cod) _traktVigilar(); else if (window._traktPoll) { clearInterval(window._traktPoll); window._traktPoll = null; }
+}
+function _traktVigilar() {
+  if (window._traktPoll) return;
+  window._traktPoll = setInterval(async () => {
+    if (!document.getElementById('modal-anilist')?.classList.contains('open')) return;
+    let e;
+    try { e = await _traktApi(''); } catch (_) { return; }
+    if (e.conectado) toast('✅ ' + _tr('Conectado a Trakt'));
+    traktPintar(e);
+  }, 3000);
+}
+async function traktConectar() {
+  try {
+    const r = await _traktApi('/conectar', {});
+    try { window.open(r.url, '_blank', 'noopener'); } catch (_) {}
+    traktPintar();
+  } catch (err) { toast(err.message, 'err'); }
+}
+async function traktCancelar() { try { await _traktApi('/cancelar', {}); } catch (_) {} traktPintar(); }
+async function traktCopiar() {
+  const c = document.getElementById('trakt-codigo').textContent;
+  try { await navigator.clipboard.writeText(c); toast(_tr('Código copiado')); } catch (_) {}
+}
+async function traktEnviar(si) {
+  try { traktPintar(await _traktApi('/ajustes', {enviar: !!si})); } catch (err) { toast(err.message, 'err'); }
+}
+async function traktDesconectar() {
+  try { traktPintar(await _traktApi('/desconectar', {})); toast(_tr('Desconectado de Trakt')); } catch (err) { toast(err.message, 'err'); }
+}
+async function traktImportar() {
+  try {
+    const j = await _traktApi('/importar', {});
+    const d = await seguirTrabajo(j.trabajo, _tr('Trayendo tu historial de Trakt…'));
+    const res = document.getElementById('trakt-result');
+    res.textContent = '📥 ' + (d.anime || []).length + ' anime · ' + (d.series || []).length + ' ' + _tr('series') + ' · ' + (d.peliculas || []).length + ' ' + _tr('películas');
+    res.hidden = false;
+    await cargar();
+  } catch (err) { toast(err.message, 'err'); }
 }
 
 // AniList status indicator in header
