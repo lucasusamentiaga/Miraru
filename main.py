@@ -234,6 +234,7 @@ if STATIC_DIR.exists():
 # main.py era un monolito de ~2.900 líneas: se va troceando por dominios para
 # que cada archivo sea manejable (y quepa en contexto al iterar con la IA).
 import seguridad  # noqa: E402
+from routers import discord as discord_router  # noqa: E402
 from routers import gamificacion as gamificacion_router  # noqa: E402
 from routers import media as media_router  # noqa: E402  (tras crear `app`)
 from routers import noticias as noticias_router  # noqa: E402
@@ -247,6 +248,7 @@ app.include_router(noticias_router.router)
 app.include_router(themes_router.router)
 app.include_router(push_router.router)
 app.include_router(plus_router.router)
+app.include_router(discord_router.router)
 
 
 # ── v2.18.13: otras webs no pueden cambiar nada de Miraru (ver seguridad.py) ──

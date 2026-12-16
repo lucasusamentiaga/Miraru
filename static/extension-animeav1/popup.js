@@ -283,6 +283,14 @@ async function iniciar() {
     });
   });
 
+  // v1.19: Discord. Lo guarda la extensión (si está apagado no avisa a Miraru).
+  const {discord = true} = await chrome.storage.local.get('discord');
+  $('discord').checked = discord !== false;
+  $('discord').addEventListener('change', async () => {
+    await chrome.storage.local.set({discord: $('discord').checked});
+    if (!$('discord').checked) chrome.runtime.sendMessage({tipo: 'discord-quitar'}).catch(() => {});
+  });
+
   // v1.12: manga en cualquier web (permiso opcional) y el historial de Netflix
   const pintarLector = (activo) => {
     const b = $('btn-lector');

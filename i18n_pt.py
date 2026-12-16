@@ -2136,6 +2136,11 @@ UI_PT: dict[str, str] = {
     "Desde «Series y pelis», Noticias trae las de cine y series en tu idioma, no las de anime.": "Em «Séries e filmes», Notícias traz as de cinema e séries no seu idioma, não as de anime.",
     "Ver noticias": "Ver notícias",
     "El saludo del inicio sale en tu idioma, los textos largos de las tarjetas ya no se cortan y las imágenes de algunas noticias vuelven a cargar.": "A saudação do início aparece no seu idioma, os textos longos dos cartões não são mais cortados e as imagens de algumas notícias voltam a carregar.",
+    "Lo que ves, en tu Discord": "O que você assiste, no seu Discord",
+    "Miraru en tu perfil de Discord": "O Miraru no seu perfil do Discord",
+    "Con la extensión y Discord abierto en el PC, tu perfil dice qué estás viendo, con la portada y el episodio, como Spotify con la música. Se apaga en los ajustes de la extensión.": "Com a extensão e o Discord abertos no PC, seu perfil mostra o que você está assistindo, com a capa e o episódio, como o Spotify com a música. Desligue nas configurações da extensão.",
+    "Calendario más cuidado": "Calendário mais caprichado",
+    "Los días de la semana salen bien escritos en todos los idiomas.": "Os dias da semana aparecem bem escritos em todos os idiomas.",
 }
 
 PATTERNS_PT: list[str] = [

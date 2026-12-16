@@ -1,5 +1,15 @@
 # Changelog
 
+## v2.18.37 — Discord Rich Presence
+
+- **Discord** (`discord_rpc.py`, `routers/discord.py`): la extensión 1.19.0 manda `POST /api/presencia` cada 15 s mientras
+  suena algo (Netflix, Crunchyroll, AnimeFLV y demás plataformas) y Miraru se lo pasa a la app de Discord del PC por su
+  tubería local (`\\.\pipe\discord-ipc-N`, protocolo IPC sin dependencias): «Viendo Frieren · T2 · Ep 5 / 28 ·
+  Crunchyroll» con la portada de tu lista y el tiempo. Se quita a los 75 s sin avisos. Necesita el Application ID
+  (`discord_rpc.CLIENT_ID` o config `discord_client_id` vía `POST /api/discord`); sin él no hace nada.
+  Interruptor «Enseñarlo en Discord» en los ajustes de la extensión.
+- Calendario: `::first-letter` en vez de `capitalize` («Sexta-feira», no «Sexta-Feira»).
+
 ## v2.18.36 — Portugués, noticias de cine y series, debugging
 
 - **Portugués (Brasil)** en toda la app: `i18n_pt.py` (`T_PT` para `i18n.py`, `UI_PT` para lo que traduce `i18n-dom.js`,

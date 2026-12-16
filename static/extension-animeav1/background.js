@@ -379,6 +379,10 @@ chrome.runtime.onMessage.addListener((msg, sender, responder) => {
     return true;
   }
   if (msg && msg.tipo === 'streaming-ahora') { guardarAhora(msg, sender); return false; }
+  if (msg && msg.tipo === 'discord-quitar') {
+    puerto().then(p => fetch(`http://127.0.0.1:${p}/api/presencia`, {method: 'DELETE'})).catch(() => {});
+    return false;
+  }
   if (msg && msg.tipo === 'streaming-desmarcar') { apuntarStreaming(msg.datos, 'desmarcar'); return false; }
   if (msg && msg.tipo === 'deshacer') { deshacer(msg.nombre, msg.episodio).then(responder); return true; }
   if (msg && msg.tipo === 'poner-ep') { deshacer(msg.nombre, msg.episodio, '/api/extension/poner').then(responder); return true; }
@@ -444,6 +448,26 @@ async function guardarAhora(msg, sender) {
   if (msg.umbral) nuevo.umbral = msg.umbral;
   if (msg.estado) nuevo.estado = msg.estado;
   await chrome.storage.session.set({ahora: nuevo}).catch(() => {});
+  avisarDiscord(nuevo);
+}
+
+// v1.19: Discord Rich Presence. Mientras suena algo, cada 15 s se le cuenta a
+// Miraru (que habla con la app de Discord del PC). Si dejan de llegar, Miraru
+// lo quita solo a los 75 s.
+let ultimoDiscord = 0;
+async function avisarDiscord(ahora) {
+  const d = ahora && ahora.datos;
+  if (!d || !(d.serie || d.titulo) || Date.now() - ultimoDiscord < 15000) return;
+  const {discord = true} = await chrome.storage.local.get('discord').catch(() => ({}));
+  if (discord === false) return;
+  ultimoDiscord = Date.now();
+  try {
+    await fetch(`http://127.0.0.1:${await puerto()}/api/presencia`, {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({servicio: ahora.servicio || d.servicio || '', serie: d.serie || '', titulo: d.titulo || '',
+                            temporada: d.temporada || null, episodio: d.episodio || null}),
+    });
+  } catch (_) { /* Miraru cerrado: no pasa nada */ }
 }
 
 // ── v1.6.2: actualizarse desde la propia extensión ────────────────────────

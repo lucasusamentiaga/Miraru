@@ -13,6 +13,16 @@ from __future__ import annotations
 # pasos (opcional): frases cortas → «Cómo empezar», numeradas.
 NOVEDADES: list[dict] = [
     {
+        "version": "2.18.37",
+        "titulo": "Lo que ves, en tu Discord",
+        "puntos": [
+            {"icono": "🎮", "titulo": "Miraru en tu perfil de Discord",
+             "texto": "Con la extensión y Discord abierto en el PC, tu perfil dice qué estás viendo, con la portada y el episodio, como Spotify con la música. Se apaga en los ajustes de la extensión."},
+            {"icono": "📅", "titulo": "Calendario más cuidado",
+             "texto": "Los días de la semana salen bien escritos en todos los idiomas."},
+        ],
+    },
+    {
         "version": "2.18.36",
         "titulo": "Miraru, também em português",
         "puntos": [
