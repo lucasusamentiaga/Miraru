@@ -91,8 +91,8 @@ main{max-width:1480px;margin:0 auto;padding:26px 20px 90px}
 <!-- Sistema visual unificado (theme.css) -->
 <link rel="stylesheet" href="/static/theme.css">
 <script src="/static/customize.js"></script>
-<script src="/static/mascota.js?v=2.18.35" defer></script>
-<script src="/static/tour.js?v=2.18.35" defer></script>
+<script src="/static/mascota.js?v=2.18.36" defer></script>
+<script src="/static/tour.js?v=2.18.36" defer></script>
 <script src="/static/i18n-dom.js" defer></script>
 </head>
 <body>
@@ -129,6 +129,10 @@ const TX = {
        nada: 'Nichts', ep: (n, t) => `Folge ${n}` + (t && t !== '?' ? ` von ${t}` : ''), en: (h, m) => h ? `in ${h} Std.` : `in ${m} Min.`,
        pie: 'Zeigt die Anime, die du unter «Am Schauen» hast. Uhrzeit deines PCs.', vacio: 'Diese Woche kommt nichts von dem, was du schaust',
        vacioTx: 'Neue Folgen der Anime unter «Am Schauen» erscheinen hier für die nächsten 7 Tage.', ir: 'Zu meiner Liste', err: 'Kalender konnte nicht geladen werden', reintentar: 'Erneut versuchen'},
+  pt: {sem: 'Esta semana', res: (e) => `<b>${e}</b> ${e === 1 ? 'episódio' : 'episódios'} do que você está assistindo`, hoy: 'Hoje', man: 'Amanhã',
+       nada: 'Nada', ep: (n, t) => `Episódio ${n}` + (t && t !== '?' ? ` de ${t}` : ''), en: (h, m) => h ? `em ${h} h` : `em ${m} min`,
+       pie: 'Mostra os animes que você tem em «Assistindo». O horário é o do seu PC.', vacio: 'Nada do que você assiste sai esta semana',
+       vacioTx: 'Os episódios novos dos animes que você tem em «Assistindo» aparecem aqui para os próximos 7 dias.', ir: 'Ir para minha lista', err: 'Não foi possível carregar o calendário', reintentar: 'Tentar de novo'},
 };
 const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 function el(tag, cls, txt) { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }

@@ -109,6 +109,29 @@ TEXTOS = {
            "semana": "📅 <b>Deine Anime-Woche</b>", "dias": ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"],
            "corta": "Miraru-Hinweise: neue Folgen von dem, was du schaust.",
            "larga": "Dein Miraru-Hinweisbot. Tippe in dem Link von Miraru auf Starten."},
+    "pt": {"ep": "Episódio {n} já disponível", "quedan": "Faltam {n} para ver (até o {u})",
+           "llevas": "Você viu {v} de {t}", "marcar": "✅ Marcar ep {n} visto", "ver": "▶️ Ver agora",
+           "visto": "✅ Visto", "hecho": "✓ Episódio {n} marcado como visto", "ya": "Já estava marcado",
+           "otro": "Você está no episódio {v}: marque no Miraru", "mal": "Não foi possível marcar: {e}",
+           "hola": "✨ <b>Conectado!</b>\nAqui vou te avisar de cada episódio novo do que você acompanha. "
+                   "Em cada aviso você pode marcar como visto ou ir assistir.\n\nEscreva /ayuda para ver o que posso fazer.",
+           "privado": "Este bot é do Miraru e só fala com quem o conectou.",
+           "semana": "📅 <b>Sua semana de anime</b>",
+           "dias": ["Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado", "Domingo"],
+           "corta": "Avisos do Miraru: os episódios novos do que você acompanha.",
+           "cmd": {"pendientes": "O que falta ver", "queveo": "O que eu assisto hoje?", "semana": "O que sai esta semana",
+                   "buscar": "Busque um anime para adicionar", "calendario": "Suas estreias para o calendário", "ayuda": "O que eu sei fazer"},
+           "ayuda": "<b>O que eu sei fazer</b>\n/pendientes — o que falta ver, com botão para marcar\n/queveo — escolho o que você assiste hoje\n"
+                    "/semana — o que sai nos próximos 7 dias\n/buscar <i>nome</i> — busca um anime e adiciona à sua lista\n"
+                    "/calendario — suas estreias num arquivo para o calendário",
+           "nada_pend": "Você está em dia: não há episódios para ver. 🎉", "pend": "📋 <b>Falta ver</b>",
+           "nada_sem": "Nada do que você acompanha sai esta semana.", "busca_que": "Diga o que buscar: /buscar Frieren",
+           "no_hay": "Não encontrei «{q}».", "anadir": "➕ Adicionar à minha lista", "en_lista": "✅ Já na sua lista",
+           "anadido": "✓ «{n}» adicionado à sua lista", "queveo": "🎲 <b>Hoje eu sugiro</b>", "otras": "Também: {x}",
+           "cal": "📅 Suas estreias das próximas 4 semanas. Abra para adicioná-las ao seu calendário.",
+           "nada_cal": "Não há próximas estreias do que você acompanha.", "pensando": "Um momento…",
+           "eps": "{n} eps", "ep1": "1 ep",
+           "larga": "Seu bot de avisos do Miraru. Toque em Iniciar no link que o Miraru te dá para conectar."},
 }
 
 

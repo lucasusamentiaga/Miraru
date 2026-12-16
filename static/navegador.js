@@ -36,6 +36,13 @@
          abierto: 'Miraru ist in {n} geöffnet. Du kannst diesen Tab jetzt schließen.', cerrar: 'Schließen',
          guardado: 'Fertig: Miraru öffnet sich in {n}.', error: 'Konnte nicht gespeichert werden. Läuft Miraru?',
          elige: 'Wähle einen aus'},
+    pt: {tit: 'Em qual navegador você quer usar o Miraru?',
+         sub: 'O Miraru vai abrir sempre nele. Você pode mudar quando quiser em «Mais → Navegador».',
+         pred: 'O navegador padrão do Windows', predTag: 'Padrão', aqui: 'Você está aqui',
+         usar: 'Usar este navegador', luego: 'Agora não', abrirEn: 'Abrindo o Miraru no {n}…',
+         abierto: 'O Miraru abriu no {n}. Você já pode fechar esta aba.', cerrar: 'Fechar',
+         guardado: 'Pronto: o Miraru vai abrir no {n}.', error: 'Não foi possível salvar. O Miraru está aberto?',
+         elige: 'Escolha um'},
   };
   let L = TXT.es;
   const t = (k, n) => (L[k] || TXT.es[k]).replace('{n}', n || '');

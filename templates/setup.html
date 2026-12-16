@@ -86,7 +86,7 @@ input[type=text]:focus{outline:2px solid var(--accent);border-color:transparent}
 <div class="wizard">
 
   <div class="header">
-    <img src="/static/logo.png?v=2.18.35" alt="logo" onerror="this.style.display='none'">
+    <img src="/static/logo.png?v=2.18.36" alt="logo" onerror="this.style.display='none'">
     <h1>Miraru</h1>
     <p id="h-sub"></p>
   </div>
@@ -96,6 +96,7 @@ input[type=text]:focus{outline:2px solid var(--accent);border-color:transparent}
     <button class="lang-btn" data-lang="en"        onclick="setLang('en')">EN</button>
     <button class="lang-btn" data-lang="fr"        onclick="setLang('fr')">FR</button>
     <button class="lang-btn" data-lang="de"        onclick="setLang('de')">DE</button>
+    <button class="lang-btn" data-lang="pt"        onclick="setLang('pt')">PT</button>
   </div>
 
   <div class="steps-bar">
@@ -264,6 +265,40 @@ const TX = {
     drop:   "Klicken zum Auswählen",
     sid:    "Tabellen-ID",
     conn_err: "Verbindungsfehler",
+  },
+  pt: {
+    sub:    "Configuração inicial — só uma vez",
+    s1t:    "Passo 1 — Criar projeto no Google Cloud",
+    s1sub:  "Projeto gratuito, sem cartão de crédito.",
+    s1i1:   'Vá para <a href="https://console.cloud.google.com" target="_blank">console.cloud.google.com</a> e entre com sua conta Google.',
+    s1i2:   'Seletor de projetos → <strong>Novo projeto</strong> → digite o nome <code>anime-tracker</code> e crie.',
+    s1i3:   'Vá em <strong>APIs e serviços → Biblioteca</strong>, procure <code>Google Sheets API</code> e clique em <strong>Ativar</strong>.',
+    s2t:    "Passo 2 — Criar conta de serviço",
+    s2sub:  "Acesso seguro sem entrar toda vez.",
+    s2i1:   'Vá em <strong>APIs e serviços → Credenciais</strong>.',
+    s2i2:   'Clique em <strong>+ Criar credenciais → Conta de serviço</strong>. Dê o nome <code>anime-bot</code> e clique em <strong>Criar e continuar</strong>. Os passos 2 e 3 são opcionais.',
+    s2i3:   'Clique na conta → aba <strong>Chaves → Adicionar chave → Criar nova chave → JSON</strong>. Um arquivo <code>.json</code> será baixado. <strong>Guarde-o.</strong>',
+    s3t:    "Passo 3 — Enviar credenciais",
+    s3sub:  "Envie o arquivo JSON baixado no passo anterior.",
+    s3note: "O arquivo fica salvo só no seu PC.",
+    s4t:    "Passo 4 — Conectar a planilha",
+    s4sub:  "Crie uma planilha do Google e compartilhe.",
+    s4i1:   'Vá para <a href="https://sheets.google.com" target="_blank">sheets.google.com</a> e crie uma planilha em branco.',
+    s4i2:   'Clique em <strong>Compartilhar</strong> (canto superior direito) e adicione este e-mail como editor:',
+    s4i3:   'Copie o <strong>ID da planilha</strong> da URL: <code style="font-size:11px">docs.google.com/spreadsheets/d/<strong style="color:var(--light)">ID_AQUI</strong>/edit</code>',
+    done_t: "Tudo pronto!",
+    done_s: "Conectado ao Google Sheets com sucesso.",
+    go:     "Ir para o app →",
+    skip:   "Pular — usar sem Excel",
+    skip_note: "Você pode configurar depois nas Configurações.",
+    already: "Já configurado? Ir para o app →",
+    next:   "Próximo →",
+    back:   "← Voltar",
+    verify: "Verificar e concluir",
+    verifying: "Verificando…",
+    drop:   "Clique para escolher",
+    sid:    "ID da planilha",
+    conn_err: "Erro de conexão",
   },
 };
 

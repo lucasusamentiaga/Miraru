@@ -44,7 +44,7 @@ body{background:#080810;color:#e2e2e8;font-family:"Segoe UI",system-ui,sans-seri
 .sw{display:inline-block;font-size:12px;letter-spacing:3.5px;text-transform:uppercase;color:var(--light,#a78bfa);opacity:0;transform:translateY(100%)}
 
 /* v2.17.1: puertas a los apartados (con el color del tema) */
-.puertas{display:grid;grid-template-columns:1.25fr minmax(0,1fr) minmax(0,1fr);gap:10px;width:min(620px,94vw);
+.puertas{display:grid;grid-template-columns:1.25fr minmax(0,1fr) minmax(0,1fr);gap:10px;width:min(680px,96vw);
   opacity:0;animation:fadeUp .8s .95s cubic-bezier(.16,1,.3,1) forwards}
 .puerta{display:flex;align-items:center;gap:11px;min-width:0;padding:13px 14px;border-radius:16px;text-decoration:none;text-align:left;
   color:var(--fg,#edecf4);background:rgba(var(--accent-rgb,124,58,237),.08);border:1px solid rgba(var(--accent-rgb,124,58,237),.28);
@@ -59,7 +59,8 @@ body{background:#080810;color:#e2e2e8;font-family:"Segoe UI",system-ui,sans-seri
 .principal .p-ico{background:rgba(255,255,255,.2);font-size:15px}
 .p-txt{display:flex;flex-direction:column;min-width:0;flex:1}
 .p-txt b{font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.p-txt small{font-size:11.5px;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+/* v2.18.36: en francés/portugués no cabía en una línea: hasta dos, sin cortar a media palabra */
+.p-txt small{font-size:11.5px;opacity:.8;overflow:hidden;margin-top:2px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;text-wrap:pretty}
 .p-ir{font-size:18px;transition:transform .2s}.puerta:hover .p-ir{transform:translateX(4px)}
 @media (max-width:560px){.puertas{grid-template-columns:repeat(2,minmax(0,1fr))}.puerta.principal{grid-column:1/-1}.ui{padding-top:64px}.sw{font-size:10.5px;letter-spacing:2.5px}}
 @media (prefers-reduced-motion:reduce){.puerta,.hc,.p-ir{transition:none}}
@@ -130,11 +131,11 @@ a.stat-pill:hover{border-color:rgba(var(--accent-rgb,124,58,237),.6)}
 <!-- Sistema visual unificado (theme.css) -->
 <link rel="stylesheet" href="/static/theme.css">
 <script src="/static/customize.js"></script>
-<script src="/static/retomar.js?v=2.18.35"></script>
-<script src="/static/novedades.js?v=2.18.35" defer></script>
+<script src="/static/retomar.js?v=2.18.36"></script>
+<script src="/static/novedades.js?v=2.18.36" defer></script>
 <script src="/static/i18n-dom.js" defer></script>
 <script src="/static/dialogos.js" defer></script>
-<script src="/static/navegador.js?v=2.18.35" defer></script>
+<script src="/static/navegador.js?v=2.18.36" defer></script>
 </head>
 <body>
 <script>try{if(localStorage.getItem('theme')==='light')document.documentElement.setAttribute('data-theme','light');}catch(_){}</script>
@@ -147,13 +148,14 @@ a.stat-pill:hover{border-color:rgba(var(--accent-rgb,124,58,237),.6)}
   <button class="lang-btn" data-lang="en" onclick="setLang('en')">EN</button>
   <button class="lang-btn" data-lang="fr" onclick="setLang('fr')">FR</button>
   <button class="lang-btn" data-lang="de" onclick="setLang('de')">DE</button>
+  <button class="lang-btn" data-lang="pt" onclick="setLang('pt')">PT</button>
   <button class="lang-btn" id="btn-salir" onclick="salirDeMiraru()"
           title="Cierra Miraru por completo (el servidor deja de correr)">⏻ Salir</button>
 </div>
 
 <div class="ui">
   <div class="logo-wrap">
-    <img src="/static/logo.png?v=2.18.35" alt="logo" onerror="this.style.display='none'">
+    <img src="/static/logo.png?v=2.18.36" alt="logo" onerror="this.style.display='none'">
   </div>
 
   <svg id="title-svg" viewBox="0 0 680 90" xmlns="http://www.w3.org/2000/svg">
@@ -210,6 +212,7 @@ const TX = {
   en:{bienvenido:"Welcome", comoTeLlamas:"What should we call you?", tuNombre:"Your name", guardar:"Save", ahoraNo:"Not now", cancelar:"Cancel", cambiarNombre:"Change your name", nuevo:"What's new in Miraru", ald:"Up to date", em:"aired", sub:"ANIME · MANGA · SERIES · MOVIES", enter:"Anime", t:"{n} titles", w:"{n} watching", r:"{n} reading", c:"{n} completed", cont:"Continue", mg:"{n} manga", s:"{n} series", pe:"{n} movies", vacio:"Start your list", dia:"{n} day", dias:"{n} days", nov:"This week's releases", kofi:"Support Miraru"},
   fr:{bienvenido:"Bienvenue", comoTeLlamas:"Comment tu t’appelles ?", tuNombre:"Ton prénom", guardar:"Enregistrer", ahoraNo:"Plus tard", cancelar:"Annuler", cambiarNombre:"Changer ton nom", nuevo:"Nouveautés de Miraru", ald:"À jour", em:"diffusés", sub:"ANIME · MANGA · SÉRIES · FILMS", enter:"Anime", t:"{n} titres", w:"{n} en cours", r:"{n} en lecture", c:"{n} terminés", cont:"Continuer", mg:"{n} mangas", s:"{n} séries", pe:"{n} films", vacio:"Commencez votre liste", dia:"{n} jour", dias:"{n} jours", nov:"Sorties de la semaine", kofi:"Soutenir Miraru"},
   de:{bienvenido:"Willkommen", comoTeLlamas:"Wie heißt du?", tuNombre:"Dein Name", guardar:"Speichern", ahoraNo:"Jetzt nicht", cancelar:"Abbrechen", cambiarNombre:"Namen ändern", nuevo:"Neu in Miraru", ald:"Aktuell", em:"ausgestrahlt", sub:"ANIME · MANGA · SERIEN · FILME", enter:"Anime", t:"{n} Titel", w:"{n} am Schauen", r:"{n} am Lesen", c:"{n} fertig", cont:"Weiter", mg:"{n} Manga", s:"{n} Serien", pe:"{n} Filme", vacio:"Starte deine Liste", dia:"{n} Tag", dias:"{n} Tage", nov:"Neu diese Woche", kofi:"Miraru unterstützen"},
+  pt:{bienvenido:"Boas-vindas", comoTeLlamas:"Como você se chama?", tuNombre:"Seu nome", guardar:"Salvar", ahoraNo:"Agora não", cancelar:"Cancelar", cambiarNombre:"Mudar seu nome", nuevo:"Novidades do Miraru", ald:"Em dia", em:"exibidos", sub:"ANIME · MANGÁ · SÉRIES · FILMES", enter:"Anime", t:"{n} títulos", w:"{n} assistindo", r:"{n} lendo", c:"{n} completos", cont:"Continuar", mg:"{n} mangás", s:"{n} séries", pe:"{n} filmes", vacio:"Comece sua lista", dia:"{n} dia", dias:"{n} dias", nov:"Estreias da semana", kofi:"Apoiar o Miraru"},
 };
 let LANG = 'es';
 const T = (k, n = 0) => ((TX[LANG] || TX.es)[k] || k).replace('{n}', n);
@@ -478,7 +481,6 @@ async function pintarSaludo(editar) {
   caja.append(f);
   if (editar) i.focus();
 }
-pintarSaludo(false);
 
 // ── Continuar (anime y manga) ────────────────────────────────────────────────
 async function loadContinue() {
@@ -557,6 +559,7 @@ async function init() {
   document.getElementById('enter-txt').textContent = T('enter');
   buildSub();
   animTitle();
+  pintarSaludo(false);   // v2.18.36: después de saber el idioma (antes salía «Bienvenido» en francés)
   loadStats();
   loadContinue();
   if (window.MiraruRetomar) MiraruRetomar.pintar(document.getElementById('home-retomar'));   // v2.18.1

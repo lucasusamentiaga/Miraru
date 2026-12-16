@@ -31,7 +31,7 @@ from typing import Optional
 ES_WINDOWS = sys.platform == "win32"
 
 TEXTOS = {"es": "Abriendo Miraru…", "en": "Opening Miraru…",
-          "fr": "Ouverture de Miraru…", "de": "Miraru wird geöffnet…"}
+          "fr": "Ouverture de Miraru…", "de": "Miraru wird geöffnet…", "pt": "Abrindo o Miraru…"}
 
 
 def idioma_sistema() -> str:
@@ -122,6 +122,7 @@ PASOS = {
     "en": ["Opening Miraru…", "Getting your list ready…", "Checking for new episodes…", "Almost there…"],
     "fr": ["Ouverture de Miraru…", "Préparation de ta liste…", "Recherche de nouveaux épisodes…", "Presque prêt…"],
     "de": ["Miraru wird geöffnet…", "Deine Liste wird vorbereitet…", "Neue Folgen werden geprüft…", "Gleich fertig…"],
+    "pt": ["Abrindo o Miraru…", "Preparando sua lista…", "Verificando episódios novos…", "Quase pronto…"],
 }
 
 

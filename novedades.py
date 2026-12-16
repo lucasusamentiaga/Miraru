@@ -13,6 +13,19 @@ from __future__ import annotations
 # pasos (opcional): frases cortas → «Cómo empezar», numeradas.
 NOVEDADES: list[dict] = [
     {
+        "version": "2.18.36",
+        "titulo": "Miraru, também em português",
+        "puntos": [
+            {"icono": "🇧🇷", "titulo": "Miraru en portugués",
+             "texto": "Toda la app, la extensión y los avisos del móvil, en portugués de Brasil. Y la primera vez, Miraru se abre en el idioma de tu Windows."},
+            {"icono": "📰", "titulo": "Noticias de series y pelis",
+             "texto": "Desde «Series y pelis», Noticias trae las de cine y series en tu idioma, no las de anime.",
+             "accion": {"texto": "Ver noticias", "url": "/noticias?tipo=media"}},
+            {"icono": "🛠️", "titulo": "Arreglos",
+             "texto": "El saludo del inicio sale en tu idioma, los textos largos de las tarjetas ya no se cortan y las imágenes de algunas noticias vuelven a cargar."},
+        ],
+    },
+    {
         "version": "2.18.35",
         "titulo": "Te damos la bienvenida",
         "puntos": [

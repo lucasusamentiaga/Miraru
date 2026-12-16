@@ -18,6 +18,7 @@ import random
 import re
 import secrets
 import sqlite3
+import sys
 import tempfile
 import threading
 import time as _time
@@ -128,7 +129,7 @@ async def _lifespan(app: FastAPI):
     # ── Arranque ──
     db.init_db()
     try:
-        set_lang(db.get_config("lang") or "es")
+        set_lang(db.get_config("lang") or _idioma_inicial())
     except Exception:
         pass
     _start_auto_backup_once()
@@ -2021,6 +2022,21 @@ async def peliculas_page():
     return FileResponse(str(TEMPLATES_DIR / "peliculas.html"))
 
 # ── Idioma ────────────────────────────────────────────────────────────────────
+
+def _idioma_inicial() -> str:
+    """v2.18.36: sin idioma guardado (primera vez), el de Windows si Miraru lo
+    habla; si no, inglés. Antes era siempre español, y la mayoría de quien
+    instala desde la Store no habla español (Francia, EE. UU., India, Brasil…).
+    Fuera de Windows (tests, desarrollo) sigue siendo español."""
+    if sys.platform != "win32":
+        return "es"
+    try:
+        import ventana_windows
+        lang = ventana_windows.idioma_sistema()
+    except Exception:  # noqa: BLE001
+        return "es"
+    return lang if lang in TRANSLATIONS else "en"
+
 
 @app.get("/api/lang")
 async def get_language():

@@ -103,6 +103,7 @@
     en: ['Undo', "Don't track on this site", 'Added to your manga · ch. ', 'Ch. ', ' logged'],
     fr: ['Annuler', 'Ne pas suivre sur ce site', 'Ajouté à tes mangas · ch. ', 'Ch. ', ' noté'],
     de: ['Rückgängig', 'Auf dieser Seite nicht erfassen', 'Zu deinen Mangas hinzugefügt · Kap. ', 'Kap. ', ' erfasst'],
+    pt: ['Desfazer', 'Não registrar neste site', 'Adicionado aos seus mangás · cap. ', 'Cap. ', ' registrado'],
   }[(navigator.language || 'es').slice(0, 2)] || null;
   const tx = i => (TXT || {0: 'Deshacer', 1: 'No apuntar en esta web', 2: 'Añadido a tu manga · cap. ', 3: 'Cap. ', 4: ' apuntado'})[i];
 

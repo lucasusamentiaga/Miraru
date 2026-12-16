@@ -63,3 +63,15 @@ def test_ordena_por_fecha_desc_y_sin_fecha_al_final():
     ]
     orden = [n["titulo"] for n in noticias.ordenar_por_fecha(datos)]
     assert orden == ["nueva", "vieja", "sin"]
+
+
+def test_v2_18_36_imagen_sin_amp_y_fuentes_de_cine_por_idioma():
+    import noticias as n
+    xml = ('<rss><channel><item><title>T</title><link>https://x/1</link>'
+           '<description>&lt;img src="https://pbs.twimg.com/media/A?format=jpg&amp;amp;name=medium"&gt;</description>'
+           '</item></channel></rss>')
+    it = n.parsear_feed(xml, "X")[0]
+    assert "&amp;" not in it["imagen"] and it["imagen"].endswith("format=jpg&name=medium")
+    assert [f["id"] for f in n.fuentes("media", "pt")][0] == "pipoca"
+    assert n.fuentes("media", "xx") == n.FUENTES_MEDIA["en"]
+    assert n.fuentes("anime", "pt") == n.FUENTES

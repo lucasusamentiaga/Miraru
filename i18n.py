@@ -1,5 +1,5 @@
 """
-Internacionalización — traducciones para ES, EN, FR, DE.
+Internacionalización — traducciones para ES, EN, FR, DE y PT (Brasil, en i18n_pt.py).
 Uso: from i18n import t, set_lang
 """
 from __future__ import annotations
@@ -477,6 +477,11 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
 import threading as _threading
 
 _lang_local = _threading.local()
+# v2.18.36: portugués (Brasil). Sus textos viven en i18n_pt.py.
+from i18n_pt import T_PT as _T_PT  # noqa: E402
+
+TRANSLATIONS["pt"] = _T_PT
+
 _default_lang = "es"
 
 

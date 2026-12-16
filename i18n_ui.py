@@ -2308,6 +2308,16 @@ UI: dict[str, tuple[str, str, str]] = {
     "La ventana de la extensión ya no pide el puerto, y su guía explica todas las plataformas, los perfiles de Netflix y la apariencia de Plus.": ("The extension window no longer asks for the port, and its guide explains every platform, Netflix profiles and the Plus look.", "La fenêtre de l'extension ne demande plus le port, et son guide explique toutes les plateformes, les profils Netflix et l'apparence Plus.", "Das Fenster der Erweiterung fragt nicht mehr nach dem Port, und die Anleitung erklärt alle Plattformen, Netflix-Profile und den Plus-Look."),
     "Más guías de relleno": ("More filler guides", "Plus de guides de remplissage", "Mehr Filler-Guides"),
     "Si una fuente no responde, la guía de relleno se busca en otra.": ("If one source doesn't answer, the filler guide is looked up in another.", "Si une source ne répond pas, le guide de remplissage est cherché ailleurs.", "Wenn eine Quelle nicht antwortet, wird der Filler-Guide woanders gesucht."),
+    "Últimas noticias": ("Latest news", "Dernières actualités", "Neueste Nachrichten"),
+    "No se pudieron cargar las noticias. ¿Tienes conexión a internet?": ("Couldn't load the news. Are you connected to the internet?", "Impossible de charger les actualités. Es-tu connecté à internet ?", "Die Nachrichten konnten nicht geladen werden. Bist du mit dem Internet verbunden?"),
+    "Noticias de series y pelis": ("TV & movie news", "Actualités séries et films", "Serien- & Filmnachrichten"),
+    "Cargando noticias…": ("Loading news…", "Chargement des actualités…", "Nachrichten werden geladen…"),
+    "Miraru, também em português": ("Miraru, now in Portuguese too", "Miraru, aussi en portugais", "Miraru, jetzt auch auf Portugiesisch"),
+    "Miraru en portugués": ("Miraru in Portuguese", "Miraru en portugais", "Miraru auf Portugiesisch"),
+    "Toda la app, la extensión y los avisos del móvil, en portugués de Brasil. Y la primera vez, Miraru se abre en el idioma de tu Windows.": ("The whole app, the extension and phone alerts, in Brazilian Portuguese. And the first time, Miraru opens in your Windows language.", "Toute l'appli, l'extension et les alertes mobiles, en portugais du Brésil. Et la première fois, Miraru s'ouvre dans la langue de ton Windows.", "Die ganze App, die Erweiterung und die Handy-Hinweise auf brasilianischem Portugiesisch. Und beim ersten Mal öffnet sich Miraru in der Sprache deines Windows."),
+    "Desde «Series y pelis», Noticias trae las de cine y series en tu idioma, no las de anime.": ("From “TV & movies”, News brings film and TV news in your language, not anime news.", "Depuis « Séries et films », Actualités affiche l'actu ciné et séries dans ta langue, pas celle de l'anime.", "In „Serien & Filme“ zeigt Nachrichten Film- und Seriennews in deiner Sprache statt Anime-News."),
+    "Ver noticias": ("See news", "Voir les actualités", "Nachrichten ansehen"),
+    "El saludo del inicio sale en tu idioma, los textos largos de las tarjetas ya no se cortan y las imágenes de algunas noticias vuelven a cargar.": ("The home greeting shows in your language, long card texts no longer get cut off and some news images load again.", "Le message d'accueil s'affiche dans ta langue, les textes longs des cartes ne sont plus coupés et certaines images d'actualités se chargent à nouveau.", "Die Begrüßung erscheint in deiner Sprache, lange Kartentexte werden nicht mehr abgeschnitten und einige Nachrichtenbilder laden wieder."),
 }
 
 # Textos con números u otras partes variables. Se prueban en orden.
@@ -2422,6 +2432,13 @@ def _norm(s: str) -> str:
 
 def ui_para(lang: str) -> dict:
     """Diccionario y patrones para el idioma pedido (vacío en español o idioma desconocido)."""
+    if lang == "pt":   # v2.18.36: portugués (Brasil), en i18n_pt.py
+        import i18n_pt
+        return {
+            "lang": lang,
+            "map": {_norm(k): v for k, v in i18n_pt.UI_PT.items()},
+            "patterns": [[rx, tpl] for (rx, _t), tpl in zip(PATTERNS, i18n_pt.PATTERNS_PT, strict=True)],
+        }
     i = _IDX.get(lang)
     if i is None:
         return {"lang": lang, "map": {}, "patterns": []}

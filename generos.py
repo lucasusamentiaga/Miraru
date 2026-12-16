@@ -111,12 +111,122 @@ _G: dict[str, tuple[str, str, str]] = {
     "War": ("Bélica", "Guerre", "Kriegsfilm"),
     "Western": ("Western", "Western", "Western"),
 }
+# v2.18.36: inglés → portugués (Brasil). Y los nombres en español que guardó TMDB
+# (series y pelis se guardan como llegan, en español) → portugués.
+_G_PT: dict[str, str] = {
+    "Action": "Ação",
+    "Action & Adventure": "Ação e aventura",
+    "Sci-Fi & Fantasy": "Ficção científica e fantasia",
+    "War & Politics": "Guerra e política",
+    "Adventure": "Aventura",
+    "Comedy": "Comédia",
+    "Drama": "Drama",
+    "Ecchi": "Ecchi",
+    "Fantasy": "Fantasia",
+    "Horror": "Terror",
+    "Mahou Shoujo": "Garotas mágicas",
+    "Mecha": "Mecha",
+    "Music": "Música",
+    "Mystery": "Mistério",
+    "Psychological": "Psicológico",
+    "Romance": "Romance",
+    "Sci-Fi": "Ficção científica",
+    "Slice of Life": "Slice of life",
+    "Sports": "Esportes",
+    "Supernatural": "Sobrenatural",
+    "Thriller": "Suspense",
+    "Suspense": "Suspense",
+    "Award Winning": "Premiado",
+    "Avant Garde": "Vanguarda",
+    "Boys Love": "Boys Love",
+    "Girls Love": "Girls Love",
+    "Gourmet": "Gastronomia",
+    "Shounen": "Shōnen",
+    "Shoujo": "Shōjo",
+    "Seinen": "Seinen",
+    "Josei": "Josei",
+    "Kids": "Infantil",
+    "School": "Escolar",
+    "Isekai": "Isekai",
+    "Military": "Militar",
+    "Historical": "Histórico",
+    "Martial Arts": "Artes marciais",
+    "Super Power": "Superpoderes",
+    "Harem": "Harém",
+    "Reverse Harem": "Harém reverso",
+    "Space": "Espaço",
+    "Vampire": "Vampiros",
+    "Samurai": "Samurais",
+    "Parody": "Paródia",
+    "Iyashikei": "Iyashikei",
+    "Survival": "Sobrevivência",
+    "Time Travel": "Viagem no tempo",
+    "Reincarnation": "Reencarnação",
+    "Detective": "Detetives",
+    "Gore": "Gore",
+    "Team Sports": "Esportes coletivos",
+    "Combat Sports": "Esportes de combate",
+    "Racing": "Corrida",
+    "Workplace": "Trabalho",
+    "Love Polygon": "Triângulo amoroso",
+    "Idols (Female)": "Idols",
+    "Idols (Male)": "Idols",
+    "Performing Arts": "Artes cênicas",
+    "Visual Arts": "Artes visuais",
+    "Adult Cast": "Elenco adulto",
+    "Anthropomorphic": "Antropomórfico",
+    "CGDCT": "Garotas fofas",
+    "Childcare": "Criação de filhos",
+    "Delinquents": "Delinquentes",
+    "Educational": "Educativo",
+    "Gag Humor": "Humor absurdo",
+    "High Stakes Game": "Jogos de vida ou morte",
+    "Magical Sex Shift": "Troca de sexo",
+    "Medical": "Medicina",
+    "Mythology": "Mitologia",
+    "Organized Crime": "Crime organizado",
+    "Otaku Culture": "Cultura otaku",
+    "Pets": "Animais de estimação",
+    "Romantic Subtext": "Subtexto romântico",
+    "Showbiz": "Showbiz",
+    "Strategy Game": "Estratégia",
+    "Video Game": "Videogames",
+    "Villainess": "Vilã",
+    "Urban Fantasy": "Fantasia urbana",
+    "Crossdressing": "Crossdressing",
+    "Dementia": "Demência",
+    "Police": "Policial",
+    "Demons": "Demônios",
+    "Magic": "Magia",
+    "Game": "Jogos",
+    "Cars": "Carros",
+    "Animation": "Animação",
+    "Crime": "Crime",
+    "Documentary": "Documentário",
+    "Family": "Família",
+    "History": "História",
+    "Science Fiction": "Ficção científica",
+    "War": "Guerra",
+    "Western": "Faroeste",
+}
+_ES_PT: dict[str, str] = {
+    "Acción": "Ação", "Aventura": "Aventura", "Animación": "Animação", "Comedia": "Comédia", "Crimen": "Crime",
+    "Documental": "Documentário", "Drama": "Drama", "Familia": "Família", "Fantasía": "Fantasia", "Historia": "História",
+    "Terror": "Terror", "Música": "Música", "Misterio": "Mistério", "Romance": "Romance", "Ciencia ficción": "Ficção científica",
+    "Película de TV": "Filme de TV", "Suspense": "Suspense", "Bélica": "Guerra", "Western": "Faroeste",
+    "Action & Adventure": "Ação e aventura", "Sci-Fi & Fantasy": "Ficção científica e fantasia", "War & Politics": "Guerra e política",
+    "Infantil": "Infantil", "Kids": "Infantil", "News": "Notícias", "Reality": "Reality", "Soap": "Novela", "Talk": "Talk show",
+    "Acción y aventura": "Ação e aventura", "Ciencia ficción y fantasía": "Ficção científica e fantasia", "Bélica y política": "Guerra e política",
+}
+
 _IDX = {"es": 0, "fr": 1, "de": 2}
 
 
 def nombre(g: str, lang: str | None = None) -> str:
     g = (g or "").strip()
     lang = (lang or i18n.get_lang() or "es")[:2]
+    if lang == "pt":
+        return _G_PT.get(g) or _ES_PT.get(g) or g
     t = _G.get(g)
     if not t or lang not in _IDX:
         return g
@@ -135,6 +245,8 @@ def contar(lista: Iterable[str], lang: str | None = None) -> Counter:
 def mapa(lang: str | None = None) -> dict[str, str]:
     """{inglés: traducido} para la interfaz (tarjetas de la lista)."""
     lang = (lang or i18n.get_lang() or "es")[:2]
+    if lang == "pt":
+        return {k: v for k, v in {**_ES_PT, **_G_PT}.items() if v != k}
     if lang not in _IDX:
         return {}
     return {k: v[_IDX[lang]] for k, v in _G.items() if v[_IDX[lang]] != k}

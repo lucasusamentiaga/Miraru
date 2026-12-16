@@ -1,5 +1,21 @@
 # Changelog
 
+## v2.18.36 — Portugués, noticias de cine y series, debugging
+
+- **Portugués (Brasil)** en toda la app: `i18n_pt.py` (`T_PT` para `i18n.py`, `UI_PT` para lo que traduce `i18n-dom.js`,
+  `PATTERNS_PT` alineado con `i18n_ui.PATTERNS`), géneros (`generos._G_PT` + `_ES_PT` para lo guardado de TMDB en español),
+  bandeja, ventana de arranque, lista de saltos, bot de Telegram, TMDB en `pt-BR`/región BR, menú, ajustes, calendario,
+  estadísticas y elección de navegador. Extensión 1.18.1: `PT` en `i18n.js`, `lector.js` y `_locales/pt_BR`.
+- **Idioma la primera vez**: el de Windows si Miraru lo habla, si no inglés (`main._idioma_inicial`; antes siempre español).
+- **`i18n-dom.js`**: no vuelve a traducir lo que ya tradujo (`_hecho`). Un patrón portugués que casaba con su propia salida
+  («2 temp» → «2 temp.» → …) colgaba «Series y pelis».
+- **Noticias de series y pelis**: `/noticias?tipo=media` → `GET /api/noticias?tipo=media` con `noticias.FUENTES_MEDIA` por
+  idioma (SensaCine, Espinof; Variety, Deadline, /Film; AlloCiné, Écran Large; Filmstarts, Moviepilot, Serienjunkies;
+  Pipoca Moderna, Observatório do Cinema, Cinema com Rapadura); caché por (tipo, idioma); «← Series y pelis».
+- Imágenes de noticias con `&amp;` en la URL (404) → `html.unescape`.
+- Inicio: «Bienvenido» se pintaba antes de saber el idioma (salía en español con la app en francés); las tarjetas
+  admiten dos líneas en vez de cortar «467 titres · 24 en co…».
+
 ## v2.18.35 — Bienvenida con tu nombre, novedades y recomendados de series y pelis
 
 - **Saludo en el inicio** (`menu.html` `pintarSaludo`): pregunta el nombre una vez (`/api/perfil`, `nombre_usuario`) y

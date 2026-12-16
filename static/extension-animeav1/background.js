@@ -572,7 +572,7 @@ chrome.runtime.onMessageExternal.addListener((msg, sender, responder) => {
   }
   if (msg && msg.tipo === 'guia-sesion-av1') { sesionAnimeAV1().then(responder); return true; }
   if (msg && msg.tipo === 'guia-idioma') {
-    chrome.storage.local.set({idioma: ['es', 'en', 'fr', 'de'].includes(msg.idioma) ? msg.idioma : ''}).then(() => responder(true));
+    chrome.storage.local.set({idioma: ['es', 'en', 'fr', 'de', 'pt'].includes(msg.idioma) ? msg.idioma : ''}).then(() => responder(true));
     return true;
   }
   return false;

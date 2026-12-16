@@ -406,14 +406,14 @@ a.anime-row:hover{background:var(--card2)}
 <!-- Sistema visual unificado (theme.css) -->
 <link rel="stylesheet" href="/static/theme.css">
 <script src="/static/customize.js"></script>
-<script src="/static/mascota.js?v=2.18.35" defer></script>
-<script src="/static/tour.js?v=2.18.35" defer></script>
+<script src="/static/mascota.js?v=2.18.36" defer></script>
+<script src="/static/tour.js?v=2.18.36" defer></script>
 <script src="/static/i18n-dom.js" defer></script>
 <script src="/static/dialogos.js" defer></script>
 </head>
 <body>
 <header>
-  <a href="/" title="Menú de inicio" aria-label="Miraru: menú de inicio" style="display:contents"><img src="/static/logo.png?v=2.18.35" alt="" onerror="this.style.display='none'"></a>
+  <a href="/" title="Menú de inicio" aria-label="Miraru: menú de inicio" style="display:contents"><img src="/static/logo.png?v=2.18.36" alt="" onerror="this.style.display='none'"></a>
   <h1 id="h-stats">Estadísticas</h1>
   <a href="/api/export/share" id="btn-compartir" class="back-btn" style="margin-left:auto"
      title="Descarga una página HTML con toda tu biblioteca para compartir o subir a GitHub Pages">🔗 Compartir biblioteca</a>
@@ -1060,7 +1060,7 @@ async function loadHeatmap() {
     };
 
     // Celdas (el «N episodios» del recuadro, en el idioma de Miraru)
-    const EPS_TXT = ({en: ['episode', 'episodes'], fr: ['épisode', 'épisodes'], de: ['Folge', 'Folgen']})[
+    const EPS_TXT = ({en: ['episode', 'episodes'], fr: ['épisode', 'épisodes'], de: ['Folge', 'Folgen'], pt: ['episódio', 'episódios']})[
       (document.documentElement.lang || 'es').slice(0, 2)] || ['episodio', 'episodios'];
     weeks.forEach((wk, wi) => {
       wk.forEach((day, di) => {
@@ -1116,6 +1116,7 @@ const _W_FRASES = {
   en: {mes: (m, n) => `Your biggest month was <b>${m}</b>, with ${n} episodes.`, racha: n => `Your best streak: <b>${n} days in a row</b> watching anime.`, dias: n => `You watched anime on <b>${n} ${n === 1 ? 'day' : 'days'}</b> this year.`, eps: 'episodes'},
   fr: {mes: (m, n) => `Ton meilleur mois a été <b>${m}</b>, avec ${n} épisodes.`, racha: n => `Ta meilleure série : <b>${n} jours d'affilée</b> à regarder de l'anime.`, dias: n => `Tu as regardé de l'anime <b>${n} ${n === 1 ? 'jour' : 'jours'}</b> cette année.`, eps: 'épisodes'},
   de: {mes: (m, n) => `Dein stärkster Monat war <b>${m}</b> mit ${n} Folgen.`, racha: n => `Deine beste Serie: <b>${n} Tage in Folge</b> Anime geschaut.`, dias: n => `Du hast an <b>${n} ${n === 1 ? 'Tag' : 'Tagen'}</b> dieses Jahr Anime geschaut.`, eps: 'Folgen'},
+  pt: {mes: (m, n) => `Seu mês mais forte foi <b>${m}</b>, com ${n} episódios.`, racha: n => `Sua melhor sequência: <b>${n} dias seguidos</b> assistindo anime.`, dias: n => `Você assistiu anime em <b>${n} ${n === 1 ? 'dia' : 'dias'}</b> do ano.`, eps: 'episódios'},
 };
 let _wrapDatos = null;
 

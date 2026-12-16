@@ -42,6 +42,8 @@ TEXTOS = {
            "salir": "Quitter Miraru", "seguir": "Reprendre", "tip": "Miraru — continue de t'alerter"},
     "de": {"abrir": "Miraru öffnen", "avisos": "Hinweise ansehen", "arranque": "Beim PC-Start öffnen",
            "salir": "Miraru beenden", "seguir": "Weiterschauen", "tip": "Miraru — meldet sich weiter"},
+    "pt": {"abrir": "Abrir o Miraru", "avisos": "Ver avisos", "arranque": "Abrir ao ligar o PC",
+           "salir": "Sair do Miraru", "seguir": "Continuar assistindo", "tip": "Miraru — continua te avisando"},
 }
 
 _estado: dict = {"hwnd": 0, "icono": 0, "url_aviso": "/app#avisos", "activa": False,
@@ -351,6 +353,7 @@ TEXTOS_AVISO = {
     "en": {"marcar": "Mark ep {n} as watched", "ficha": "Open details"},
     "fr": {"marcar": "Marquer l’ép. {n} comme vu", "ficha": "Ouvrir la fiche"},
     "de": {"marcar": "Folge {n} als gesehen markieren", "ficha": "Details öffnen"},
+    "pt": {"marcar": "Marcar ep {n} como visto", "ficha": "Abrir a ficha"},
 }
 
 

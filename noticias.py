@@ -22,6 +22,33 @@ FUENTES = [
      "url": "https://www.animenewsnetwork.com/all/rss.xml"},
 ]
 
+# v2.18.36: noticias de cine y series (para «Series y pelis»), en el idioma de
+# Miraru. Feeds comprobados el 16-12-2026 (todos traen imagen).
+FUENTES_MEDIA: dict[str, list[dict]] = {
+    "es": [{"id": "sensacine", "nombre": "SensaCine", "url": "https://www.sensacine.com/rss/noticias-cine.xml"},
+           {"id": "sensacine-series", "nombre": "SensaCine Series", "url": "https://www.sensacine.com/rss/noticias-series.xml"},
+           {"id": "espinof", "nombre": "Espinof", "url": "https://www.espinof.com/index.xml"}],
+    "en": [{"id": "variety", "nombre": "Variety", "url": "https://variety.com/feed/"},
+           {"id": "deadline", "nombre": "Deadline", "url": "https://deadline.com/feed/"},
+           {"id": "slashfilm", "nombre": "/Film", "url": "https://www.slashfilm.com/feed/"}],
+    "fr": [{"id": "allocine", "nombre": "AlloCiné", "url": "https://www.allocine.fr/rss/news.xml"},
+           {"id": "allocine-series", "nombre": "AlloCiné Séries", "url": "https://www.allocine.fr/rss/news-series.xml"},
+           {"id": "ecranlarge", "nombre": "Écran Large", "url": "https://www.ecranlarge.com/rss"}],
+    "de": [{"id": "filmstarts", "nombre": "Filmstarts", "url": "https://www.filmstarts.de/rss/nachrichten.xml"},
+           {"id": "moviepilot", "nombre": "Moviepilot", "url": "https://www.moviepilot.de/rss/news"},
+           {"id": "serienjunkies", "nombre": "Serienjunkies", "url": "https://www.serienjunkies.de/rss/news.xml"}],
+    "pt": [{"id": "pipoca", "nombre": "Pipoca Moderna", "url": "https://pipocamoderna.com.br/feed/"},
+           {"id": "observatorio", "nombre": "Observatório do Cinema", "url": "https://observatoriodocinema.com.br/feed/"},
+           {"id": "rapadura", "nombre": "Cinema com Rapadura", "url": "https://cinemacomrapadura.com.br/feed/"}],
+}
+
+
+def fuentes(tipo: str = "anime", lang: str = "es") -> list[dict]:
+    """Las fuentes de anime (las de siempre) o las de cine y series del idioma."""
+    if tipo == "media":
+        return FUENTES_MEDIA.get((lang or "es")[:2], FUENTES_MEDIA["en"])
+    return FUENTES
+
 _TAGS = re.compile(r"<[^>]+>")
 
 
@@ -42,14 +69,14 @@ def _imagen_de_item(item: ET.Element) -> str:
     ):
         el = item.find(tag)
         if el is not None and el.get(attr):
-            return el.get(attr) or ""
+            return html.unescape(el.get(attr) or "")
     # Último recurso: primera <img> incrustada en la descripción
     for tag in ("description", "{http://purl.org/rss/1.0/modules/content/}encoded"):
         el = item.find(tag)
         if el is not None and el.text:
             m = re.search(r'<img[^>]+src=["\']([^"\']+)', el.text)
             if m:
-                return m.group(1)
+                return html.unescape(m.group(1))   # v2.18.36: «&amp;» en la URL daba 404
     return ""
 
 

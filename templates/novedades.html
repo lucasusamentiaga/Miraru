@@ -129,8 +129,8 @@ main{max-width:1100px;margin:0 auto;padding:20px}
 <!-- Sistema visual unificado (theme.css) -->
 <link rel="stylesheet" href="/static/theme.css">
 <script src="/static/customize.js"></script>
-<script src="/static/mascota.js?v=2.18.35" defer></script>
-<script src="/static/tour.js?v=2.18.35" defer></script>
+<script src="/static/mascota.js?v=2.18.36" defer></script>
+<script src="/static/tour.js?v=2.18.36" defer></script>
 <script src="/static/i18n-dom.js" defer></script>
 </head>
 <body>
@@ -138,7 +138,7 @@ main{max-width:1100px;margin:0 auto;padding:20px}
 <div id="toast"><div class="toast-i" id="toast-i"></div></div>
 
 <header>
-  <a href="/" title="Menú de inicio" aria-label="Miraru: menú de inicio" style="display:contents"><img src="/static/logo.png?v=2.18.35" alt="" onerror="this.style.display='none'"></a>
+  <a href="/" title="Menú de inicio" aria-label="Miraru: menú de inicio" style="display:contents"><img src="/static/logo.png?v=2.18.36" alt="" onerror="this.style.display='none'"></a>
   <h1>🎬 Novedades</h1>
   <a href="/app" class="back">← Volver a mi lista</a>
 </header>
@@ -199,13 +199,17 @@ function _hace(iso) {
   return d.toLocaleDateString();
 }
 
+const _NOT_MEDIA = new URLSearchParams(location.search).get('tipo') === 'media';
+const _trN = s => (window.miraruTraducir && miraruTraducir(s)) || s;
+
 async function cargarNoticias(btn) {
   const mia = nuevaPeticion();
   document.querySelectorAll('.plat-btn').forEach(b => b.classList.toggle('active', b === btn));
   const cont = document.getElementById('container');
   cont.innerHTML = '<div class="loading"><div class="spin"></div>Cargando noticias…</div>';
   try {
-    const r = await fetch('/api/noticias');
+    // v2.18.36: desde «Series y pelis» (/noticias?tipo=media), noticias de cine y series
+    const r = await fetch('/api/noticias' + (_NOT_MEDIA ? '?tipo=media' : ''));
     if (!esVigente(mia)) return;
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const d = await r.json();
@@ -216,14 +220,14 @@ async function cargarNoticias(btn) {
     if (!items.length) {
       const vacio = document.createElement('div');
       vacio.className = 'err-box';
-      vacio.textContent = 'No se pudieron cargar las noticias. ¿Tienes conexión a internet?';
+      vacio.textContent = _trN('No se pudieron cargar las noticias. ¿Tienes conexión a internet?');
       cont.appendChild(vacio);
       return;
     }
 
     const titulo = document.createElement('div');
     titulo.className = 'section-title';
-    titulo.textContent = 'Últimas noticias · ' + (d.fuentes || []).join(' · ');
+    titulo.textContent = _trN('Últimas noticias') + ' · ' + (d.fuentes || []).join(' · ');
     cont.appendChild(titulo);
 
     const lista = document.createElement('div');
@@ -301,8 +305,13 @@ async function init() {
   } catch(_) {}
   // v2.18.12: /noticias es esta misma página, solo con las noticias.
   if (location.pathname === '/noticias') {
-    document.querySelector('header h1').textContent = '📰 ' + ((window.miraruTraducir && miraruTraducir('Noticias')) || 'Noticias');
-    document.title = 'Noticias · Miraru';
+    const titN = _NOT_MEDIA ? 'Noticias de series y pelis' : 'Noticias';
+    document.querySelector('header h1').textContent = '📰 ' + _trN(titN);
+    document.title = _trN(titN) + ' · Miraru';
+    if (_NOT_MEDIA) {   // v2.18.36: se vuelve a Series y pelis, no a la lista de anime
+      const vol = document.querySelector('header .back');
+      if (vol) { vol.href = '/peliculas'; vol.textContent = '← ' + _trN('Series y pelis'); }
+    }
     const barra = document.querySelector('.plat-bar');
     if (barra) barra.hidden = true;
     cargarNoticias(null);

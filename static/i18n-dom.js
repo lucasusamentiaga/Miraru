@@ -47,15 +47,20 @@
   }
   window.miraruTraducir = s => (MAP && traducir(s)) || s;
 
+  // v2.18.36: lo que ya tradujimos no se vuelve a traducir. Si una traducción
+  // casaba otra vez con un patrón («2 temp» → «2 temp.» → «2 temp..»), el
+  // observador la reescribía sin fin y la página se colgaba (pasó en portugués).
+  const _hecho = new WeakMap();
   function texto(n) {
     const p = n.parentElement;
     if (!p || p.closest(SKIP)) return;
     const v = n.nodeValue;
+    if (_hecho.get(n) === v) return;
     const t = traducir(v);
     if (t === null) return;
     const lead = v.match(/^\s*/)[0], trail = v.match(/\s*$/)[0];
     const nuevo = lead + t + trail;
-    if (nuevo !== v) n.nodeValue = nuevo;
+    if (nuevo !== v) { _hecho.set(n, nuevo); n.nodeValue = nuevo; }
   }
 
   function atributos(el) {
@@ -63,8 +68,9 @@
     for (const a of ATTRS) {
       const v = el.getAttribute(a);
       if (!v) continue;
+      if (_hecho.get(el) && _hecho.get(el)[a] === v) continue;
       const t = traducir(v);
-      if (t !== null && t !== v) el.setAttribute(a, t);
+      if (t !== null && t !== v) { const h = _hecho.get(el) || {}; h[a] = t; _hecho.set(el, h); el.setAttribute(a, t); }
     }
   }
 

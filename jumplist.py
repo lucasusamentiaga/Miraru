@@ -20,8 +20,8 @@ from urllib.parse import quote
 ES_WINDOWS = sys.platform == "win32"
 MAXIMO = 5
 CATEGORIA = {"es": "Continuar viendo", "en": "Continue watching",
-             "fr": "Reprendre", "de": "Weiterschauen"}
-EPISODIO = {"es": "ep {n}", "en": "ep {n}", "fr": "ép. {n}", "de": "Folge {n}"}
+             "fr": "Reprendre", "de": "Weiterschauen", "pt": "Continuar assistindo"}
+EPISODIO = {"es": "ep {n}", "en": "ep {n}", "fr": "ép. {n}", "de": "Folge {n}", "pt": "ep {n}"}
 
 
 def entradas(animes: list[dict], ultimos: dict[str, str], maximo: int = MAXIMO) -> list[dict]:

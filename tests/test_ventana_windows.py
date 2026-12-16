@@ -21,8 +21,8 @@ def test_fuera_de_windows_no_hace_nada(monkeypatch):
     assert vw.bucle_de_mensajes(lambda: True, lambda m: None) is False
 
 
-def test_textos_en_los_cuatro_idiomas():
-    assert set(vw.TEXTOS) == {"es", "en", "fr", "de"}
+def test_textos_en_los_cinco_idiomas():
+    assert set(vw.TEXTOS) == {"es", "en", "fr", "de", "pt"}
     assert vw.idioma_sistema() in vw.TEXTOS
 
 

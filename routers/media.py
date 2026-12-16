@@ -53,7 +53,7 @@ def _tmdb_key() -> str:
 
 def _tmdb_lang() -> str:
     """Mapea el idioma de la app al código ISO de TMDB."""
-    return {"es": "es-ES", "en": "en-US", "fr": "fr-FR", "de": "de-DE"}.get(get_lang(), "es-ES")
+    return {"es": "es-ES", "en": "en-US", "fr": "fr-FR", "de": "de-DE", "pt": "pt-BR"}.get(get_lang(), "es-ES")
 
 
 # ── Endpoints ─────────────────────────────────────────────────────────────────
@@ -111,7 +111,7 @@ async def tendencias_media():
 
 
 def _region(lang: str) -> str:
-    return {"es": "ES", "en": "US", "fr": "FR", "de": "DE"}.get((lang or "es")[:2], "ES")
+    return {"es": "ES", "en": "US", "fr": "FR", "de": "DE", "pt": "BR"}.get((lang or "es")[:2], "ES")
 
 
 @router.get("/novedades")
