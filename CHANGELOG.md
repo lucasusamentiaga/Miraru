@@ -1,5 +1,15 @@
 # Changelog
 
+## v2.18.43 — Oferta de bienvenida de Plus (60 días)
+
+- **Oferta de bienvenida** (`plus.oferta`): complemento duradero `miraru_plus_bienvenida` (60 días, 1,09 €, oculto en
+  la Store: solo se compra desde Miraru). Se ofrece una vez por PC, 72 h, al acabar la prueba gratis o una semana de
+  regalo sin haber pagado nunca Plus; solo en la versión de la Store (fuera de ella no se gasta la ventana).
+- **Compra**: `comprar("bienvenida")` se niega si la oferta terminó; al comprar (o al ver la licencia) se marca usada.
+- **Aviso**: 7 días antes de acabar los 60 días (en Miraru y en el móvil), sin «cancelar» porque no se renueva.
+- **Ventana de Plus**: tarjeta ancha «Bienvenida · 60 días» seleccionada por defecto mientras dura; «Tu suscripción»
+  enseña «Termina» en vez de «Próxima renovación». Aviso «🎁 Oferta de bienvenida» una vez por sesión.
+
 ## v2.18.42 — Valoraciones, arranque fiable, ritmo de series y pelis
 
 - **Arranque de la versión de la Store** (`bandeja.arrancado_con_windows`): «abierto al encender» se decide con la hora

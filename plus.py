@@ -31,8 +31,18 @@ import database as db
 log = logging.getLogger("miraru.plus")
 
 # Tokens de oferta de los complementos en Partner Center (no cambian nunca).
-OFERTAS = {"mensual": "miraru_plus_mensual", "anual": "miraru_plus_anual"}
-PRECIOS = {"mensual": "2,49 €/mes", "anual": "19,99 €/año"}
+OFERTAS = {"mensual": "miraru_plus_mensual", "anual": "miraru_plus_anual",
+           "bienvenida": "miraru_plus_bienvenida"}
+PRECIOS = {"mensual": "2,49 €/mes", "anual": "19,99 €/año", "bienvenida": "1,09 €"}
+
+# v2.18.43: oferta de bienvenida. Las suscripciones de la Store no admiten
+# rebajas, así que es otro complemento (duradero, 60 días, oculto en la Store:
+# solo se compra desde Miraru). Se ofrece UNA vez por PC, durante 72 h, cuando
+# acaba la prueba gratis (o una semana de regalo) sin haber pagado nunca Plus.
+# No se renueva solo: una semana antes de acabar se avisa para pasar a un plan.
+BIENVENIDA_DIAS = 60
+OFERTA_HORAS = 72
+CLAVE_OFERTA = "plus_oferta_bienvenida"
 APP_STORE_ID = "9PJZK97ZG03G"
 
 CLAVE = "plus_estado"
@@ -50,7 +60,7 @@ GRACIA = 7 * 86400       # sin poder preguntar (sin internet): 7 días más
 # avisos en el móvil, también allí). Sin correo: Miraru no tiene cuentas ni sabe
 # tu email; el cobro y sus recibos los manda Microsoft.
 GESTIONAR = "https://account.microsoft.com/services"
-AVISAR_DIAS = {"mensual": 3, "anual": 7}
+AVISAR_DIAS = {"mensual": 3, "anual": 7, "bienvenida": 7}
 CLAVE_RECORDADO = "plus_recordado"          # caducidad ya avisada en Miraru
 CLAVE_RECORDADO_MOVIL = "plus_recordado_movil"
 
@@ -163,6 +173,8 @@ def estado(refrescar_si_toca: bool = True) -> dict:
         if rg:
             return {**base, "plus": True, "fuente": "regalo", "plan": "", "caduca": float(rg["fin"]),
                     "regalo": rg, "comprobado": float(d.get("comprobado", 0) or 0)}
+        if pr and not pr["activa"]:
+            base["oferta"] = oferta(ahora)
     # Si ya no tienes Plus pero lo tuviste: cuándo terminó y qué plan era (para ofrecer volver).
     termino = d.get("termino") if not plus else None
     if not plus and not termino and d.get("plus") and caduca:
@@ -191,6 +203,39 @@ def prueba(d: dict | None = None, ahora: float | None = None) -> dict | None:
         db.set_config(CLAVE_PRUEBA, str(int(inicio)))
     fin = inicio + PRUEBA_DIAS * 86400
     return {"activa": ahora < fin, "fin": fin, "dias": max(0, int(-(-(fin - ahora) // 86400)))}
+
+
+# ── Oferta de bienvenida (60 días) ───────────────────────────────────────────
+def _oferta_leer() -> dict:
+    try:
+        return json.loads(db.get_config(CLAVE_OFERTA) or "{}") or {}
+    except (ValueError, TypeError):
+        return {}
+
+
+def oferta(ahora: float | None = None) -> dict | None:
+    """{plan, precio, dias, fin, horas} mientras dure la ventana de la oferta, o None.
+    Quien llama ya ha comprobado que no hay Plus, que la prueba terminó y que no
+    hay un regalo activo. La ventana empieza la primera vez que se ofrece."""
+    if not venta_abierta() or not (empaquetado() or os.environ.get("MIRARU_OFERTA") == "1"):
+        return None     # sin Store no se puede comprar: no se gasta la ventana
+    ahora = ahora or time.time()
+    o = _oferta_leer()
+    if o.get("usada"):
+        return None
+    inicio = float(o.get("inicio") or 0)
+    if not inicio:
+        inicio = ahora
+        db.set_config(CLAVE_OFERTA, json.dumps({**o, "inicio": int(inicio)}))
+    fin = inicio + OFERTA_HORAS * 3600
+    if ahora >= fin:
+        return None
+    return {"plan": "bienvenida", "precio": PRECIOS["bienvenida"], "dias": BIENVENIDA_DIAS,
+            "fin": fin, "horas": max(1, int(-(-(fin - ahora) // 3600)))}
+
+
+def oferta_usada() -> None:
+    db.set_config(CLAVE_OFERTA, json.dumps({**_oferta_leer(), "usada": int(time.time())}))
 
 
 # ── Recordatorio antes de renovarse o terminar ───────────────────────────────
@@ -228,9 +273,17 @@ def _avisar_movil(plan: str, caduca: float) -> None:
 
         import avisos_movil
         fecha = datetime.datetime.fromtimestamp(caduca).strftime("%d/%m/%Y")
-        txt = (f"Tu Miraru Plus ({'anual' if plan == 'anual' else 'mensual'}) se renueva o termina el {fecha}. "
-               "Si no quieres renovarlo, cancélalo antes en tu cuenta de Microsoft.")
-        if avisos_movil.enviar("Miraru Plus se renueva pronto", txt, etiquetas="sparkles", clic=GESTIONAR):
+        if plan == "bienvenida":
+            titulo = "Tus 60 días de Miraru Plus terminan pronto"
+            txt = (f"Tus 60 días de Plus terminan el {fecha}. No se renuevan solos: "
+                   "si quieres seguir, elige el plan mensual o el anual en Miraru.")
+            clic = ""
+        else:
+            titulo = "Miraru Plus se renueva pronto"
+            txt = (f"Tu Miraru Plus ({'anual' if plan == 'anual' else 'mensual'}) se renueva o termina el {fecha}. "
+                   "Si no quieres renovarlo, cancélalo antes en tu cuenta de Microsoft.")
+            clic = GESTIONAR
+        if avisos_movil.enviar(titulo, txt, etiquetas="sparkles", clic=clic):
             db.set_config(CLAVE_RECORDADO_MOVIL, str(int(caduca)))
     except Exception as e:  # noqa: BLE001
         log.warning("Plus: recordatorio en el móvil: %s", e)
@@ -255,6 +308,8 @@ def refrescar() -> dict:
             elif antes.get("termino"):
                 nuevo["termino"] = antes["termino"]
         _guardar(nuevo)
+    if plus and plan == "bienvenida" and not _oferta_leer().get("usada"):
+        oferta_usada()
     if plus and caduca:
         _avisar_movil(plan, caduca)
     return estado(refrescar_si_toca=False)
@@ -316,6 +371,8 @@ def comprar(plan: str) -> dict:
     Store; y si no es la versión de la Store, la página de Miraru en la Store."""
     if plan not in OFERTAS:
         return {"ok": False, "motivo": "plan desconocido"}
+    if plan == "bienvenida" and not estado(refrescar_si_toca=False).get("oferta"):
+        return {"ok": False, "motivo": "oferta terminada"}
     if not empaquetado():
         webbrowser.open(f"https://apps.microsoft.com/detail/{APP_STORE_ID}")
         return {"ok": True, "modo": "web"}
@@ -336,6 +393,8 @@ def comprar(plan: str) -> dict:
             res = _esperar(op)
             # 0 = comprado, 1 = ya lo tenías: refrescar
             if int(getattr(res, "status", 9)) in (0, 1):
+                if plan == "bienvenida":
+                    oferta_usada()
                 return {"ok": True, "modo": "store", "estado": refrescar()}
             return {"ok": False, "modo": "store", "motivo": "cancelado"}
         except Exception as e:  # noqa: BLE001

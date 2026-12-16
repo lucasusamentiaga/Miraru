@@ -13,6 +13,16 @@ from __future__ import annotations
 # pasos (opcional): frases cortas → «Cómo empezar», numeradas.
 NOVEDADES: list[dict] = [
     {
+        "version": "2.18.43",
+        "titulo": "Plus, más fácil de probar",
+        "puntos": [
+            {"icono": "🎁", "titulo": "60 días de Plus por 1,09 €",
+             "texto": "Cuando acaba tu prueba gratis de Plus, durante 3 días puedes seguir 60 días más con un solo pago. No se renueva: al acabar sigues gratis, sin cancelar nada."},
+            {"icono": "🔔", "titulo": "Te avisamos antes",
+             "texto": "Una semana antes de que terminen tus 60 días te avisamos por si quieres seguir con el plan mensual o el anual."},
+        ],
+    },
+    {
         "version": "2.18.42",
         "titulo": "Más fino por dentro",
         "puntos": [

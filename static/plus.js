@@ -77,6 +77,8 @@
 .mplus-plan[aria-pressed="true"]::after{border-color:var(--accent,#7c3aed);background:var(--accent,#7c3aed)
   url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5l2.5 2.5L12 5.5' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/12px no-repeat}
 .mplus-plan .m{padding-right:24px}
+.mplus-plan.ancha{grid-column:1/-1;background:color-mix(in srgb,var(--accent,#7c3aed) 9%,var(--card2,#110e1c))}
+.mplus-plan.ancha .e{background:#e11d48}
 .mplus-plan .n{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted,#a49dc0)}
 .mplus-plan .p{display:block;font-size:20px;font-weight:800;letter-spacing:-.02em;margin-top:2px}
 .mplus-plan .e{position:absolute;top:-9px;right:10px;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:800;
@@ -210,7 +212,7 @@
     try { return new Date(ts * 1000).toLocaleDateString(lang, {day: 'numeric', month: 'long', year: 'numeric'}); }
     catch (e) { return new Date(ts * 1000).toLocaleDateString(); }
   }
-  function nombrePlan(p) { return tr(p === 'anual' ? 'Anual' : p === 'mensual' ? 'Mensual' : 'Plus'); }
+  function nombrePlan(p) { return tr(p === 'anual' ? 'Anual' : p === 'mensual' ? 'Mensual' : p === 'bienvenida' ? '60 días' : 'Plus'); }
   function abrirGestion(d) { window.open((d && d.gestionar) || 'https://account.microsoft.com/services', '_blank', 'noopener'); }
 
   async function post(url, body) {
@@ -562,7 +564,7 @@
       const ins = el('span', 'mplus-insignia');
       ins.textContent = '✓ ' + (enPrueba ? tr(enRegalo ? 'Regalo' : 'Prueba gratis') + ' · ' + d.prueba.dias + ' ' + tr(d.prueba.dias === 1 ? 'día' : 'días') : '') + (enPrueba ? '' : tr(lanzamiento ? 'Plus de estreno, gratis por ahora'
         : d.fuente === 'desarrollo' ? 'Plus activo (versión de desarrollo)'
-        : d.plan === 'anual' ? 'Plus activo · plan anual' : d.plan === 'mensual' ? 'Plus activo · plan mensual' : 'Plus activo'));
+        : d.plan === 'anual' ? 'Plus activo · plan anual' : d.plan === 'mensual' ? 'Plus activo · plan mensual' : d.plan === 'bienvenida' ? 'Plus activo · 60 días' : 'Plus activo'));
       ins.setAttribute('data-no-i18n', '');
       cab.append(ins);
     }
@@ -609,13 +611,14 @@
       cuerpo.append(lista, n);
     }
     if (comprando) {
-      let plan = (d.termino && d.termino.plan) || 'anual';
+      const conOferta = !!(d.oferta && !enPrueba && d.se_puede_comprar);
+      let plan = conOferta ? 'bienvenida' : ((d.termino && ['mensual', 'anual'].includes(d.termino.plan)) ? d.termino.plan : 'anual');
       const compra = el('section', 'mplus-compra');
       compra.setAttribute('aria-label', tr('Elige tu plan'));
       const planes = el('div', 'mplus-planes');
       planes.setAttribute('role', 'radiogroup');
       const tarjeta = (id, nombre, precio, extra) => {
-        const b = el('button', 'mplus-plan'); b.type = 'button';
+        const b = el('button', 'mplus-plan' + (id === 'bienvenida' ? ' ancha' : '')); b.type = 'button';
         b.setAttribute('role', 'radio');
         b.setAttribute('aria-checked', String(id === plan));
         b.setAttribute('aria-pressed', String(id === plan));
@@ -623,10 +626,11 @@
         const p = el('span', 'p'); p.textContent = precio; p.setAttribute('data-no-i18n', '');
         b.append(p);
         const m = el('span', 'm');
-        m.textContent = id === 'anual' ? '≈ 1,67 €/' + tr('mes') + ' · ' + tr('un solo pago al año') : tr('Cancelas cuando quieras');
+        m.textContent = id === 'anual' ? '≈ 1,67 €/' + tr('mes') + ' · ' + tr('un solo pago al año')
+          : id === 'bienvenida' ? tr('Un solo pago. No se renueva: al acabar sigues gratis.') : tr('Cancelas cuando quieras');
         m.setAttribute('data-no-i18n', '');
         b.append(m);
-        if (extra) b.append(el('span', 'e', extra));
+        if (extra) { const e = el('span', 'e', extra); e.setAttribute('data-no-i18n', ''); b.append(e); }
         b.onclick = () => {
           plan = id;
           planes.querySelectorAll('.mplus-plan').forEach(x => {
@@ -636,15 +640,21 @@
         };
         return b;
       };
+      if (conOferta) {
+        const hrs = d.oferta.horas;
+        planes.append(tarjeta('bienvenida', 'Bienvenida · 60 días', d.oferta.precio,
+          hrs > 24 ? tr('Solo') + ' ' + Math.ceil(hrs / 24) + ' ' + tr('días') : tr('Solo') + ' ' + hrs + ' h'));
+      }
       planes.append(tarjeta('mensual', 'Mensual', d.precios.mensual),
-                    tarjeta('anual', 'Anual', d.precios.anual, 'Ahorras un 33 %'));
+                    tarjeta('anual', 'Anual', d.precios.anual, tr('Ahorras un 33 %')));
       if (!d.se_puede_comprar) {
         compra.append(el('div', 'mplus-aviso',
           'Plus se compra en la Microsoft Store. Este Miraru no está instalado desde la Store: instálalo desde allí (tu lista se queda) y podrás activarlo.'));
       }
       const textoComprar = () => tr(enPrueba ? 'Seguir con Plus' : !d.se_puede_comprar ? 'Abrir Miraru en la Microsoft Store'
+                                    : plan === 'bienvenida' ? 'Empezar mis 60 días'
                                     : (d.termino || pruebaAcabada) ? 'Volver a Plus' : 'Hazte Plus') +
-        (d.se_puede_comprar ? ' · ' + (plan === 'anual' ? d.precios.anual : d.precios.mensual) : '');
+        (d.se_puede_comprar ? ' · ' + (d.precios[plan] || d.precios.anual) : '');
       const comprar = el('button', 'mplus-comprar');
       comprar.setAttribute('data-no-i18n', '');
       comprar.textContent = textoComprar();
@@ -660,6 +670,9 @@
           cerrar(); abrir();
         } else if (r.ok && r.d && r.d.modo !== 'store') {
           aviso('Se ha abierto la Microsoft Store');
+        } else if (r.d && r.d.motivo === 'oferta terminada') {
+          aviso('La oferta de bienvenida ya terminó.', 'err');
+          cerrar(); abrir();
         } else if (r.d && r.d.motivo === 'cancelado') {
           aviso('Compra cancelada: no se te ha cobrado nada.', 'err');
         } else {
@@ -708,14 +721,18 @@
     const dl = el('dl');
     const fila = (k, v, clase) => { const dd = el('dd', clase || ''); dd.textContent = v; dd.setAttribute('data-no-i18n', ''); dl.append(el('dt', '', k), dd); };
     fila('Plan', nombrePlan(d.plan) + (d.plan ? ' · ' + d.precios[d.plan] : ''));
+    const unaVez = d.plan === 'bienvenida';
     if (d.caduca) {
       const dias = Math.ceil((d.caduca * 1000 - Date.now()) / 86400000);
-      fila('Próxima renovación', fecha(d.caduca) + (dias > 0 && dias <= 7 ? ' (' + tr('en') + ' ' + dias + ' ' + tr(dias === 1 ? 'día' : 'días') + ')' : ''),
+      fila(unaVez ? 'Termina' : 'Próxima renovación', fecha(d.caduca) + (dias > 0 && dias <= 7 ? ' (' + tr('en') + ' ' + dias + ' ' + tr(dias === 1 ? 'día' : 'días') + ')' : ''),
            dias > 0 && dias <= 7 ? 'pronto' : '');
     }
     caja.append(dl,
-      el('p', '', 'Se renueva sola en esa fecha con el mismo precio. Si la cancelas, sigues teniendo Plus hasta entonces. Unos días antes te avisamos aquí y, si tienes los avisos en el móvil, también allí.'));
-    caja.append(boton('Gestionar o cancelar', 'p', () => abrirGestion(d)),
+      el('p', '', unaVez
+        ? 'Lo pagaste una vez: no se renueva y no hay nada que cancelar. Una semana antes de que termine te avisamos por si quieres seguir con un plan.'
+        : 'Se renueva sola en esa fecha con el mismo precio. Si la cancelas, sigues teniendo Plus hasta entonces. Unos días antes te avisamos aquí y, si tienes los avisos en el móvil, también allí.'));
+    if (!unaVez) caja.append(boton('Gestionar o cancelar', 'p', () => abrirGestion(d)));
+    caja.append(
       boton('Comprobar ahora', '', async () => {
         const r = await post('/api/plus/refrescar');
         if (r.d) _guardar(r.d);
@@ -736,6 +753,10 @@
     if (d && d.fuente === 'prueba' && d.prueba && d.prueba.dias <= 2 && !d.recordatorio) {
       d = Object.assign({}, d, {recordatorio: {dias: d.prueba.dias, fecha: d.prueba.fin, plan: 'prueba'}});
     }
+    // v2.18.43: la oferta de bienvenida se enseña una vez (por sesión) mientras dura.
+    if (d && !d.plus && d.oferta && d.se_puede_comprar && !d.recordatorio) {
+      d = Object.assign({}, d, {recordatorio: {dias: 0, horas: d.oferta.horas, fecha: d.oferta.fin, plan: 'oferta'}});
+    }
     if (!d || !d.recordatorio || document.querySelector('.mplus-recuerda')) return;
     let visto = false;
     try { visto = sessionStorage.getItem('mplus_recuerda') === '1'; } catch (e) {}
@@ -747,17 +768,28 @@
     const r = d.recordatorio;
     const caja = el('div', 'mplus-recuerda');
     caja.setAttribute('role', 'status');
-    const esPrueba = r.plan === 'prueba';
-    const t = el('b'); t.textContent = '✨ ' + tr(esPrueba ? 'Tu prueba de Plus termina pronto' : 'Tu Miraru Plus se renueva pronto');
+    const esOferta = r.plan === 'oferta', esFin = r.plan === 'bienvenida';
+    const esPrueba = r.plan === 'prueba' || esOferta;
+    const t = el('b');
+    t.textContent = esOferta ? '🎁 ' + tr('Oferta de bienvenida') : '✨ ' + tr(r.plan === 'prueba' ? 'Tu prueba de Plus termina pronto'
+      : esFin ? 'Tus 60 días de Plus terminan pronto' : 'Tu Miraru Plus se renueva pronto');
+    t.setAttribute('data-no-i18n', '');
     const p = el('p');
-    p.textContent = esPrueba
+    p.textContent = esOferta
+      ? tr('60 días de Plus por') + ' ' + d.precios.bienvenida + '. ' + tr('Un solo pago, sin renovación.') + ' ' +
+        tr('Solo durante') + ' ' + (r.horas > 24 ? Math.ceil(r.horas / 24) + ' ' + tr('días') : r.horas + ' h') + '.'
+      : esFin
+      ? tr('Terminan el') + ' ' + fecha(r.fecha) + ' (' + tr('en') + ' ' + r.dias + ' ' + tr(r.dias === 1 ? 'día' : 'días') + '). ' +
+        tr('No se renuevan solos: si quieres seguir, elige un plan.')
+      : esPrueba
       ? tr('Te quedan') + ' ' + r.dias + ' ' + tr(r.dias === 1 ? 'día' : 'días') + ' ' + tr('de prueba gratis. Si quieres seguir con Saltar opening, los avisos en el móvil y lo demás, elige un plan.')
       : tr('Tu plan') + ' ' + nombrePlan(r.plan).toLowerCase() + ' ' + tr('se renueva el') + ' ' + fecha(r.fecha) +
         ' (' + tr('en') + ' ' + r.dias + ' ' + tr(r.dias === 1 ? 'día' : 'días') + '). ' +
         tr('Si no quieres renovarlo, cancélalo antes desde tu cuenta de Microsoft.');
     p.setAttribute('data-no-i18n', '');
     const listo = () => { caja.remove(); try { sessionStorage.setItem('mplus_recuerda', '1'); } catch (e) {} if (!esPrueba) post('/api/plus/recordatorio/visto'); };
-    caja.append(t, p, esPrueba ? boton('Ver planes', 'p', () => { listo(); abrir(); })
+    caja.append(t, p, esOferta ? boton('Ver la oferta', 'p', () => { listo(); abrir(); })
+                    : (esPrueba || esFin) ? boton('Ver planes', 'p', () => { listo(); abrir(); })
                                 : boton('Gestionar suscripción', 'p', () => { abrirGestion(d); listo(); }), boton('Entendido', '', listo));
     document.body.append(caja);
     // Si luego se abre otra ventana (el recorrido, Novedades…), se aparta hasta que se cierre.
