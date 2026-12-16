@@ -164,6 +164,26 @@
 .mplus-ventajas.compacta .i{font-size:17px}
 .mplus-ventajas.compacta b{font-size:13px}
 .mplus-ventajas.compacta small{font-size:12px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.mplus-cmp{width:100%;border-collapse:collapse;margin:0 0 18px;font-size:13px}
+.mplus-cmp th{font-size:12px;font-weight:700;color:var(--muted,#a49dc0);text-align:center;padding:0 0 8px;width:64px}
+.mplus-cmp th:first-child{text-align:left;width:auto}
+.mplus-cmp th.plus{color:var(--accent-light,#a78bfa)}
+[data-theme="light"] .mplus-cmp th.plus{color:var(--accent,#7c3aed)}
+.mplus-cmp td{padding:7px 0;border-top:1px solid var(--border,#2b2542);vertical-align:middle}
+.mplus-cmp td.si,.mplus-cmp td.no{text-align:center;font-weight:800}
+.mplus-cmp td.si{color:#34d399}
+.mplus-cmp td.no{color:var(--muted,#a49dc0);opacity:.7}
+.mplus-cmp td.si.plus{background:color-mix(in srgb,var(--accent,#7c3aed) 9%,transparent)}
+.mplus-cmp tr.solo-plus td:first-child{font-weight:650}
+.mplus-cmp tr.solo-plus.foco td{background:color-mix(in srgb,var(--accent,#7c3aed) 12%,transparent)}
+.mplus-cmp .f{display:flex;align-items:flex-start;gap:8px;padding-right:8px}
+.mplus-cmp thead th:first-child{font-size:13px;color:var(--fg,#edecf4)}
+.mplus-cmp .i{flex:none;width:22px;text-align:center;line-height:1.35}
+.mplus-cmp .c{min-width:0;line-height:1.35}
+.mplus-cmp small{display:block;font-size:11.5px;font-weight:400;color:var(--muted,#a49dc0);margin-top:1px;
+  display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+.mplus-cmp tr.sep td{border-top:1px solid var(--border,#2b2542)}
+[data-theme="light"] .mplus-cmp td.si{color:#047857}
 .mplus-pie{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-top:6px;
   padding-top:14px;border-top:1px solid var(--border,#2b2542)}
 .mplus-pie .mplus-btn{margin:0}
@@ -212,6 +232,8 @@
     try { return new Date(ts * 1000).toLocaleDateString(lang, {day: 'numeric', month: 'long', year: 'numeric'}); }
     catch (e) { return new Date(ts * 1000).toLocaleDateString(); }
   }
+  // Los precios vienen en español («2,49 €/mes»): la unidad se traduce.
+  function precio(p) { return String(p || '').replace(/\/(mes|año)$/, (m, u) => '/' + tr(u)); }
   function nombrePlan(p) { return tr(p === 'anual' ? 'Anual' : p === 'mensual' ? 'Mensual' : p === 'bienvenida' ? '60 días' : 'Plus'); }
   function abrirGestion(d) { window.open((d && d.gestionar) || 'https://account.microsoft.com/services', '_blank', 'noopener'); }
 
@@ -605,7 +627,7 @@
 
     if (lanzamiento) {
       const n = el('p', 'mplus-nota');
-      n.textContent = tr('Cuando abra la venta costará') + ' ' + d.precios.mensual + ' · ' + d.precios.anual + '. ' +
+      n.textContent = tr('Cuando abra la venta costará') + ' ' + precio(d.precios.mensual) + ' · ' + precio(d.precios.anual) + '. ' +
                       tr('Lo de siempre seguirá gratis.');
       n.setAttribute('data-no-i18n', '');
       cuerpo.append(lista, n);
@@ -626,7 +648,7 @@
         const p = el('span', 'p'); p.textContent = precio; p.setAttribute('data-no-i18n', '');
         b.append(p);
         const m = el('span', 'm');
-        m.textContent = id === 'anual' ? '≈ 1,67 €/' + tr('mes') + ' · ' + tr('un solo pago al año')
+        m.textContent = id === 'anual' ? (d.precios.eur ? '≈ 1,67 €/' + tr('mes') + ' · ' : '') + tr('un solo pago al año')
           : id === 'bienvenida' ? tr('Un solo pago. No se renueva: al acabar sigues gratis.') : tr('Cancelas cuando quieras');
         m.setAttribute('data-no-i18n', '');
         b.append(m);
@@ -645,8 +667,8 @@
         planes.append(tarjeta('bienvenida', 'Bienvenida · 60 días', d.oferta.precio,
           hrs > 24 ? tr('Solo') + ' ' + Math.ceil(hrs / 24) + ' ' + tr('días') : tr('Solo') + ' ' + hrs + ' h'));
       }
-      planes.append(tarjeta('mensual', 'Mensual', d.precios.mensual),
-                    tarjeta('anual', 'Anual', d.precios.anual, tr('Ahorras un 33 %')));
+      planes.append(tarjeta('mensual', 'Mensual', precio(d.precios.mensual)),
+                    tarjeta('anual', 'Anual', precio(d.precios.anual), tr('Ahorras un 33 %')));
       if (!d.se_puede_comprar) {
         compra.append(el('div', 'mplus-aviso',
           'Plus se compra en la Microsoft Store. Este Miraru no está instalado desde la Store: instálalo desde allí (tu lista se queda) y podrás activarlo.'));
@@ -654,7 +676,7 @@
       const textoComprar = () => tr(enPrueba ? 'Seguir con Plus' : !d.se_puede_comprar ? 'Abrir Miraru en la Microsoft Store'
                                     : plan === 'bienvenida' ? 'Empezar mis 60 días'
                                     : (d.termino || pruebaAcabada) ? 'Volver a Plus' : 'Hazte Plus') +
-        (d.se_puede_comprar ? ' · ' + (d.precios[plan] || d.precios.anual) : '');
+        (d.se_puede_comprar ? ' · ' + precio(d.precios[plan] || d.precios.anual) : '');
       const comprar = el('button', 'mplus-comprar');
       comprar.setAttribute('data-no-i18n', '');
       comprar.textContent = textoComprar();
@@ -684,9 +706,10 @@
         .forEach(t => garantias.append(el('li', '', t)));
       compra.append(planes, comprar, garantias);
       cuerpo.append(compra);
-      if (!lanzamiento) {
-        const tit = el('h3', 'mplus-tit', enPrueba ? 'Lo que estás probando' : 'Lo que añade Plus');
-        cuerpo.append(tit, lista);
+      if (!lanzamiento && enPrueba) {
+        cuerpo.append(el('h3', 'mplus-tit', 'Lo que estás probando'), lista);
+      } else if (!lanzamiento) {
+        cuerpo.append(comparar(d, foco));
       }
       const pie = el('div', 'mplus-pie');
       if (d.se_puede_comprar) {
@@ -714,13 +737,54 @@
     if (f) f.scrollIntoView({block: 'nearest'});
   }
 
+  // v2.18.44: «Gratis y Plus»: lo que ya tienes gratis y lo que añade Plus, en una tabla.
+  const GRATIS = [
+    ['📚', 'Tu lista de anime, manga, series y pelis'],
+    ['📅', 'Calendario de estrenos y avisos en Windows'],
+    ['🧩', 'Extensión que apunta lo que ves'],
+    ['📊', 'Estadísticas, logros y «¿Qué veo?»'],
+    ['📥', 'Importar de AniList, MyAnimeList y Netflix'],
+    ['☁️', 'Copia de seguridad en tu nube'],
+  ];
+  function comparar(d, foco) {
+    const t = el('table', 'mplus-cmp');
+    const cab = el('tr');
+    const th0 = el('th', '', 'Gratis y Plus'); th0.scope = 'col';
+    const th1 = el('th', '', 'Gratis'); th1.scope = 'col';
+    const th2 = el('th', 'plus', 'Plus'); th2.scope = 'col'; th2.setAttribute('data-no-i18n', '');
+    cab.append(th0, th1, th2);
+    const thead = el('thead'); thead.append(cab);
+    const tb = el('tbody');
+    const fila = (icono, txt, gratis, extra) => {
+      const tr = el('tr', gratis ? '' : 'solo-plus' + (extra && extra.foco ? ' foco' : ''));
+      const td = el('td');
+      const i = el('span', 'i', icono); i.setAttribute('aria-hidden', 'true');
+      const c = el('div', 'c'); c.append(el('span', 't', txt));
+      if (extra && extra.texto) c.append(el('small', '', extra.texto));
+      const f = el('div', 'f'); f.append(i, c); td.append(f);
+      const g = el('td', gratis ? 'si' : 'no', gratis ? '✓' : '—');
+      g.setAttribute('aria-label', tr2(gratis ? 'Incluido' : 'No incluido'));
+      const p = el('td', 'si plus', '✓'); p.setAttribute('aria-label', tr2('Incluido'));
+      tr.append(td, g, p);
+      tb.append(tr);
+    };
+    GRATIS.forEach(([i, txt]) => fila(i, txt, true));
+    (d.ventajas || []).forEach((v, n) => {
+      fila(v.icono, v.titulo, false, {texto: v.texto, foco: v.id === foco});
+      if (n === 0) tb.lastChild.classList.add('sep');
+    });
+    t.append(thead, tb);
+    return t;
+  }
+  function tr2(s) { return tr(s); }
+
   // v2.18.8: «Tu suscripción»: plan, cuándo se renueva y dónde gestionarla.
   function tuSuscripcion(d, cerrar) {
     const caja = el('section', 'mplus-sub');
     caja.append(el('h3', '', 'Tu suscripción'));
     const dl = el('dl');
     const fila = (k, v, clase) => { const dd = el('dd', clase || ''); dd.textContent = v; dd.setAttribute('data-no-i18n', ''); dl.append(el('dt', '', k), dd); };
-    fila('Plan', nombrePlan(d.plan) + (d.plan ? ' · ' + d.precios[d.plan] : ''));
+    fila('Plan', nombrePlan(d.plan) + (d.plan ? ' · ' + precio(d.precios[d.plan]) : ''));
     const unaVez = d.plan === 'bienvenida';
     if (d.caduca) {
       const dias = Math.ceil((d.caduca * 1000 - Date.now()) / 86400000);

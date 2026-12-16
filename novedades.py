@@ -13,11 +13,21 @@ from __future__ import annotations
 # pasos (opcional): frases cortas → «Cómo empezar», numeradas.
 NOVEDADES: list[dict] = [
     {
+        "version": "2.18.44",
+        "titulo": "Plus más claro",
+        "puntos": [
+            {"icono": "⚖️", "titulo": "Gratis y Plus, de un vistazo",
+             "texto": "La ventana de Plus enseña en una tabla todo lo que ya tienes gratis y lo que añade Plus."},
+            {"icono": "💱", "titulo": "Precios en tu moneda",
+             "texto": "Los precios de Plus salen en la moneda de tu país, igual que te los cobra la Microsoft Store."},
+        ],
+    },
+    {
         "version": "2.18.43",
         "titulo": "Plus, más fácil de probar",
         "puntos": [
-            {"icono": "🎁", "titulo": "60 días de Plus por 1,09 €",
-             "texto": "Cuando acaba tu prueba gratis de Plus, durante 3 días puedes seguir 60 días más con un solo pago. No se renueva: al acabar sigues gratis, sin cancelar nada."},
+            {"icono": "🎁", "titulo": "60 días de Plus a precio de bienvenida",
+             "texto": "Cuando acaba tu prueba gratis de Plus, durante 3 días puedes seguir 60 días más con un solo pago, por menos de la mitad que un mes. No se renueva: al acabar sigues gratis, sin cancelar nada."},
             {"icono": "🔔", "titulo": "Te avisamos antes",
              "texto": "Una semana antes de que terminen tus 60 días te avisamos por si quieres seguir con el plan mensual o el anual."},
         ],

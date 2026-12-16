@@ -1,5 +1,15 @@
 # Changelog
 
+## v2.18.44 — «Gratis y Plus» y precios en tu moneda
+
+- **Tabla «Gratis y Plus»** (`comparar` en `static/plus.js`): sustituye la lista compacta en la ventana de compra; lo
+  gratis (✓ ✓) y lo de Plus (— ✓) con su explicación en una línea. Durante la prueba sigue la lista con sus ajustes.
+- **Precios en la moneda del país** (`plus.precios`, config `plus_precios_locales`): al preguntar a la Store se guarda
+  `price.formatted_price` de cada complemento; sin Store, los de España. La unidad «/mes» «/año» se traduce y el
+  «≈ 1,67 €/mes» solo sale en euros.
+- Capturas de Plus para la ficha de la Store en 5 idiomas (`packaging/capturas-store/plus_*.png`), sin precios.
+- Novedad de la 2.18.43 sin precio fijo en euros; francés de la oferta tuteando como el resto de la ventana.
+
 ## v2.18.43 — Oferta de bienvenida de Plus (60 días)
 
 - **Oferta de bienvenida** (`plus.oferta`): complemento duradero `miraru_plus_bienvenida` (60 días, 1,09 €, oculto en

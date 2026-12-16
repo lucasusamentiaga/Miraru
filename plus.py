@@ -135,7 +135,7 @@ def activo() -> bool:
 def estado(refrescar_si_toca: bool = True) -> dict:
     """{plus, fuente, plan, caduca, se_puede_comprar, precios, ventajas}."""
     abierta = venta_abierta()
-    base = {"precios": PRECIOS, "ventajas": VENTAJAS, "se_puede_comprar": empaquetado() and abierta,
+    base = {"precios": precios(), "ventajas": VENTAJAS, "se_puede_comprar": empaquetado() and abierta,
             "venta_abierta": abierta, "gestionar": GESTIONAR, "recordatorio": None,
             "comprobado": 0, "termino": None}
     if os.environ.get("MIRARU_PLUS") == "1" or desde_codigo():
@@ -205,6 +205,43 @@ def prueba(d: dict | None = None, ahora: float | None = None) -> dict | None:
     return {"activa": ahora < fin, "fin": fin, "dias": max(0, int(-(-(fin - ahora) // 86400)))}
 
 
+# ── Precios en la moneda de cada país ───────────────────────────────────────
+# v2.18.44: la Store cobra en la moneda del país (2,49 € pasa a ser p. ej. $2.99
+# o R$ 12,90). Al preguntar a la Store se guarda su precio formateado y la
+# ventana de Plus enseña ese; sin él (sin Store o sin red), el de España.
+CLAVE_PRECIOS = "plus_precios_locales"
+_SUFIJO = {"mensual": "/mes", "anual": "/año", "bienvenida": ""}
+
+
+def precios() -> dict:
+    try:
+        loc = json.loads(db.get_config(CLAVE_PRECIOS) or "{}") or {}
+    except (ValueError, TypeError):
+        loc = {}
+    out = dict(PRECIOS)
+    for plan, txt in loc.items():
+        if plan in out and isinstance(txt, str) and txt.strip():
+            out[plan] = txt.strip() + _SUFIJO.get(plan, "")
+    out["local"] = bool(loc)
+    out["eur"] = all("€" in v for k, v in out.items() if k in PRECIOS)
+    return out
+
+
+def _guardar_precios_store() -> None:
+    """Pide a la Store el precio de cada complemento en la moneda del usuario."""
+    ctx = _contexto()
+    r = _esperar(ctx.get_associated_store_products_async(["Durable"]))
+    tokens = {v: k for k, v in OFERTAS.items()}
+    loc = {}
+    for _sid, prod in (r.products or {}).items():
+        plan = tokens.get(getattr(prod, "in_app_offer_token", "") or "")
+        precio = getattr(getattr(prod, "price", None), "formatted_price", "") or ""
+        if plan and precio:
+            loc[plan] = precio
+    if loc:
+        db.set_config(CLAVE_PRECIOS, json.dumps(loc, ensure_ascii=False))
+
+
 # ── Oferta de bienvenida (60 días) ───────────────────────────────────────────
 def _oferta_leer() -> dict:
     try:
@@ -230,7 +267,7 @@ def oferta(ahora: float | None = None) -> dict | None:
     fin = inicio + OFERTA_HORAS * 3600
     if ahora >= fin:
         return None
-    return {"plan": "bienvenida", "precio": PRECIOS["bienvenida"], "dias": BIENVENIDA_DIAS,
+    return {"plan": "bienvenida", "precio": precios()["bienvenida"], "dias": BIENVENIDA_DIAS,
             "fin": fin, "horas": max(1, int(-(-(fin - ahora) // 3600)))}
 
 
@@ -308,6 +345,10 @@ def refrescar() -> dict:
             elif antes.get("termino"):
                 nuevo["termino"] = antes["termino"]
         _guardar(nuevo)
+        try:
+            _guardar_precios_store()
+        except Exception as e:  # noqa: BLE001
+            log.info("Plus: precios de la Store: %s", e)
     if plus and plan == "bienvenida" and not _oferta_leer().get("usada"):
         oferta_usada()
     if plus and caduca:
