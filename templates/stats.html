@@ -58,6 +58,44 @@ main{padding:20px;max-width:900px;margin:0 auto}
 .tt-ley li{display:flex;align-items:center;gap:7px;color:var(--fg)}
 .tt-ley i{width:10px;height:10px;border-radius:3px;background:var(--c);flex:none}
 .tt-ley small{color:var(--muted);font-variant-numeric:tabular-nums}
+/* v2.18.41: «∑ Total» con más cifras */
+.tx-apartados{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:12px;margin-bottom:16px}
+.tx-ap{display:flex;flex-direction:column;gap:8px;padding:16px;border-radius:var(--r-md,14px);background:var(--card);border:1px solid var(--border);color:var(--fg);text-decoration:none;transition:border-color .16s,background .16s}
+.tx-ap:hover,.tx-ap:focus-visible{border-color:var(--accent2);background:var(--card2)}
+.tx-ap-t{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px}
+.tx-ap-n{font:800 28px/1 var(--font-display);letter-spacing:-.01em}
+.tx-ap-n small{font:600 12.5px var(--font-ui,inherit);color:var(--muted);margin-left:6px;letter-spacing:0}
+.tx-prog{height:6px;border-radius:3px;background:var(--border);overflow:hidden}
+.tx-prog i{display:block;height:100%;border-radius:3px;background:var(--grad-accent)}
+.tx-ap-m{font-size:12.5px;color:var(--muted)}
+.tx-cols{display:flex;align-items:flex-end;gap:6px;height:150px;padding-top:8px}
+.tx-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end;min-width:0;cursor:default}
+.tx-col b{display:block;width:100%;max-width:34px;border-radius:4px 4px 0 0;background:var(--accent2);min-height:2px;transition:filter .15s}
+.tx-col.cero b{background:var(--border)}
+.tx-col:hover b,.tx-col:focus-visible b{filter:brightness(1.2)}
+.tx-col:focus-visible{outline:2px solid var(--accent2);outline-offset:2px;border-radius:4px}
+.tx-col span{font-size:11px;color:var(--muted);white-space:nowrap}
+.tx-filas{display:flex;flex-direction:column;gap:8px}
+.tx-fila{display:grid;grid-template-columns:minmax(70px,30%) 1fr auto;gap:10px;align-items:center;font-size:13px}
+.tx-fila .bar{height:10px;border-radius:0 4px 4px 0;background:var(--border-soft,var(--border));overflow:hidden}
+.tx-fila .bar i{display:block;height:100%;background:var(--accent2);border-radius:0 4px 4px 0}
+.tx-fila em{font-style:normal;color:var(--muted);font-variant-numeric:tabular-nums}
+.tx-fila>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tx-rachas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
+.tx-r{padding:12px;border-radius:12px;background:var(--card2);border:1px solid var(--border-soft,var(--border))}
+.tx-r b{display:block;font:800 22px/1.1 var(--font-display)}
+.tx-r small{font-size:12px;color:var(--muted)}
+.tx-tiempo li{display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:center;list-style:none}
+.tx-tiempo{padding:0;margin:0;display:flex;flex-direction:column;gap:10px}
+.tx-tiempo img{width:34px;height:48px;border-radius:6px;object-fit:cover;background:var(--card2)}
+.tx-tiempo .t{display:flex;flex-direction:column;gap:4px;min-width:0}
+.tx-tiempo .t a{color:var(--fg);font-weight:600;font-size:13px;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tx-tiempo .t a:hover{text-decoration:underline}
+.tx-tiempo .l{display:flex;align-items:center;gap:8px}
+.tx-tiempo .l .bar{flex:1;height:8px;border-radius:0 4px 4px 0;background:var(--border-soft,var(--border));overflow:hidden}
+.tx-tiempo .l .bar i{display:block;height:100%;background:var(--accent2)}
+.tx-tiempo .l em{font-style:normal;font-size:12px;color:var(--muted);white-space:nowrap}
+.tx-nota{font-size:12.5px;color:var(--muted);margin:10px 0 0}
 .tt-tip{position:fixed;z-index:50;pointer-events:none;padding:7px 10px;border-radius:9px;background:var(--card);border:1px solid var(--border);
   font-size:12px;color:var(--fg);box-shadow:0 8px 24px -8px rgba(0,0,0,.6)}
 .tt-tabla{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:10px}
@@ -408,14 +446,14 @@ a.anime-row:hover{background:var(--card2)}
 <!-- Sistema visual unificado (theme.css) -->
 <link rel="stylesheet" href="/static/theme.css">
 <script src="/static/customize.js"></script>
-<script src="/static/mascota.js?v=2.18.40" defer></script>
-<script src="/static/tour.js?v=2.18.40" defer></script>
+<script src="/static/mascota.js?v=2.18.41" defer></script>
+<script src="/static/tour.js?v=2.18.41" defer></script>
 <script src="/static/i18n-dom.js" defer></script>
 <script src="/static/dialogos.js" defer></script>
 </head>
 <body>
 <header>
-  <a href="/" title="Menú de inicio" aria-label="Miraru: menú de inicio" style="display:contents"><img src="/static/logo.png?v=2.18.40" alt="" onerror="this.style.display='none'"></a>
+  <a href="/" title="Menú de inicio" aria-label="Miraru: menú de inicio" style="display:contents"><img src="/static/logo.png?v=2.18.41" alt="" onerror="this.style.display='none'"></a>
   <h1 id="h-stats">Estadísticas</h1>
   <a href="/api/export/share" id="btn-compartir" class="back-btn" style="margin-left:auto"
      title="Descarga una página HTML con toda tu biblioteca para compartir o subir a GitHub Pages">🔗 Compartir biblioteca</a>
@@ -440,7 +478,7 @@ a.anime-row:hover{background:var(--card2)}
       <div class="value" id="k-titulos">–</div>
       <div class="label">Títulos vistos</div>
     </button>
-    <div class="kpi">
+    <div class="kpi" id="kpi-eps">
       <div class="kpi-icon">▶️</div>
       <div class="value" id="k-eps">–</div>
       <div class="label" id="lbl-eps">Episodios vistos</div>
@@ -772,6 +810,15 @@ async function loadStats() {
     const sub = document.getElementById('k-eps-sub');
     sub.textContent = (window.miraruTraducir ? miraruTraducir('con las veces que repetiste') : 'con las veces que repetiste');
     sub.hidden = false;
+    // v2.18.41: si has repetido algo, la cifra se abre en la lista de lo que más veces has visto
+    const k = document.getElementById('kpi-eps');
+    if (k && !k.dataset.lista) {
+      k.dataset.lista = '1';
+      k.classList.add('kpi-btn'); k.tabIndex = 0; k.setAttribute('role', 'button');
+      k.title = _trS('Ver lo que has visto más de una vez');
+      k.onclick = () => abrirListaKpi('repetidos');
+      k.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abrirListaKpi('repetidos'); } };
+    }
   }
   document.getElementById('k-score').textContent = d.avg_score || '–';
   document.getElementById('k-genre').textContent = d.favorite_genre || '–';
@@ -1165,6 +1212,9 @@ const _LISTAS_KPI = {
   // v2.18.38: los que cuenta «Títulos vistos» (una saga = uno)
   titulos:       {t: 'Títulos vistos', ico: '🗂️', vacio: 'Aún no has terminado ningún título.'},
   titulos_total: {t: 'Títulos vistos', ico: '🗂️', vacio: 'Aún no has terminado ningún título.'},
+  // v2.18.41: lo que has visto más de una vez, de más a menos
+  repetidos:       {t: 'Lo que más veces has visto', ico: '🔁', vacio: 'Aún no has repetido ningún anime.'},
+  repetidos_total: {t: 'Lo que más veces has visto', ico: '🔁', vacio: 'Aún no has repetido nada.'},
 };
 const _trS = s => (window.miraruTraducir ? window.miraruTraducir(s) : s);
 const _IR_TIPO = {anime: n => '/app#anime=' + encodeURIComponent(n), manga: n => '/manga#anime=' + encodeURIComponent(n),
@@ -1180,6 +1230,26 @@ async function abrirListaKpi(tipo) {
       filas = (w.vistos_anio || []).map(a => ({nombre: a.nombre, imagen: a.imagen, meta: a.episodios + ' ' + (a.episodios === 1 ? 'episodio' : 'episodios') + ' este año'
         + (a.completado ? ' · ' + (window.miraruTraducir ? window.miraruTraducir('terminado') : 'terminado')
            : Number(a.vas_por || 0) > a.episodios ? ' · ' + (window.miraruTraducir ? window.miraruTraducir('vas por el ep {n}') : 'vas por el ep {n}').replace('{n}', a.vas_por) : '')}));
+    } else if (tipo.startsWith('repetidos')) {
+      const d = await (await fetch('/api/animes/slim', {cache: 'no-store'})).json();
+      const veces = n => _trS('Visto {n} veces').replace('{n}', n);
+      filas = (d.animes || []).filter(a => (a.tipo || 'anime') !== 'manga' && Number(a.revisionados || 0) > 0)
+        .map(a => {
+          const v = Math.min(25, Number(a.revisionados) + 1), tot = parseInt(a.capitulos) || 0;
+          return {nombre: a.nombre, imagen: a.imagen, v,
+                  meta: [veces(v), tot ? _trS('{n} episodios en total').replace('{n}', (tot * v).toLocaleString('es-ES')) : ''].filter(Boolean).join(' · ')};
+        });
+      if (tipo === 'repetidos_total') {
+        try {
+          const m = await (await fetch('/api/media', {cache: 'no-store'})).json();
+          (m.media || []).filter(x => Number(x.rewatches || 0) > 0).forEach(x => {
+            const v = Number(x.rewatches) + 1;
+            filas.push({nombre: x.titulo, imagen: x.imagen, v, href: '/peliculas',
+                        meta: veces(v) + ' · ' + _trS(x.tipo === 'serie' ? 'Serie' : 'Película')});
+          });
+        } catch (_) {}
+      }
+      filas.sort((a, b) => b.v - a.v || a.nombre.localeCompare(b.nombre, 'es'));
     } else if (tipo.startsWith('titulos')) {
       const d = await (await fetch('/api/stats/titulos-vistos?ambito=' + (tipo === 'titulos_total' ? 'total' : 'anime'), {cache: 'no-store'})).json();
       filas = (d.titulos || []).map(f => {
@@ -2037,7 +2107,7 @@ async function _pintarTotal() {
   const kp = document.createElement('div'); kp.className = 'grid vo-kpis'; kp.style.marginBottom = '16px';
   kp.append(_voKpi('🗂️', fmt(d.titulos_vistos), 'Títulos vistos', () => abrirListaKpi('titulos_total')), _voKpi('▶️', fmt(d.episodios), 'Episodios vistos'),
             _voKpi('🎬', fmt(d.peliculas), 'Películas vistas'), _voKpi('📄', fmt(d.capitulos), 'Capítulos leídos'),
-            _voKpi('🔁', fmt(d.revisiones), 'Veces que repetiste algo'), _voKpi('⭐', d.nota_media ? String(d.nota_media).replace('.', ',') : '–', 'Nota media'),
+            _voKpi('🔁', fmt(d.revisiones), 'Veces que repetiste algo', d.revisiones ? () => abrirListaKpi('repetidos_total') : null), _voKpi('⭐', d.nota_media ? String(d.nota_media).replace('.', ',') : '–', 'Nota media'),
             _voKpi('📚', fmt(d.titulos), 'Títulos en tu biblioteca'), _voKpi('🏆', fmt(d.terminados), 'Terminados'));
   cont.append(kp);
   // Géneros + mejor valorados
@@ -2048,10 +2118,158 @@ async function _pintarTotal() {
     const c = document.createElement('span'); c.className = 'count'; c.textContent = '×' + n;
     pill.append(document.createTextNode(g + ' '), c); gc.append(pill);
   });
-  const hrefDe = a => a.tipo === 'media' ? '/peliculas' : a.tipo === 'manga' ? '/manga' : '/app#anime=' + encodeURIComponent(a.nombre);
-  dos.append(_voSeccion('Tus géneros', gc),
-             _voSeccion('Lo mejor de todo', _voLista(d.top || [], (a, i) => makeAnimeRow(a, true, {rank: i + 1, href: hrefDe(a)}))));
+  const hrefDe = a => a.tipo === 'media' ? '/peliculas' : a.tipo === 'manga' ? '/manga#anime=' + encodeURIComponent(a.nombre) : '/app#anime=' + encodeURIComponent(a.nombre);
+  _pintarTotalExtra(cont, d, hrefDe, gc);
+  dos.className = '';
+  dos.append(_voSeccion('Lo mejor de todo', _voLista(d.top || [], (a, i) => makeAnimeRow(a, true, {rank: i + 1, href: hrefDe(a)}))));
   cont.append(dos);
+}
+
+// v2.18.41: más cifras en «∑ Total», en gráficos sencillos de un solo color.
+function _txTip() {
+  let t = document.getElementById('tx-tip');
+  if (!t) { t = document.createElement('div'); t.id = 'tx-tip'; t.className = 'tt-tip'; t.hidden = true; document.body.append(t); }
+  return t;
+}
+function _txHover(el, texto) {
+  const tip = _txTip();
+  const ver = () => { tip.textContent = texto; tip.hidden = false; const r = el.getBoundingClientRect();
+    tip.style.left = Math.min(innerWidth - tip.offsetWidth - 8, Math.max(8, r.left + r.width / 2 - tip.offsetWidth / 2)) + 'px';
+    tip.style.top = Math.max(8, r.top - tip.offsetHeight - 8) + 'px'; };
+  el.tabIndex = 0; el.setAttribute('aria-label', texto);
+  el.addEventListener('mouseenter', ver); el.addEventListener('focus', ver);
+  el.addEventListener('mouseleave', () => { tip.hidden = true; }); el.addEventListener('blur', () => { tip.hidden = true; });
+}
+function _txColumnas(datos) {           // [{et, v, txt}]
+  const max = Math.max(1, ...datos.map(x => x.v));
+  const c = document.createElement('div'); c.className = 'tx-cols'; c.setAttribute('role', 'list');
+  datos.forEach(x => {
+    const col = document.createElement('div'); col.className = 'tx-col' + (x.v ? '' : ' cero'); col.setAttribute('role', 'listitem');
+    const b = document.createElement('b'); b.style.height = Math.max(2, Math.round(x.v * 100 / max)) + '%';
+    const sp = document.createElement('span'); sp.textContent = x.et;
+    col.append(b, sp); _txHover(col, x.txt); c.append(col);
+  });
+  return c;
+}
+function _txFilas(datos) {              // [{et, v, txt, val}]
+  const max = Math.max(1, ...datos.map(x => x.v));
+  const w = document.createElement('div'); w.className = 'tx-filas';
+  datos.forEach(x => {
+    const f = document.createElement('div'); f.className = 'tx-fila';
+    const et = document.createElement('span'); et.textContent = x.et; et.setAttribute('data-no-i18n', '');
+    const bar = document.createElement('div'); bar.className = 'bar';
+    const i = document.createElement('i'); i.style.width = Math.max(1, Math.round(x.v * 100 / max)) + '%'; bar.append(i);
+    const em = document.createElement('em'); em.textContent = x.val;
+    f.append(et, bar, em); _txHover(f, x.txt); w.append(f);
+  });
+  return w;
+}
+function _txTabla(cabeceras, filas) {   // misma información, como tabla
+  const det = document.createElement('details'); det.className = 'tt-det';
+  const sum = document.createElement('summary'); sum.textContent = _stTr('Ver como tabla');
+  const tb = document.createElement('table'); tb.className = 'tt-tabla';
+  const th = document.createElement('tr'); cabeceras.forEach(c => { const x = document.createElement('th'); x.textContent = c; th.append(x); });
+  const thead = document.createElement('thead'); thead.append(th);
+  const tbody = document.createElement('tbody');
+  filas.forEach(r => { const tr = document.createElement('tr'); r.forEach(v => { const td = document.createElement('td'); td.textContent = v; tr.append(td); }); tbody.append(tr); });
+  tb.append(thead, tbody); det.append(sum, tb); return det;
+}
+function _pintarTotalExtra(cont, d, hrefDe, nubeGeneros) {
+  const fmt = n => Number(n || 0).toLocaleString('es-ES');
+  const loc = (document.documentElement.lang || 'es').slice(0, 2) === 'pt' ? 'pt-BR' : (document.documentElement.lang || 'es');
+  // 1) Tu biblioteca por apartado
+  const ICO = {anime: '📺', manga: '📖', series: '🎞️', pelis: '🎬'}, IR = {anime: '/app', manga: '/manga', series: '/peliculas', pelis: '/peliculas'};
+  const ap = document.createElement('div'); ap.className = 'tx-apartados';
+  (d.por_tipo || []).forEach(x => {
+    const a = document.createElement('a'); a.className = 'tx-ap'; a.href = IR[x.id];
+    const t = document.createElement('div'); t.className = 'tx-ap-t'; t.textContent = ICO[x.id] + ' ' + _stTr(x.nombre);
+    const n = document.createElement('div'); n.className = 'tx-ap-n'; n.textContent = fmt(x.titulos);
+    const sm = document.createElement('small'); sm.textContent = _stTr('títulos'); n.append(sm);
+    const pr = document.createElement('div'); pr.className = 'tx-prog'; pr.setAttribute('aria-hidden', 'true');
+    const i = document.createElement('i'); i.style.width = (x.titulos ? Math.round(x.terminados * 100 / x.titulos) : 0) + '%'; pr.append(i);
+    const m = document.createElement('div'); m.className = 'tx-ap-m';
+    m.textContent = _stTr('{t} terminados · {v} en curso').replace('{t}', fmt(x.terminados)).replace('{v}', fmt(x.viendo));
+    a.append(t, n, pr, m); ap.append(a);
+  });
+  if (ap.children.length) cont.append(_voSeccion('Tu biblioteca por apartado', ap));
+  // 2) Actividad por mes + rachas
+  const fila = document.createElement('div'); fila.className = 'grid-2'; fila.style.marginBottom = '16px';
+  const meses = (d.meses || []).map(x => {
+    const [y, m] = x.mes.split('-').map(Number);
+    const nom = new Date(y, m - 1, 1).toLocaleDateString(loc, {month: 'short'}).replace('.', '');
+    const largo = new Date(y, m - 1, 1).toLocaleDateString(loc, {month: 'long', year: 'numeric'});
+    return {et: nom, v: x.n, txt: largo + ': ' + _stTr('{n} episodios y capítulos').replace('{n}', fmt(x.n))};
+  });
+  const act = document.createElement('div');
+  if (meses.some(x => x.v)) {
+    act.append(_txColumnas(meses), _txTabla([_stTr('Mes'), _stTr('Episodios y capítulos')], meses.map(x => [x.txt.split(':')[0], fmt(x.v)])));
+  } else {
+    const p = document.createElement('p'); p.className = 'tx-nota'; p.textContent = _stTr('Marca episodios con +1 y aquí verás tu ritmo mes a mes.'); act.append(p);
+  }
+  const r = d.racha || {}, total12 = meses.reduce((a, x) => a + x.v, 0);
+  const sem = d.semana || [];
+  const dias = [...Array(7)].map((_, i) => new Date(2024, 0, 1 + i).toLocaleDateString(loc, {weekday: 'long'}));   // 1-1-2024 = lunes
+  const top = sem.length ? sem.indexOf(Math.max(...sem)) : -1;
+  const rach = document.createElement('div'); rach.className = 'tx-rachas';
+  [[fmt(r.actual) + ' ' + _stTr(r.actual === 1 ? 'día' : 'días'), 'Racha actual'],
+   [fmt(r.max) + ' ' + _stTr(r.max === 1 ? 'día' : 'días'), 'Tu mejor racha'],
+   [fmt(Math.round(total12 / 12)), 'Al mes, de media'],
+   [top >= 0 && sem[top] ? dias[top] : '–', 'Tu día favorito']].forEach(([v, t]) => {
+    const k = document.createElement('div'); k.className = 'tx-r';
+    const b = document.createElement('b'); b.textContent = v; b.setAttribute('data-no-i18n', '');
+    const sm = document.createElement('small'); sm.textContent = _stTr(t);
+    k.append(b, sm); rach.append(k);
+  });
+  act.append(rach);
+  fila.append(_voSeccion('Tu ritmo en los últimos 12 meses', act));
+  // 3) Qué días ves
+  const semEl = document.createElement('div');
+  if (sem.some(Boolean)) {
+    semEl.append(_txFilas(sem.map((v, i) => ({et: dias[i], v, val: fmt(v), txt: dias[i] + ': ' + _stTr('{n} episodios y capítulos').replace('{n}', fmt(v))}))));
+    const p = document.createElement('p'); p.className = 'tx-nota'; p.textContent = _stTr('Lo que has marcado el último año, según el día de la semana.'); semEl.append(p);
+  } else {
+    const p = document.createElement('p'); p.className = 'tx-nota'; p.textContent = _stTr('Sin datos aún'); semEl.append(p);
+  }
+  fila.append(_voSeccion('Qué días ves más', semEl));
+  cont.append(fila);
+  // 4) Notas + géneros
+  const dos = document.createElement('div'); dos.className = 'grid-2'; dos.style.marginBottom = '16px';
+  const notas = Object.entries(d.notas || {}).map(([k, v]) => ({et: k, v, txt: _stTr('Nota {k}: {n} títulos').replace('{k}', k).replace('{n}', fmt(v))}));
+  const nEl = document.createElement('div');
+  if (notas.some(x => x.v)) nEl.append(_txColumnas(notas), _txTabla([_stTr('Nota'), _stTr('Títulos')], notas.map(x => [x.et, fmt(x.v)])));
+  else { const p = document.createElement('p'); p.className = 'tx-nota'; p.textContent = _stTr('Pon nota a lo que ves y aquí verás cómo puntúas.'); nEl.append(p); }
+  dos.append(_voSeccion('Cómo puntúas', nEl));
+  const gen = Object.entries(d.generos || {}).slice(0, 8);
+  dos.append(_voSeccion('Tus géneros', gen.length
+    ? _txFilas(gen.map(([g, n]) => ({et: g, v: n, val: fmt(n), txt: g + ': ' + _stTr('{n} títulos').replace('{n}', fmt(n))})))
+    : nubeGeneros));
+  cont.append(dos);
+  // 5) Dónde se va tu tiempo
+  const mt = d.mas_tiempo || [];
+  if (mt.length) {
+    const max = Math.max(...mt.map(x => x.horas));
+    const ul = document.createElement('ul'); ul.className = 'tx-tiempo';
+    mt.forEach(x => {
+      const li = document.createElement('li');
+      const img = document.createElement('img'); img.alt = ''; img.loading = 'lazy';
+      if (x.imagen) img.src = _thumbUrl(x.imagen); img.onerror = () => { img.style.visibility = 'hidden'; };
+      const t = document.createElement('div'); t.className = 't';
+      const a = document.createElement('a'); a.href = hrefDe(x); a.textContent = x.nombre; a.setAttribute('data-no-i18n', '');
+      const l = document.createElement('div'); l.className = 'l';
+      const bar = document.createElement('div'); bar.className = 'bar'; bar.setAttribute('aria-hidden', 'true');
+      const i = document.createElement('i'); i.style.width = Math.max(2, Math.round(x.horas * 100 / max)) + '%'; bar.append(i);
+      const em = document.createElement('em'); em.textContent = fmt(Math.round(x.horas)) + ' h';
+      l.append(bar, em); t.append(a, l); li.append(img, t); ul.append(li);
+    });
+    const e = document.createElement('div'); e.className = 'grid-2'; e.style.marginBottom = '16px';
+    // Estados junto al tiempo
+    const est = Object.entries(d.estados || {}).sort((a, b) => b[1] - a[1]);
+    const NOM = {pendiente: 'Pendiente', viendo: 'Viendo', completado: 'Completado', abandonado: 'Abandonado', pausa: 'En pausa'};
+    const dn = document.createElement('div'); dn.className = 'donut-wrap';
+    if (est.length) renderDonut(dn, est.map(([k, v], i) => ({label: _stTr(NOM[k] || k), value: v, color: COLORS[i % COLORS.length]})));
+    e.append(_voSeccion('Dónde se va tu tiempo', ul), _voSeccion('Por estado, en total', dn));
+    cont.append(e);
+  }
 }
 
 function _vistaStats(v, guardar) {

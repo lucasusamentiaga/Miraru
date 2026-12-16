@@ -3648,6 +3648,84 @@ async def stats_biblioteca(tipo: str = "manga"):
             "top_rated": top, "watching": viendo, "recently_added": recientes}
 
 
+def _total_extra(todos, animes, mangas, media, pelis_media, series_media) -> dict:
+    """v2.18.41: más cifras para «∑ Total»: por apartado, estados, notas,
+    actividad por mes y por día de la semana, rachas y dónde se va tu tiempo."""
+    import datetime as _dt
+
+    import stats_util
+    hecho = ("completado", "completed")
+
+    def apartado(id_, nombre, xs):
+        return {"id": id_, "nombre": nombre, "titulos": len(xs),
+                "terminados": sum(1 for x in xs if x.get("estado_usuario") in hecho),
+                "viendo": sum(1 for x in xs if x.get("estado_usuario") in ("viendo", "watching"))}
+    por_tipo = [apartado("anime", "Anime", animes), apartado("manga", "Manga", mangas),
+                apartado("series", "Series", series_media), apartado("pelis", "Películas", pelis_media)]
+    estados: dict[str, int] = {}
+    alias = {"completed": "completado", "watching": "viendo", "planned": "pendiente", "dropped": "abandonado",
+             "paused": "pausa", "on_hold": "pausa"}
+    for x in todos + media:
+        e = alias.get(x.get("estado_usuario") or "pendiente", x.get("estado_usuario") or "pendiente")
+        estados[e] = estados.get(e, 0) + 1
+    notas = {str(i): 0 for i in range(1, 11)}
+    for x in todos + media:
+        try:
+            n = round(float(x.get("puntuacion") or 0))
+        except (TypeError, ValueError):
+            n = 0
+        if 1 <= n <= 10:
+            notas[str(n)] += 1
+    # Actividad: episodios y capítulos apuntados (ep_log) en los últimos 12 meses y por día de la semana
+    hoy = _dt.date.today()
+    meses = []
+    y, m = hoy.year, hoy.month
+    for _ in range(12):
+        meses.append(f"{y:04d}-{m:02d}")
+        m -= 1
+        if m == 0:
+            y, m = y - 1, 12
+    meses.reverse()
+    por_mes = dict.fromkeys(meses, 0)
+    semana = [0] * 7
+    try:
+        with db.get_conn() as conn:
+            for r in conn.execute("SELECT strftime('%Y-%m', fecha) AS mes, COUNT(*) AS n FROM ep_log "
+                                  "WHERE date(fecha) >= date('now', 'start of month', '-11 months') GROUP BY mes"):
+                if r["mes"] in por_mes:
+                    por_mes[r["mes"]] = int(r["n"])
+            for r in conn.execute("SELECT CAST(strftime('%w', fecha) AS INTEGER) AS d, COUNT(*) AS n FROM ep_log "
+                                  "WHERE date(fecha) >= date('now', '-365 days') GROUP BY d"):
+                semana[(int(r["d"]) + 6) % 7] = int(r["n"])       # 0 = lunes
+    except Exception as e:  # noqa: BLE001
+        _sync_log.warning("Total: actividad: %s", e)
+    try:
+        racha = db.ep_log_streak()
+    except Exception:  # noqa: BLE001
+        racha = {"actual": 0, "max": 0}
+    # Dónde se va tu tiempo: los 6 títulos con más horas
+    tiempos = []
+    for a in animes:
+        mi = stats_util.anime_vistos(a)[1]
+        if mi:
+            tiempos.append({"nombre": a.get("nombre"), "imagen": a.get("imagen") or "", "tipo": "anime", "minutos": mi})
+    for a in mangas:
+        mi = stats_util.capitulos_leidos(a) * 5
+        if mi:
+            tiempos.append({"nombre": a.get("nombre"), "imagen": a.get("imagen") or "", "tipo": "manga", "minutos": mi})
+    for x in series_media + pelis_media:
+        mi = stats_util.media_vistos(x)[1] * (1 + int(x.get("rewatches") or 0))
+        if mi:
+            tiempos.append({"nombre": x.get("nombre"), "imagen": x.get("imagen") or "", "tipo": "media", "minutos": mi})
+    tiempos.sort(key=lambda t: -t["minutos"])
+    for t in tiempos:
+        t["horas"] = round(t["minutos"] / 60, 1)
+    return {"por_tipo": por_tipo, "estados": estados, "notas": notas,
+            "meses": [{"mes": k, "n": por_mes[k]} for k in meses], "semana": semana,
+            "racha": {"actual": int(racha.get("actual") or 0), "max": int(racha.get("max") or 0)},
+            "mas_tiempo": tiempos[:6]}
+
+
 @app.get("/api/stats/total")
 async def stats_total():
     """v2.18.32: pestaña «Total»: anime + manga + series y pelis, con las horas
@@ -3697,9 +3775,10 @@ async def stats_total():
         "episodios": ra["episodios"] + eps_series,
         "peliculas": ra["peliculas"] + sum(stats_util.media_vistos(m)[0] for m in pelis_media),
         "capitulos": caps,
-        "revisiones": sum(stats_util.veces_extra(a) for a in animes),
+        "revisiones": sum(stats_util.veces_extra(a) for a in animes) + sum(int(m.get("rewatches") or 0) for m in media),
         "nota_media": round(sum(float(x["puntuacion"]) for x in notas) / len(notas), 2) if notas else 0,
         "generos": dict(sorted(genres.items(), key=lambda x: -x[1])[:10]),
+        **_total_extra(todos, animes, mangas, media, pelis_media, series_media),
         "top": [{"nombre": x.get("nombre"), "puntuacion": x.get("puntuacion"), "imagen": x.get("imagen") or x.get("poster") or "",
                  "tipo": "manga" if x.get("tipo") == "manga" else ("media" if "titulo" in x else "anime")} for x in top],
     }

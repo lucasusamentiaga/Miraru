@@ -13,6 +13,21 @@ from __future__ import annotations
 # pasos (opcional): frases cortas → «Cómo empezar», numeradas.
 NOVEDADES: list[dict] = [
     {
+        "version": "2.18.41",
+        "titulo": "Estadísticas totales y TMDB fácil",
+        "puntos": [
+            {"icono": "∑", "titulo": "«Total», con mucho más",
+             "texto": "Tu biblioteca por apartado, tu ritmo mes a mes, qué días ves más, tus rachas, cómo puntúas y en qué se te va el tiempo.",
+             "accion": {"texto": "Ver estadísticas", "url": "/stats#total"}},
+            {"icono": "🔁", "titulo": "Lo que más veces has visto",
+             "texto": "Pulsa «Episodios vistos» en Estadísticas y verás lo que has repetido, de más a menos veces."},
+            {"icono": "🔑", "titulo": "Conectar TMDB, paso a paso",
+             "texto": "Un tutorial con dibujos te lleva por los 4 pasos y te dice al momento si has copiado la clave buena. Y el botón Atrás ya vuelve desde los ajustes."},
+            {"icono": "🛠️", "titulo": "Arreglos",
+             "texto": "Poner nota ya no te sube arriba de la lista, los recomendados no traen lo que ya tienes (tampoco lo de tu anime) y los regalos de Plus solo se ofrecen a quien no tiene Plus."},
+        ],
+    },
+    {
         "version": "2.18.40",
         "titulo": "Tu Miraru, a tu gusto",
         "puntos": [

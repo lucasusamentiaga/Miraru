@@ -1,5 +1,21 @@
 # Changelog
 
+## v2.18.41 — «∑ Total» mejorado, tutorial de TMDB y arreglos
+
+- **«∑ Total»** (`_total_extra` en `/api/stats/total`): biblioteca por apartado, actividad de 12 meses y por día de la
+  semana (ep_log), rachas, media mensual, día favorito, reparto de notas 1–10, géneros en barras, estados en total y
+  «Dónde se va tu tiempo» (6 títulos con más horas). Gráficos de un solo color con tooltip y «Ver como tabla».
+  Las repeticiones de series y pelis también cuentan.
+- **Lo que más veces has visto**: «Episodios vistos» (si hay repeticiones) y «Veces que repetiste algo» en Total abren
+  la lista de lo visto más de una vez, de más a menos.
+- **Tutorial de TMDB** (`static/tmdb-tutorial.js`): 4 pasos con dibujos de la web de TMDB, botones a cada página y
+  pista al pegar (clave corta ✓ / token largo ✗), en 5 idiomas; también plegado en los ajustes.
+- **Atrás desde TMDB**: los ajustes son `#tmdb` en el historial; «Volver a mi colección» vuelve atrás.
+- **Poner nota no sube la página** (`_renderQuieto`).
+- **Recomendados de Series y pelis** sin lo que ya tienes: también por título, título original y equivalencias con tu
+  lista de anime (salía Cyberpunk: Edgerunners).
+- **Regalos de Plus** solo para quien no tiene Plus (comprado o la versión que lo trae); la prueba gratis sí suma.
+
 ## v2.18.40 — Temas y personalización, manga en cualquier web, regalos de Plus
 
 - **Temas** (`static/customize.js`, `static/theme.css`): 9 temas (Noche, Claro, Negro puro, Alto contraste gratis;

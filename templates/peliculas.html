@@ -126,6 +126,56 @@ select:focus,.modal input:focus{border-color:var(--accent)}
 .keybox input{flex:1}
 .keybox .warn-box{background:rgba(251,191,36,.1);border:1px solid rgba(251,191,36,.35);border-radius:10px;padding:10px 12px;font-size:12px;color:var(--fg);line-height:1.5;margin-bottom:14px}
 .keybox code{background:var(--card);border:1px solid var(--border);border-radius:5px;padding:1px 6px;font-size:11px;font-family:ui-monospace,monospace}
+/* v2.18.41: tutorial de TMDB con dibujos */
+.keybox.tt{max-width:880px;padding:22px 22px 18px}
+.tt-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.tt-top h3{margin:0;font-size:19px;font-family:var(--font-display);color:var(--fg);letter-spacing:-.01em}
+.tt-chip{font-size:11.5px;font-weight:700;padding:3px 10px;border-radius:99px;background:rgba(var(--accent-rgb,124,58,237),.14);color:var(--light)}
+.tt-sub{font-size:13.5px!important;max-width:65ch}
+.tt-pasos{list-style:none;padding:0!important;margin:14px 0 16px!important;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px}
+.tt-paso{display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:14px;background:var(--card);border:1px solid var(--border-soft,var(--border))}
+.tt-cab{display:flex;gap:10px;align-items:flex-start}
+.tt-n{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--grad-accent);color:#fff;font-weight:800;font-size:13px}
+.tt-cab h4{margin:2px 0 3px;font-size:14px;color:var(--fg);line-height:1.25}
+.tt-cab p{margin:0!important;font-size:12.5px!important;line-height:1.45!important}
+.tt-web{border-radius:10px;overflow:hidden;border:1px solid var(--border);background:#0d253f;color:#e8eef6;font-size:10.5px;flex:1}
+.tt-nav{display:flex;align-items:center;gap:4px;padding:5px 7px;background:#081a2e}
+.tt-nav i{width:6px;height:6px;border-radius:50%;background:#2a4865}
+.tt-nav span{margin-left:6px;padding:1px 8px;border-radius:6px;background:#12304f;color:#9fc1e3;font-family:ui-monospace,monospace;font-size:9.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tt-in{padding:9px;display:flex;flex-direction:column;gap:6px}
+.tt-in label{display:flex;flex-direction:column;gap:2px;color:#9fc1e3}
+.tt-in label b{display:block;height:10px;border-radius:4px;background:#1b3d61}
+.tt-btn{align-self:flex-start;padding:3px 10px;border-radius:6px;background:#01b4e4;color:#032541;font-weight:800}
+.tt-pulso{box-shadow:0 0 0 0 rgba(1,180,228,.6);animation:ttPulso 1.8s ease-out infinite}
+@keyframes ttPulso{to{box-shadow:0 0 0 8px rgba(1,180,228,0)}}
+.tt-dos{flex-direction:row}
+.tt-dos ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px;min-width:62px}
+.tt-dos li{padding:2px 6px;border-radius:5px;color:#9fc1e3}
+.tt-dos li.on{background:#01b4e4;color:#032541;font-weight:800}
+.tt-col{flex:1;display:flex;flex-direction:column;gap:5px}
+.tt-col b{height:9px;border-radius:4px;background:#1b3d61}.tt-col b.c{width:60%}
+.tt-form p{display:flex;justify-content:space-between;gap:6px;margin:0!important;font-size:10.5px!important;color:#9fc1e3!important}
+.tt-form code{background:#12304f;border:0;color:#e8eef6;font-size:10px;padding:1px 6px;border-radius:5px}
+.tt-form code.si{background:#0f5132;color:#a7f3d0}
+.tt-claves .k{display:grid;grid-template-columns:1fr auto;gap:2px 6px;padding:6px;border-radius:7px;border:1px solid transparent}
+.tt-claves small{grid-column:1/-1;color:#9fc1e3}
+.tt-claves code{background:#12304f;border:0;color:#e8eef6;font-size:9.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:1px 5px;border-radius:4px}
+.tt-claves em{font-style:normal;font-weight:800;white-space:nowrap}
+.tt-claves .si{border-color:#34d399;background:rgba(52,211,153,.12)}.tt-claves .si em{color:#6ee7b7}
+.tt-claves .no{opacity:.7}.tt-claves .no em{color:#fca5a5}.tt-claves .no code{text-decoration:line-through}
+.tt-ir{align-self:flex-start;font-size:12.5px;font-weight:700;color:var(--light)!important;text-decoration:none!important;padding:6px 10px;border-radius:9px;border:1px solid var(--border)}
+.tt-ir:hover{border-color:var(--accent2);background:var(--card2)}
+.tt-pega{padding:14px;border-radius:14px;background:var(--card);border:1px solid var(--border)}
+.tt-pega>label{display:block;font-weight:700;font-size:13.5px;color:var(--fg);margin-bottom:8px}
+.tt-pista{font-size:12.5px;min-height:18px;margin-top:6px;color:var(--muted)}
+.tt-pista.bien{color:var(--success)}.tt-pista.mal{color:var(--danger)}
+.tt-nota{font-size:11.5px!important;margin:4px 0 0!important}
+.tt-plegado{margin-top:14px}
+.keybox:has(.tt-plegado[open]){max-width:880px}
+.tt-plegado summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--light)}
+@media (max-width:560px){.tt-pega .key-row{flex-direction:column}.keybox.tt{margin:12px;padding:16px}}
+@media (prefers-reduced-motion:reduce){.tt-pulso{animation:none}}
+[data-motion=reducido] .tt-pulso{animation:none}
 
 /* ── v2.18.34: cabecera con accesos y barra ordenada ── */
 .pl-logo{display:inline-flex;flex:none;border-radius:8px}
@@ -173,9 +223,10 @@ header .head-stats{margin-left:auto}
 <!-- Sistema visual unificado (theme.css) -->
 <link rel="stylesheet" href="/static/theme.css">
 <script src="/static/customize.js"></script>
-<script src="/static/mascota.js?v=2.18.40" defer></script>
-<script src="/static/tour.js?v=2.18.40" defer></script>
-<script src="/static/selects.js?v=2.18.40" defer></script>
+<script src="/static/mascota.js?v=2.18.41" defer></script>
+<script src="/static/tour.js?v=2.18.41" defer></script>
+<script src="/static/tmdb-tutorial.js?v=2.18.41"></script>
+<script src="/static/selects.js?v=2.18.41" defer></script>
 <script src="/static/i18n-dom.js" defer></script>
 <script src="/static/dialogos.js" defer></script>
 </head>
@@ -614,6 +665,9 @@ async function _plVista(cual) {
 }
 function _plRuta() {
   const h = location.hash.replace('#', '');
+  // v2.18.41: los ajustes de TMDB son una «página» más: el botón Atrás vuelve.
+  if (h === 'tmdb') { _plVista(''); abrirAjustesKey(true); return; }
+  if (_hasKey && document.querySelector('#content .keybox')) cargar();
   _plVista(h === 'novedades' || h === 'recomendados' ? h : '');
 }
 document.querySelectorAll('.pl-link[data-vista]').forEach(a => a.addEventListener('click', e => {
@@ -801,7 +855,9 @@ async function verTendencias(){
 }
 
 // ── API key de TMDB ───────────────────────────────────────────────────────────
-function abrirAjustesKey(){
+function abrirAjustesKey(desdeHistoria){
+  if (!desdeHistoria && location.hash !== '#tmdb') history.pushState({tmdb: 1}, '', '/peliculas#tmdb');
+  _plVista('');
   // Si ya hay clave, mostrar panel de gestión SIN borrar la colección de la vista.
   if (_hasKey){
     const c = document.getElementById('content');
@@ -811,18 +867,25 @@ function abrirAjustesKey(){
       <h3>⚙️ Ajustes de TMDB</h3>
       <p>✅ Tu clave de TMDB está configurada y funcionando.</p>
       <div class="key-row">
-        <input type="text" id="key-input" placeholder="Pega una clave nueva para reemplazarla">
+        <input type="text" id="key-input" autocomplete="off" spellcheck="false" placeholder="Pega una clave nueva para reemplazarla" aria-describedby="key-pista">
         <button class="btn btn-primary" id="key-save-btn" onclick="guardarKey()">Reemplazar</button>
       </div>
+      <div id="key-pista" class="tt-pista" aria-live="polite"></div>
       <div id="key-status" style="margin-top:10px;font-size:12.5px;min-height:18px"></div>
       <div class="modal-actions" style="margin-top:16px">
-        <button class="btn btn-ghost" onclick="cargar()">← Volver a mi colección</button>
+        <button class="btn btn-ghost" onclick="volverDeTmdb()">← Volver a mi colección</button>
         <button class="btn btn-ghost" style="color:var(--danger);border-color:var(--danger)" onclick="borrarKey()">Desconectar TMDB</button>
       </div>
+      ${window.MiraruTmdbTut ? MiraruTmdbTut.html(_LANG_UI, {plegado: true}) : ''}
     </div>`;
     return;
   }
   document.getElementById('content').innerHTML = renderKeyBox();
+}
+
+function volverDeTmdb(){
+  if (history.state && history.state.tmdb) { history.back(); return; }
+  history.replaceState(null, '', '/peliculas'); cargar();
 }
 
 async function borrarKey(){
@@ -842,7 +905,7 @@ async function borrarKey(){
 let _LANG_UI = 'es';
 fetch('/api/lang', {cache:'no-store'}).then(r => r.json()).then(d => {
   if (!d || !d.lang || d.lang === _LANG_UI) return;
-  _LANG_UI = d.lang;
+  _LANG_UI = d.lang; window._LANG_UI = d.lang;
   const box = document.querySelector('.keybox');
   if (box) box.outerHTML = renderKeyBox();
 }).catch(() => {});
@@ -892,6 +955,8 @@ const _KBI = {en: 0, pt: 1, fr: 2, de: 3};
 function _lk() { const l = (_LANG_UI || 'es').slice(0, 2); return _KB[l] ? l : 'en'; }
 
 function renderKeyBox(){
+  // v2.18.41: tutorial con dibujos y pistas al pegar (static/tmdb-tutorial.js)
+  if (window.MiraruTmdbTut) return MiraruTmdbTut.html(_LANG_UI);
   if (!_esES()) { const k = _KB[_lk()];
     return `<div class="keybox" data-no-i18n>
     <h3>🔑 ${k.h}</h3>

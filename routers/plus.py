@@ -206,7 +206,7 @@ class _Cumple(BaseModel):
 async def regalos_estado():
     import regalos
     d = regalos.estado()
-    d["plus_de_pago"] = plus.estado().get("fuente") == "store" and plus.activo()
+    d["plus_de_pago"] = d["ya_plus"]
     return d
 
 

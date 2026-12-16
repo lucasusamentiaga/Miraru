@@ -212,6 +212,7 @@ def test_cumple_solo_dia_y_mes_y_borrable(db):
 def test_regalo_de_cumple_solo_ese_dia_y_una_vez_al_anio(db, monkeypatch):
     import plus
     import regalos
+    monkeypatch.setattr(regalos, "ya_tiene_plus", lambda: False)
     monkeypatch.setattr(plus, "prueba", lambda *a, **k: None)
     regalos.poner_cumple(20, 6)
     t = datetime.datetime(2027, 6, 19, 12).timestamp()
@@ -229,6 +230,7 @@ def test_regalo_de_cumple_solo_ese_dia_y_una_vez_al_anio(db, monkeypatch):
 def test_29_de_febrero_y_suma_semanas(db, monkeypatch):
     import plus
     import regalos
+    monkeypatch.setattr(regalos, "ya_tiene_plus", lambda: False)
     monkeypatch.setattr(plus, "prueba", lambda *a, **k: None)
     regalos.poner_cumple(29, 2)
     assert regalos.es_cumple(datetime.date(2027, 2, 28)) and not regalos.es_cumple(datetime.date(2028, 2, 28))
@@ -254,6 +256,8 @@ def test_plus_activo_con_regalo(db, monkeypatch):
 
 def test_rutas_de_regalos(cliente, monkeypatch):
     c, main = cliente
+    import regalos
+    monkeypatch.setattr(regalos, "ya_tiene_plus", lambda: False)
     assert c.post("/api/regalos/cumple", json={"dia": 30, "mes": 2}).status_code == 422
     d = c.post("/api/regalos/cumple", json={"dia": 5, "mes": 11}).json()
     assert d["cumple"] == {"dia": 5, "mes": 11}
@@ -261,3 +265,56 @@ def test_rutas_de_regalos(cliente, monkeypatch):
     assert c.post("/api/regalos/instagram").status_code == 200
     assert c.post("/api/regalos/instagram").status_code == 409
     assert c.delete("/api/regalos/cumple").json()["cumple"] is None
+
+
+
+def test_regalos_no_se_dan_si_ya_tienes_plus(db, monkeypatch):
+    """v2.18.41: con Plus comprado (o la versión que lo trae) no hay semana de regalo."""
+    import datetime as dt
+
+    import plus
+    import regalos
+    monkeypatch.setattr(plus, "estado", lambda *a, **k: {"plus": True, "fuente": "store"})
+    assert regalos.ya_tiene_plus()
+    regalos.poner_cumple(dt.date.today().day, dt.date.today().month)
+    e = regalos.estado()
+    assert e["ya_plus"] and not e["instagram"]["disponible"] and not e["regalo_cumple"]["disponible"]
+    assert regalos.regalo_instagram()["ok"] is False
+    assert regalos.regalo_cumple()["ok"] is False
+    # La prueba gratis no cuenta como «ya tiene Plus»: el regalo se suma
+    monkeypatch.setattr(plus, "estado", lambda *a, **k: {"plus": True, "fuente": "prueba"})
+    assert not regalos.ya_tiene_plus()
+
+
+# ── v2.18.41 ─────────────────────────────────────────────────────────────────
+def test_recomendados_no_trae_lo_que_ya_tienes(cliente, monkeypatch):
+    """Cyberpunk: Edgerunners estaba en tu lista de anime y salía en «Recomendados para ti»."""
+    c, main = cliente
+    import database as db
+    from routers import media as rm
+    from scrapers import tmdb as ts
+    monkeypatch.setattr(rm, "_tmdb_key", lambda: "k")
+    db.guardar_anime({"nombre": "Cyberpunk: Edgerunners", "capitulos": 10, "estado_usuario": "completado"})
+    db.guardar_media({"titulo": "Arcane", "tipo": "serie", "tmdb_id": 94605, "puntuacion": 9})
+    recs = [ts.MediaData(titulo="Cyberpunk: Edgerunners", tipo="serie", tmdb_id=105248),
+            ts.MediaData(titulo="Arcane", tipo="serie", tmdb_id=94605),
+            ts.MediaData(titulo="Castlevania", tipo="serie", tmdb_id=89456)]
+    monkeypatch.setattr(ts, "lista", lambda *a, **k: list(recs))
+    monkeypatch.setattr(ts, "es_animacion_japonesa", lambda x: False)
+    d = c.get("/api/media/recomendaciones").json()
+    assert [x["titulo"] for x in d["items"]] == ["Castlevania"]
+
+
+def test_total_trae_mas_cifras(cliente):
+    c, main = cliente
+    import database as db
+    db.guardar_anime({"nombre": "Frieren", "capitulos": 28, "estado_usuario": "completado", "puntuacion": 9})
+    db.actualizar_anime("Frieren", {"revisionados": 1})
+    db.guardar_anime({"nombre": "Berserk", "capitulos": 380, "estado_usuario": "viendo", "episodios_vistos": 30, "tipo": "manga"})
+    db.log_episode("Frieren", 1)
+    d = c.get("/api/stats/total").json()
+    assert {x["id"] for x in d["por_tipo"]} == {"anime", "manga", "series", "pelis"}
+    assert d["notas"]["9"] == 1 and len(d["meses"]) == 12 and len(d["semana"]) == 7
+    assert d["meses"][-1]["n"] >= 1 and sum(d["semana"]) >= 1
+    assert d["mas_tiempo"][0]["nombre"] == "Frieren" and d["racha"]["actual"] >= 1
+    assert d["revisiones"] == 1

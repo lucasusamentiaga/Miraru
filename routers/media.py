@@ -208,15 +208,46 @@ async def novedades_media():
                               ("/movie/upcoming", "movie", {"region": reg, "paginas": 2}),
                               ("/tv/on_the_air", "tv", {"min_votos": 150, "paginas": 4}))]
     cine, proximo, series = await asyncio.gather(*tareas)
-    tengo = {(m.get("tipo"), int(m.get("tmdb_id") or 0)) for m in db.listar_media()}
+    ya = _ya_lo_tengo()
 
     def limpiar(xs):
-        return [dict(x.__dict__, tengo=(x.tipo, x.tmdb_id) in tengo) for x in xs if not tmdb_scraper.es_animacion_japonesa(x)]
+        return [dict(x.__dict__, tengo=ya(x)) for x in xs if not tmdb_scraper.es_animacion_japonesa(x)]
     return {"ok": True, "secciones": [
         {"id": "cine", "titulo": "En cines ahora", "items": limpiar(cine)},
         {"id": "series", "titulo": "Series con episodios nuevos", "items": limpiar(series)},
         {"id": "proximo", "titulo": "Próximos estrenos", "items": limpiar(proximo)},
     ]}
+
+
+def _ya_lo_tengo():
+    """v2.18.41: ¿esta serie o película ya está en tu colección o en tu lista de
+    anime? Por ID de TMDB, por título (el traducido o el original) y por la
+    lista de equivalencias TMDB → AniList (Cyberpunk: Edgerunners estaba en tu
+    anime y se recomendaba en Series y pelis)."""
+    media = db.listar_media()
+    animes = db.listar_animes()
+    ids = {(m.get("tipo"), int(m.get("tmdb_id") or 0)) for m in media if int(m.get("tmdb_id") or 0)}
+    claves = {db.clave_nombre(x) for x in [m.get("titulo") for m in media] + [a.get("nombre") for a in animes] if x}
+    claves.discard("")
+    al_ids = {int(a.get("anilist_id") or 0) for a in animes} - {0}
+    try:
+        import equivalencias
+        mapa = equivalencias.cargar(descargar=False)
+    except Exception:  # noqa: BLE001
+        mapa = {}
+
+    def tengo(x) -> bool:
+        if (x.tipo, int(x.tmdb_id or 0)) in ids:
+            return True
+        if db.clave_nombre(x.titulo or "") in claves or (x.original and db.clave_nombre(x.original) in claves):
+            return True
+        if al_ids and mapa:
+            try:
+                return any(a in al_ids for a, _t in equivalencias.anilist_de(int(x.tmdb_id or 0), x.tipo, mapa))
+            except Exception:  # noqa: BLE001
+                return False
+        return False
+    return tengo
 
 
 @router.get("/recomendaciones")
@@ -228,13 +259,13 @@ async def recomendaciones_media():
         return {"ok": False, "mensaje": "no_key"}
     lang = _tmdb_lang()
     mios = [m for m in db.listar_media() if int(m.get("tmdb_id") or 0)]
-    tengo = {(m.get("tipo"), int(m.get("tmdb_id"))) for m in mios}
+    ya = _ya_lo_tengo()
     base = sorted(mios, key=lambda m: (-(float(m.get("puntuacion") or 0)), m.get("estado_usuario") != "completado",
                                        -(int(m.get("id") or 0))))[:8]
     if not base:
         tend = await asyncio.get_running_loop().run_in_executor(executor, tmdb_scraper.tendencias, key, lang)
         return {"ok": True, "base": [], "items": [dict(x.__dict__, por=[]) for x in tend
-                                                  if not tmdb_scraper.es_animacion_japonesa(x)]}
+                                                  if not tmdb_scraper.es_animacion_japonesa(x) and not ya(x)]}
     loop = asyncio.get_running_loop()
 
     def de(m):
@@ -245,13 +276,17 @@ async def recomendaciones_media():
     for m, recs in res:
         for i, x in enumerate(recs):
             k = (x.tipo, x.tmdb_id)
-            if k in tengo or tmdb_scraper.es_animacion_japonesa(x):
+            if k in puntos and puntos[k].get("fuera"):
+                continue
+            if tmdb_scraper.es_animacion_japonesa(x) or ya(x):
+                puntos[k] = {"fuera": True}
                 continue
             e = puntos.setdefault(k, {"x": x, "p": 0.0, "por": []})
             e["p"] += 1.0 + (12 - i) / 12
             if m["titulo"] not in e["por"]:
                 e["por"].append(m["titulo"])
-    orden = sorted(puntos.values(), key=lambda e: (-e["p"], -(e["x"].puntuacion_tmdb or 0)))[:30]
+    orden = sorted((e for e in puntos.values() if not e.get("fuera")),
+                   key=lambda e: (-e["p"], -(e["x"].puntuacion_tmdb or 0)))[:30]
     return {"ok": True, "base": [m["titulo"] for m in base],
             "items": [dict(e["x"].__dict__, por=e["por"][:2]) for e in orden]}
 

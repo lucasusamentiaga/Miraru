@@ -132,11 +132,12 @@
       sec.appendChild(b);
       return;
     }
-    if (d.regalo_cumple.activado && d.regalo_cumple.fin * 1000 > Date.now()) {
+    if (!d.ya_plus && d.regalo_cumple.activado && d.regalo_cumple.fin * 1000 > Date.now()) {
       sec.appendChild(el('div', 'mrg-ok', '✓ ' + tr('Regalo de cumpleaños activado hasta el') + ' ' + fecha(d.regalo_cumple.fin)));
     }
     if (!d.cumple) {
-      sec.appendChild(el('p', '', tr('Dime tu cumpleaños (solo el día y el mes) y ese día te regalo una semana de Miraru Plus.')));
+      sec.appendChild(el('p', '', d.ya_plus ? tr('Dime tu cumpleaños (solo el día y el mes) y ese día Miraru te felicitará.')
+                                             : tr('Dime tu cumpleaños (solo el día y el mes) y ese día te regalo una semana de Miraru Plus.')));
       const f = selectorFecha(null);
       const g = el('button', 'mrg-b pri', tr('Guardar')); g.type = 'button';
       g.onclick = async () => {
@@ -154,7 +155,7 @@
     p.append(tr('Tu cumpleaños:') + ' ');
     const b = el('b', '', diaMes(d.cumple.dia, d.cumple.mes));
     b.setAttribute('data-no-i18n', '');
-    p.append(b, '. ' + tr('Ese día te regalo una semana de Plus.'));
+    p.append(b, '. ' + (d.ya_plus ? tr('Ese día Miraru te felicitará.') : tr('Ese día te regalo una semana de Plus.')));
     sec.appendChild(p);
     const fila = el('div', 'mrg-fila');
     const cambiar = el('button', 'mrg-b', tr('Cambiar')); cambiar.type = 'button';
@@ -185,6 +186,14 @@
     sec.textContent = '';
     const h = el('h3', '', '📸 ' + tr('Apoya a Miraru en Instagram'));
     sec.appendChild(h);
+    if (d.ya_plus) {
+      // v2.18.41: con Plus ya no hay premio que dar; seguir es solo apoyar.
+      sec.appendChild(el('p', '', tr('Ya tienes Miraru Plus, así que no hay semana de regalo. Si te apetece apoyar igualmente, sígueme:')));
+      const a = el('a', 'mrg-b ig', tr('Abrir Instagram'));
+      a.href = d.instagram.url; a.target = '_blank'; a.rel = 'noopener';
+      sec.appendChild(a);
+      return;
+    }
     if (d.instagram.activado) {
       sec.appendChild(el('p', '', tr('¡Gracias por apoyar! Ya tienes tu semana de Plus de regalo.')));
       if (d.instagram.fin * 1000 > Date.now()) sec.appendChild(el('div', 'mrg-ok', '✓ ' + tr('Plus de regalo hasta el') + ' ' + fecha(d.instagram.fin)));
@@ -224,7 +233,8 @@
     const {box} = modal('');
     box.setAttribute('aria-labelledby', 'mrg-t');
     const h = el('h2', '', '🎁 ' + tr('Regalos de Miraru Plus')); h.id = 'mrg-t';
-    box.append(h, el('p', '', tr('Una semana de Plus gratis, sin pagar nada. Se activa solo en este PC.')));
+    box.append(h, el('p', '', d.ya_plus ? tr('Ya tienes Miraru Plus: estos regalos son para quien aún no lo tiene.')
+                                        : tr('Una semana de Plus gratis, sin pagar nada. Se activa solo en este PC.')));
     const sc = el('section', 'mrg-sec'), si = el('section', 'mrg-sec');
     box.append(sc, si);
     const repintar = async () => {
@@ -332,7 +342,7 @@
     try { no = localStorage.getItem('miraru_cumple_no') === '1'; } catch (_) {}
     if (no || caja.querySelector('.mrg-inv')) return;
     const d = await api('/api/regalos');
-    if (!d || d.cumple) return;
+    if (!d || d.cumple || d.ya_plus) return;
     css();
     const fila = el('div', 'mrg-inv');
     const si = el('button', 'si', tr('Dime tu cumpleaños')); si.type = 'button';

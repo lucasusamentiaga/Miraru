@@ -110,6 +110,17 @@ def _dar(motivo: str, extra: dict, ahora: float) -> dict:
     return {"ok": True, "motivo": motivo, "inicio": inicio, "fin": d[motivo]["fin"], "dias": DIAS}
 
 
+def ya_tiene_plus() -> bool:
+    """v2.18.41: Plus de verdad (comprado, o la versión de siempre que lo trae).
+    La prueba gratis o un regalo anterior NO cuentan: ahí la semana se suma."""
+    try:
+        import plus
+        e = plus.estado(refrescar_si_toca=False)
+        return bool(e.get("plus")) and e.get("fuente") not in ("prueba", "regalo")
+    except Exception:  # noqa: BLE001
+        return False
+
+
 def estado(ahora: Optional[float] = None, hoy: Optional[datetime.date] = None) -> dict:
     ahora = ahora or time.time()
     hoy = hoy or datetime.date.today()
@@ -118,12 +129,14 @@ def estado(ahora: Optional[float] = None, hoy: Optional[datetime.date] = None) -
     rc = d.get("cumple") or {}
     ya_este_anio = int(rc.get("anio", 0) or 0) == hoy.year
     ri = d.get("instagram") or {}
+    ya = ya_tiene_plus()
     return {
+        "ya_plus": ya,
         "cumple": {"dia": c[0], "mes": c[1]} if c else None,
         "es_cumple": es_cumple(hoy),
-        "regalo_cumple": {"disponible": es_cumple(hoy) and not ya_este_anio, "activado": ya_este_anio,
+        "regalo_cumple": {"disponible": es_cumple(hoy) and not ya_este_anio and not ya, "activado": ya_este_anio,
                           "fin": float(rc.get("fin", 0) or 0)},
-        "instagram": {"url": INSTAGRAM, "disponible": not ri, "activado": bool(ri),
+        "instagram": {"url": INSTAGRAM, "disponible": not ri and not ya, "activado": bool(ri),
                       "fin": float(ri.get("fin", 0) or 0)},
         "activo": activo(ahora),
         "dias": DIAS,
@@ -135,6 +148,8 @@ def regalo_cumple(ahora: Optional[float] = None, hoy: Optional[datetime.date] = 
     hoy = hoy or datetime.date.today()
     if not es_cumple(hoy):
         return {"ok": False, "motivo": "no es tu cumpleaños"}
+    if ya_tiene_plus():
+        return {"ok": False, "motivo": "ya tienes Plus"}
     rc = _leer().get("cumple") or {}
     if int(rc.get("anio", 0) or 0) == hoy.year:
         return {"ok": False, "motivo": "ya lo activaste este año"}
@@ -145,4 +160,6 @@ def regalo_instagram(ahora: Optional[float] = None) -> dict:
     ahora = ahora or time.time()
     if _leer().get("instagram"):
         return {"ok": False, "motivo": "ya lo tienes"}
+    if ya_tiene_plus():
+        return {"ok": False, "motivo": "ya tienes Plus"}
     return _dar("instagram", {}, ahora)
