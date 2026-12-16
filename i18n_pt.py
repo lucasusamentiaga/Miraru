@@ -2193,6 +2193,8 @@ UI_PT: dict[str, str] = {
     "El recorrido por la app enseña lo nuevo: el orden de cada saga, las estadísticas por apartado y el calendario de series. Repítelo con el botón «?».": "O tour pelo app mostra as novidades: a ordem de cada saga, as estatísticas por seção e o calendário de séries. Repita com o botão «?».",
     "Series y pelis en tu idioma": "Séries e filmes no seu idioma",
     "Los pasos para conectar Series y pelis ya salen en portugués, francés y alemán (antes, en inglés).": "Os passos para conectar Séries e filmes agora aparecem em português, francês e alemão (antes, em inglês).",
+    "Es el interruptor de arriba a la derecha. Luego pulsa": "É o botão no canto superior direito. Depois clique em",
+    "La ruta ya está copiada: pégala en la casilla «Carpeta» de la ventana que se abre. Se abrirá una guía que se pone en verde sola.": "O caminho já está copiado: cole na caixa «Pasta» da janela que abrir. Vai abrir um guia que fica verde sozinho.",
 }
 
 PATTERNS_PT: list[str] = [
