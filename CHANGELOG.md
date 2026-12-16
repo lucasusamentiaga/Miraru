@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.18.39 — Series y pelis en tu idioma
+
+- **Recuadro de conexión de TMDB** (`peliculas.html`, `_KB`/`_KBM`): en portugués, francés y alemán salía en inglés
+  (desde la 2.14.1 solo había español e inglés); ahora en los 5 idiomas, también los mensajes al pegar la clave.
+- Depuración 2.18.33–2.18.38 en español y portugués: 15 pantallas sin errores de JavaScript.
+
 ## v2.18.38 — Trakt, calendario de series y pelis, «Títulos vistos» en lista
 
 - **Trakt** (`trakt.py`, `routers/trakt.py`): conexión con el flujo de código de dispositivo en `auth.trakt.tv` (solo

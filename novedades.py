@@ -13,7 +13,7 @@ from __future__ import annotations
 # pasos (opcional): frases cortas → «Cómo empezar», numeradas.
 NOVEDADES: list[dict] = [
     {
-        "version": "2.18.38",
+        "version": "2.18.39",
         "titulo": "Calendario de series y lista de títulos",
         "puntos": [
             {"icono": "📅", "titulo": "Calendario de series y pelis",
@@ -24,6 +24,8 @@ NOVEDADES: list[dict] = [
              "accion": {"texto": "Ver estadísticas", "url": "/stats"}},
             {"icono": "🧭", "titulo": "Recorrido al día",
              "texto": "El recorrido por la app enseña lo nuevo: el orden de cada saga, las estadísticas por apartado y el calendario de series. Repítelo con el botón «?»."},
+            {"icono": "🌍", "titulo": "Series y pelis en tu idioma",
+             "texto": "Los pasos para conectar Series y pelis ya salen en portugués, francés y alemán (antes, en inglés)."},
         ],
     },
     {

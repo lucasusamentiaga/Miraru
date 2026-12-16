@@ -2191,6 +2191,8 @@ UI_PT: dict[str, str] = {
     "En Estadísticas, pulsa «Títulos vistos» para ver cuáles son. Una saga entera cuenta como uno y te dice cuántas partes has terminado.": "Em Estatísticas, clique em «Títulos vistos» para ver quais são. Uma saga inteira conta como um e mostra quantas partes você terminou.",
     "Recorrido al día": "Tour atualizado",
     "El recorrido por la app enseña lo nuevo: el orden de cada saga, las estadísticas por apartado y el calendario de series. Repítelo con el botón «?».": "O tour pelo app mostra as novidades: a ordem de cada saga, as estatísticas por seção e o calendário de séries. Repita com o botão «?».",
+    "Series y pelis en tu idioma": "Séries e filmes no seu idioma",
+    "Los pasos para conectar Series y pelis ya salen en portugués, francés y alemán (antes, en inglés).": "Os passos para conectar Séries e filmes agora aparecem em português, francês e alemão (antes, em inglês).",
 }
 
 PATTERNS_PT: list[str] = [

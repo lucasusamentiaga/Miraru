@@ -52,3 +52,14 @@ def test_el_enlace_de_series_y_pelis_va_a_su_calendario(db):
         cal = c.get("/calendario").text
         assert "/api/media/calendario" in cal and 'id="cal-media"' in cal
         assert c.get("/api/media/calendario").json()["sin_tmdb"] is True
+
+
+def test_recuadro_de_tmdb_en_los_5_idiomas(db):
+    """v2.18.39: en portugués (y francés y alemán) el recuadro de conexión salía en inglés."""
+    import main
+    importlib.reload(main)
+    with TestClient(main.app, client=("127.0.0.1", 1)) as c:
+        html = c.get("/peliculas").text
+    for frase in ("Conecte o The Movie Database (TMDB)", "Connecte The Movie Database (TMDB)",
+                  "The Movie Database (TMDB) verbinden", "Cole sua Chave da API primeiro."):
+        assert frase in html

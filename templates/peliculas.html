@@ -173,9 +173,9 @@ header .head-stats{margin-left:auto}
 <!-- Sistema visual unificado (theme.css) -->
 <link rel="stylesheet" href="/static/theme.css">
 <script src="/static/customize.js"></script>
-<script src="/static/mascota.js?v=2.18.38" defer></script>
-<script src="/static/tour.js?v=2.18.38" defer></script>
-<script src="/static/selects.js?v=2.18.38" defer></script>
+<script src="/static/mascota.js?v=2.18.39" defer></script>
+<script src="/static/tour.js?v=2.18.39" defer></script>
+<script src="/static/selects.js?v=2.18.39" defer></script>
 <script src="/static/i18n-dom.js" defer></script>
 <script src="/static/dialogos.js" defer></script>
 </head>
@@ -847,26 +847,64 @@ fetch('/api/lang', {cache:'no-store'}).then(r => r.json()).then(d => {
   if (box) box.outerHTML = renderKeyBox();
 }).catch(() => {});
 const _esES = () => (_LANG_UI || 'es').startsWith('es');
-const _L = (es, en) => _esES() ? es : en;
+const _L = (es, en) => { if (_esES()) return es; const l = (_LANG_UI || '').slice(0, 2); return (_KBM[es] || [])[_KBI[l]] || en; };
+
+// v2.18.38: también en portugués, francés y alemán (antes, cualquier idioma
+// que no fuera español veía el inglés: Brasil es de los países que más usan Miraru).
+const _SU = 'https://www.themoviedb.org/signup', _SA = 'https://www.themoviedb.org/settings/api';
+const _a = (u, t) => `<a href="${u}" target="_blank" rel="noopener">${t}</a>`;
+const _KB = {
+  en: {h: 'Connect The Movie Database (TMDB)', p: 'This section uses <b>TMDB</b> (free for personal use) to search movies and series. You need your own API key — it takes 2 minutes and is only stored on your computer:',
+       l1: `Create a free account at ${_a(_SU, 'themoviedb.org/signup')} and verify your email.`, l2: `Open ${_a(_SA, 'themoviedb.org/settings/api')} (Settings → API).`,
+       l3: 'Click <b>"Request an API Key"</b> and choose <b>"Developer"</b>. Accept the terms and fill in the form (basic details are fine: app name "Miraru", personal use, any URL such as <code>http://localhost</code>).',
+       l4: 'You\'ll see two values. Copy the one below, <b>"API Key"</b> — the <b>short</b> one (32 characters, like <code>20f6...8644</code>).',
+       w: '⚠️ <b>Important:</b> copy the <b>"API Key"</b> (the short one), <u>not</u> the <b>"API Read Access Token"</b> (the long one starting with <code>eyJ...</code>). This app uses the v3 key.',
+       ph: 'Paste your API Key (v3) here', b: 'Connect', n: 'The key is only stored in your local database. It is never shared and never leaves your computer.'},
+  pt: {h: 'Conecte o The Movie Database (TMDB)', p: 'Esta seção usa o <b>TMDB</b> (grátis para uso pessoal) para buscar filmes e séries. Você precisa da sua própria chave de API — leva 2 minutos e fica salva só no seu computador:',
+       l1: `Crie uma conta grátis em ${_a(_SU, 'themoviedb.org/signup')} e confirme seu e-mail.`, l2: `Abra ${_a(_SA, 'themoviedb.org/settings/api')} (Configurações → API).`,
+       l3: 'Clique em <b>"Request an API Key"</b> e escolha <b>"Developer"</b>. Aceite os termos e preencha o formulário (dados básicos servem: nome do app "Miraru", uso pessoal, qualquer URL como <code>http://localhost</code>).',
+       l4: 'Vão aparecer dois valores. Copie o de baixo, <b>"Chave da API"</b> — a <b>curta</b> (32 caracteres, tipo <code>20f6...8644</code>).',
+       w: '⚠️ <b>Importante:</b> copie a <b>"Chave da API"</b> (a curta), <u>não</u> o <b>"Token de leitura da API"</b> (o longo que começa com <code>eyJ...</code>). Este app usa a chave v3.',
+       ph: 'Cole aqui sua Chave da API (v3)', b: 'Conectar', n: 'A chave fica salva só no seu banco de dados local. Não é compartilhada e não sai do seu computador.'},
+  fr: {h: 'Connecte The Movie Database (TMDB)', p: 'Cette rubrique utilise <b>TMDB</b> (gratuit pour un usage personnel) pour chercher des films et des séries. Il te faut ta propre clé d\'API — ça prend 2 minutes et elle reste sur ton ordinateur :',
+       l1: `Crée un compte gratuit sur ${_a(_SU, 'themoviedb.org/signup')} et vérifie ton e-mail.`, l2: `Ouvre ${_a(_SA, 'themoviedb.org/settings/api')} (Paramètres → API).`,
+       l3: 'Clique sur <b>"Request an API Key"</b> et choisis <b>"Developer"</b>. Accepte les conditions et remplis le formulaire (des infos simples suffisent : nom de l\'appli "Miraru", usage personnel, n\'importe quelle URL comme <code>http://localhost</code>).',
+       l4: 'Tu verras deux valeurs. Copie celle du bas, <b>"Clé d\'API"</b> — la <b>courte</b> (32 caractères, du type <code>20f6...8644</code>).',
+       w: '⚠️ <b>Important :</b> copie la <b>"Clé d\'API"</b> (la courte), <u>pas</u> le <b>"Jeton d\'accès en lecture"</b> (le long qui commence par <code>eyJ...</code>). Cette appli utilise la clé v3.',
+       ph: 'Colle ici ta clé d\'API (v3)', b: 'Connecter', n: 'La clé est enregistrée uniquement dans ta base de données locale. Elle n\'est jamais partagée et ne quitte pas ton ordinateur.'},
+  de: {h: 'The Movie Database (TMDB) verbinden', p: 'Dieser Bereich nutzt <b>TMDB</b> (kostenlos für den privaten Gebrauch), um Filme und Serien zu suchen. Du brauchst einen eigenen API-Schlüssel — das dauert 2 Minuten und er bleibt auf deinem Computer:',
+       l1: `Erstelle ein kostenloses Konto auf ${_a(_SU, 'themoviedb.org/signup')} und bestätige deine E-Mail.`, l2: `Öffne ${_a(_SA, 'themoviedb.org/settings/api')} (Einstellungen → API).`,
+       l3: 'Klicke auf <b>"Request an API Key"</b> und wähle <b>"Developer"</b>. Akzeptiere die Bedingungen und fülle das Formular aus (einfache Angaben reichen: App-Name "Miraru", privater Gebrauch, eine beliebige URL wie <code>http://localhost</code>).',
+       l4: 'Du siehst zwei Werte. Kopiere den unteren, <b>"API-Schlüssel"</b> — den <b>kurzen</b> (32 Zeichen, etwa <code>20f6...8644</code>).',
+       w: '⚠️ <b>Wichtig:</b> kopiere den <b>"API-Schlüssel"</b> (den kurzen), <u>nicht</u> das <b>"API-Lesezugriffstoken"</b> (das lange, das mit <code>eyJ...</code> beginnt). Diese App nutzt den v3-Schlüssel.',
+       ph: 'API-Schlüssel (v3) hier einfügen', b: 'Verbinden', n: 'Der Schlüssel wird nur in deiner lokalen Datenbank gespeichert. Er wird nie geteilt und verlässt deinen Computer nicht.'},
+};
+// Mensajes de guardarKey(): español → [en, pt, fr, de]
+const _KBM = {
+  'Pega tu Clave de la API primero.': ['Paste your API Key first.', 'Cole sua Chave da API primeiro.', 'Colle d\'abord ta clé d\'API.', 'Füge zuerst deinen API-Schlüssel ein.'],
+  'Eso parece el <b>Token de acceso de lectura</b> (el largo). Necesito la <b>"Clave de la API"</b> corta (~32 caracteres).': ['That looks like the <b>API Read Access Token</b> (the long one). I need the short <b>"API Key"</b> (~32 characters).', 'Isso parece o <b>Token de leitura da API</b> (o longo). Preciso da <b>"Chave da API"</b> curta (~32 caracteres).', 'Ça ressemble au <b>Jeton d\'accès en lecture</b> (le long). Il me faut la <b>"Clé d\'API"</b> courte (~32 caractères).', 'Das sieht nach dem <b>API-Lesezugriffstoken</b> aus (dem langen). Ich brauche den kurzen <b>"API-Schlüssel"</b> (~32 Zeichen).'],
+  'Validando con TMDB...': ['Checking with TMDB...', 'Verificando com o TMDB...', 'Vérification avec TMDB...', 'Wird bei TMDB geprüft...'],
+  '✓ Clave válida y conectada. Cargando...': ['✓ Key accepted and connected. Loading...', '✓ Chave válida e conectada. Carregando...', '✓ Clé valide et connectée. Chargement...', '✓ Schlüssel gültig und verbunden. Wird geladen...'],
+  '✗ TMDB rechazó esa clave. Revisa que copiaste la <b>"Clave de la API"</b> completa (sin espacios).': ['✗ TMDB rejected that key. Check that you copied the whole <b>"API Key"</b> (no spaces).', '✗ O TMDB recusou essa chave. Confira se copiou a <b>"Chave da API"</b> inteira (sem espaços).', '✗ TMDB a refusé cette clé. Vérifie que tu as copié la <b>"Clé d\'API"</b> en entier (sans espaces).', '✗ TMDB hat den Schlüssel abgelehnt. Prüfe, ob du den ganzen <b>"API-Schlüssel"</b> kopiert hast (ohne Leerzeichen).'],
+  'Error de conexión. ¿Tienes internet?': ['Connection error. Are you online?', 'Erro de conexão. Você está com internet?', 'Erreur de connexion. Es-tu connecté à Internet ?', 'Verbindungsfehler. Bist du online?'],
+};
+const _KBI = {en: 0, pt: 1, fr: 2, de: 3};
+function _lk() { const l = (_LANG_UI || 'es').slice(0, 2); return _KB[l] ? l : 'en'; }
 
 function renderKeyBox(){
-  if (!_esES()) return `<div class="keybox" data-no-i18n>
-    <h3>🔑 Connect The Movie Database (TMDB)</h3>
-    <p>This section uses <b>TMDB</b> (free for personal use) to search movies and series. You need your own API key — it takes 2 minutes and is only stored on your computer:</p>
-    <ol>
-      <li>Create a free account at <a href="https://www.themoviedb.org/signup" target="_blank" rel="noopener">themoviedb.org/signup</a> and verify your email.</li>
-      <li>Open <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">themoviedb.org/settings/api</a> (Settings → API).</li>
-      <li>Click <b>"Request an API Key"</b> and choose <b>"Developer"</b>. Accept the terms and fill in the form (basic details are fine: app name "Miraru", personal use, any URL such as <code>http://localhost</code>).</li>
-      <li>You'll see two values. Copy the one below, <b>"API Key"</b> — the <b>short</b> one (32 characters, like <code>20f6...8644</code>).</li>
-    </ol>
-    <div class="warn-box">⚠️ <b>Important:</b> copy the <b>"API Key"</b> (the short one), <u>not</u> the <b>"API Read Access Token"</b> (the long one starting with <code>eyJ...</code>). This app uses the v3 key.</div>
+  if (!_esES()) { const k = _KB[_lk()];
+    return `<div class="keybox" data-no-i18n>
+    <h3>🔑 ${k.h}</h3>
+    <p>${k.p}</p>
+    <ol><li>${k.l1}</li><li>${k.l2}</li><li>${k.l3}</li><li>${k.l4}</li></ol>
+    <div class="warn-box">${k.w}</div>
     <div class="key-row">
-      <input type="text" id="key-input" placeholder="Paste your API Key (v3) here" onkeydown="if(event.key==='Enter')guardarKey()">
-      <button class="btn btn-primary" id="key-save-btn" onclick="guardarKey()">Connect</button>
+      <input type="text" id="key-input" placeholder="${k.ph}" onkeydown="if(event.key==='Enter')guardarKey()">
+      <button class="btn btn-primary" id="key-save-btn" onclick="guardarKey()">${k.b}</button>
     </div>
     <div id="key-status" style="margin-top:10px;font-size:12.5px;min-height:18px"></div>
-    <p style="margin-top:6px;font-size:11px">The key is only stored in your local database. It is never shared and never leaves your computer.</p>
-  </div>`;
+    <p style="margin-top:6px;font-size:11px">${k.n}</p>
+  </div>`; }
   return `<div class="keybox">
     <h3>🔑 Conecta The Movie Database (TMDB)</h3>
     <p>Esta sección usa <b>TMDB</b> (gratis para uso personal) para buscar películas y series. Necesitas tu propia API key — se saca en 2 minutos y se guarda solo en tu equipo:</p>
