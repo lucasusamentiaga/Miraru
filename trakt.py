@@ -41,9 +41,10 @@ ACTIVAR = "https://auth.trakt.tv/activate"
 # se ofrece. También se puede poner sin publicar versión con la config
 # `trakt_client_id`. El flujo de dispositivo solo necesita el Client ID: Trakt
 # pide no mandar nunca el Client Secret desde una app de escritorio.
-# La app 292074 (Development: solo Lucas y quien invite) va en la config de su PC;
-# aquí irá el Client ID de la app de Production cuando Trakt la conceda.
-CLIENT_ID = ""
+# v2.18.50: app 292289 de Production (concedida el 16-12-2026): la conexión se
+# ofrece a todos. La 292074 (Development) sigue en la config del PC de Lucas, que
+# tiene sus tokens de esa app.
+CLIENT_ID = "PbG9t3IlCRxbRKguwVRVnwU0vV9YpCDuX4c1u4pi7SA"
 
 _CLAVE_TOKENS = "trakt_tokens"          # contiene «token»: no va en las copias
 _CLAVE_COLA = "trakt_cola"

@@ -1,5 +1,18 @@
 # Changelog
 
+## v2.18.50 — Trakt para todos y cobro de Plus a prueba de fallos
+
+- **Trakt en Production**: Trakt concedió la app de Production (292289); su Client ID va en `trakt.CLIENT_ID` y la
+  conexión se ofrece a todo el mundo (antes solo a quien tuviera `trakt_client_id` en la config).
+- **Pago de Plus que tarda en confirmarse**: si la Store cobra pero la licencia aún no aparece, Miraru pregunta varias
+  veces, responde «Pago hecho. Plus se activará en unos minutos» (antes salía «No se pudo abrir la compra») y la ventana
+  sigue mirando cada 20 s durante 5 minutos.
+- **Errores de red de la Store al comprar**: ya no se tratan como «cancelado»; se prueba la compra por el id del
+  complemento (ids fijos en `plus.STORE_IDS`, sin búsqueda previa).
+- **Oferta de bienvenida**: no se enseña (ni se gasta su ventana de 72 h) hasta que la Store confirme que el complemento
+  `miraru_plus_bienvenida` está publicado (`plus.a_la_venta`, config `plus_en_store`; los ocultos se buscan por id).
+- **Sin internet**: preguntar a la Store se intenta una vez cada 15 min, no un hilo por cada consulta de Plus.
+
 ## v2.18.49 — Ajustes del navegador en la dirección corta
 
 - **Dirección corta**: al llegar desde `127.0.0.1:8765` a `miraru.localhost` se traían los ajustes de `127.0.0.1`

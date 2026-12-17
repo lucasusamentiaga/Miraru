@@ -238,11 +238,32 @@
   function abrirGestion(d) { window.open((d && d.gestionar) || 'https://account.microsoft.com/services', '_blank', 'noopener'); }
 
   async function post(url, body) {
-    const r = await fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json'},
-                                body: JSON.stringify(body || {})});
+    let r;
+    try {
+      r = await fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json'},
+                            body: JSON.stringify(body || {})});
+    } catch (e) { return {ok: false, d: null}; }
     let d = null;
     try { d = await r.json(); } catch (e) {}
     return {ok: r.ok, d};
+  }
+
+  // v2.18.50: tras pagar, la licencia de la Store puede tardar: se pregunta cada 20 s
+  // durante 5 minutos y, en cuanto llega, se da la bienvenida.
+  function _esperarLicencia() {
+    let veces = 0;
+    clearInterval(window._miraruPlusLicInterval);
+    window._miraruPlusLicInterval = setInterval(async () => {
+      veces += 1;
+      const r = await post('/api/plus/refrescar');
+      if (r.ok && r.d && r.d.plus) {
+        clearInterval(window._miraruPlusLicInterval);
+        _guardar(r.d);
+        aviso('✨ ¡Bienvenido a Miraru Plus!');
+      } else if (veces >= 15) {
+        clearInterval(window._miraruPlusLicInterval);
+      }
+    }, 20000);
   }
 
   function _qr(cont, url) {
@@ -690,6 +711,10 @@
           _guardar(r.d.estado);
           aviso('✨ ¡Bienvenido a Miraru Plus!');
           cerrar(); abrir();
+        } else if (r.ok && r.d && r.d.comprado) {
+          // Pagado, pero la Store aún no ha dado la licencia: se vuelve a mirar en un rato.
+          aviso('Pago hecho. Plus se activará en unos minutos.');
+          _esperarLicencia();
         } else if (r.ok && r.d && r.d.modo !== 'store') {
           aviso('Se ha abierto la Microsoft Store');
         } else if (r.d && r.d.motivo === 'oferta terminada') {

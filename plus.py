@@ -44,6 +44,15 @@ BIENVENIDA_DIAS = 60
 OFERTA_HORAS = 72
 CLAVE_OFERTA = "plus_oferta_bienvenida"
 APP_STORE_ID = "9PJZK97ZG03G"
+# v2.18.50: id de la Store de cada complemento (Partner Center). Se compra directamente
+# por su id sin tener que buscarlo antes, y sirven para saber si ya está a la venta.
+STORE_IDS = {"mensual": "9N2RDD29H823", "anual": "9PNNL8HC38L8", "bienvenida": "9P3VQS3NW0CF"}
+# Planes que la Store ha confirmado que existen y se pueden comprar (la oferta de
+# bienvenida no se enseña hasta que su complemento esté publicado).
+CLAVE_EN_STORE = "plus_en_store"
+# Si preguntar a la Store falla (sin internet), no se vuelve a intentar antes de esto.
+REINTENTO = 15 * 60
+_ultimo_intento = 0.0
 
 CLAVE = "plus_estado"
 
@@ -144,8 +153,9 @@ def estado(refrescar_si_toca: bool = True) -> dict:
         return {**base, "plus": True, "fuente": "lanzamiento", "plan": "", "caduca": 0}
     d = _leer()
     ahora = time.time()
-    if refrescar_si_toca and empaquetado() and ahora - float(d.get("comprobado", 0) or 0) > CADA:
-        threading.Thread(target=refrescar, daemon=True, name="plus-store").start()
+    if (refrescar_si_toca and empaquetado() and ahora - float(d.get("comprobado", 0) or 0) > CADA
+            and ahora - _ultimo_intento > REINTENTO):
+        _lanzar_refresco(ahora)
     plus = bool(d.get("plus"))
     if plus:
         caduca = float(d.get("caduca", 0) or 0)
@@ -182,6 +192,20 @@ def estado(refrescar_si_toca: bool = True) -> dict:
     return {**base, "plus": plus, "fuente": d.get("fuente", ""), "plan": plan, "caduca": caduca,
             "comprobado": float(d.get("comprobado", 0) or 0), "termino": termino,
             "recordatorio": recordatorio(plus, plan, caduca, ahora)}
+
+
+def _lanzar_refresco(ahora: float) -> None:
+    """Un solo intento cada REINTENTO: sin internet, cada llamada a estado() lanzaba
+    antes un hilo nuevo que volvía a preguntar a la Store."""
+    global _ultimo_intento
+    with _lock_intento:
+        if ahora - _ultimo_intento <= REINTENTO:
+            return
+        _ultimo_intento = ahora
+    threading.Thread(target=refrescar, daemon=True, name="plus-store").start()
+
+
+_lock_intento = threading.Lock()
 
 
 # ── Prueba gratis ────────────────────────────────────────────────────────────
@@ -228,18 +252,44 @@ def precios() -> dict:
 
 
 def _guardar_precios_store() -> None:
-    """Pide a la Store el precio de cada complemento en la moneda del usuario."""
+    """Pide a la Store el precio de cada complemento en la moneda del usuario y
+    apunta qué planes están de verdad a la venta (CLAVE_EN_STORE)."""
     ctx = _contexto()
-    r = _esperar(ctx.get_associated_store_products_async(["Durable"]))
     tokens = {v: k for k, v in OFERTAS.items()}
-    loc = {}
-    for _sid, prod in (r.products or {}).items():
-        plan = tokens.get(getattr(prod, "in_app_offer_token", "") or "")
-        precio = getattr(getattr(prod, "price", None), "formatted_price", "") or ""
-        if plan and precio:
-            loc[plan] = precio
+    ids = {v: k for k, v in STORE_IDS.items()}
+    loc, vistos = {}, set()
+
+    def _leer_productos(r):
+        for sid, prod in (getattr(r, "products", None) or {}).items():
+            plan = tokens.get(getattr(prod, "in_app_offer_token", "") or "") or ids.get(sid)
+            if not plan:
+                continue
+            vistos.add(plan)
+            precio = getattr(getattr(prod, "price", None), "formatted_price", "") or ""
+            if precio:
+                loc[plan] = precio
+
+    _leer_productos(_esperar(ctx.get_associated_store_products_async(["Durable"])))
+    faltan = [STORE_IDS[p] for p in OFERTAS if p not in vistos]
+    if faltan and hasattr(ctx, "get_store_products_async"):
+        # Los complementos ocultos («solo desde la app») se buscan también por su id.
+        try:
+            _leer_productos(_esperar(ctx.get_store_products_async(["Durable"], faltan)))
+        except Exception as e:  # noqa: BLE001
+            log.info("Plus: complementos por id: %s", e)
     if loc:
         db.set_config(CLAVE_PRECIOS, json.dumps(loc, ensure_ascii=False))
+    db.set_config(CLAVE_EN_STORE, json.dumps(sorted(vistos)))
+
+
+def a_la_venta(plan: str) -> bool:
+    """¿La Store ha confirmado que este complemento existe y se puede comprar?"""
+    if os.environ.get("MIRARU_OFERTA") == "1":
+        return True
+    try:
+        return plan in (json.loads(db.get_config(CLAVE_EN_STORE) or "[]") or [])
+    except (ValueError, TypeError):
+        return False
 
 
 # ── Oferta de bienvenida (60 días) ───────────────────────────────────────────
@@ -256,6 +306,8 @@ def oferta(ahora: float | None = None) -> dict | None:
     hay un regalo activo. La ventana empieza la primera vez que se ofrece."""
     if not venta_abierta() or not (empaquetado() or os.environ.get("MIRARU_OFERTA") == "1"):
         return None     # sin Store no se puede comprar: no se gasta la ventana
+    if not a_la_venta("bienvenida"):
+        return None     # v2.18.50: el complemento aún no está publicado: tampoco se gasta
     ahora = ahora or time.time()
     o = _oferta_leer()
     if o.get("usada"):
@@ -397,13 +449,25 @@ def _licencia_store() -> tuple[bool, str, float]:
 
 
 def _store_id(plan: str) -> str:
-    """El id de la Store (9XXXXXXX) del complemento, buscando por su token."""
-    ctx = _contexto()
-    r = _esperar(ctx.get_associated_store_products_async(["Durable"]))
-    for sid, prod in (r.products or {}).items():
-        if getattr(prod, "in_app_offer_token", "") == OFERTAS.get(plan):
-            return sid
-    return ""
+    """El id de la Store (9XXXXXXX) del complemento."""
+    return STORE_IDS.get(plan, "")
+
+
+# StorePurchaseStatus de Windows: 0 comprado, 1 ya lo tenías, 2 no comprado (cancelado
+# por el usuario), 3 error de red, 4 error del servidor de la Store.
+_CANCELADO = 2
+
+
+def _activar_tras_pagar() -> dict:
+    """Tras pagar, la licencia a veces tarda unos segundos en aparecer: se pregunta
+    unas cuantas veces antes de rendirse (y el siguiente refresco lo recogerá)."""
+    est = refrescar()
+    for _ in range(4):
+        if est.get("plus") and est.get("fuente") == "store":
+            break
+        time.sleep(3)
+        est = refrescar()
+    return est
 
 
 def comprar(plan: str) -> dict:
@@ -417,7 +481,8 @@ def comprar(plan: str) -> dict:
     if not empaquetado():
         webbrowser.open(f"https://apps.microsoft.com/detail/{APP_STORE_ID}")
         return {"ok": True, "modo": "web"}
-    sid = ""
+    sid = _store_id(plan)
+    fallo = ""
     for por_token in (True, False):
         try:
             ctx = _contexto()
@@ -427,18 +492,25 @@ def comprar(plan: str) -> dict:
                     continue
                 op = ctx.request_purchase_by_in_app_offer_token_async(OFERTAS[plan])
             else:
-                sid = _store_id(plan)
                 if not sid:
                     break
                 op = ctx.request_purchase_async(sid)
             res = _esperar(op)
-            # 0 = comprado, 1 = ya lo tenías: refrescar
-            if int(getattr(res, "status", 9)) in (0, 1):
+            st = int(getattr(res, "status", 9))
+            if st in (0, 1):
+                # 0 = comprado, 1 = ya lo tenías
                 if plan == "bienvenida":
                     oferta_usada()
-                return {"ok": True, "modo": "store", "estado": refrescar()}
-            return {"ok": False, "modo": "store", "motivo": "cancelado"}
+                est = _activar_tras_pagar()
+                log.info("Plus: compra %s (%s) → plus=%s", plan, st, est.get("plus"))
+                return {"ok": True, "modo": "store", "comprado": True, "estado": est}
+            if st == _CANCELADO:
+                return {"ok": False, "modo": "store", "motivo": "cancelado"}
+            # Error de red o de la Store: no se ha cobrado; se prueba la otra vía.
+            fallo = f"estado {st} {getattr(res, 'extended_error', '')}"
+            log.warning("Plus: compra (%s) sin terminar: %s", "token" if por_token else "id", fallo)
         except Exception as e:  # noqa: BLE001
+            fallo = str(e)
             log.warning("Plus: compra dentro de la app (%s): %s", "token" if por_token else "id", e)
     try:
         os.startfile(f"ms-windows-store://pdp/?productid={sid or APP_STORE_ID}")  # type: ignore[attr-defined]

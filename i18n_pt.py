@@ -123,6 +123,11 @@ T_PT: dict[str, str] = {
 }
 
 UI_PT: dict[str, str] = {
+    'Trakt para todos y un pago de Plus más seguro': 'Trakt para todos e um pagamento do Plus mais seguro',
+    'Conecta tu cuenta de Trakt': 'Conecte sua conta do Trakt',
+    'Lo que marcas como visto en Miraru llega solo a tu historial de Trakt, y puedes traerte lo que ya tenías allí.': 'O que você marca como visto no Miraru vai direto para o seu histórico do Trakt, e você pode trazer o que já tinha lá.',
+    'Plus se activa aunque la Store tarde': 'O Plus é ativado mesmo se a Store demorar',
+    'Si pagas y la Microsoft Store tarda en confirmarlo, Miraru lo vuelve a mirar sola y te avisa en cuanto Plus está activo.': 'Se você pagar e a Microsoft Store demorar para confirmar, o Miraru verifica de novo sozinho e avisa assim que o Plus estiver ativo.',
     "Tus ajustes, también en la dirección corta": "Seus ajustes, também no endereço curto",
     "Nada se pierde al cambiar de dirección": "Nada se perde ao mudar de endereço",
     "Al abrir Miraru en miraru.localhost, tu tema, tu idioma y tus filtros vienen contigo.": "Ao abrir o Miraru em miraru.localhost, seu tema, idioma e filtros vêm junto.",
@@ -523,6 +528,7 @@ UI_PT: dict[str, str] = {
     "Al entrar en el buscador vacío salen tus últimas búsquedas para repetirlas con un toque.": "Ao entrar na busca vazia aparecem suas últimas buscas para repetir com um toque.",
     "Tu Plus terminó. Tu lista y todo lo gratis siguen igual; si quieres, puedes volver cuando quieras.": "Seu Plus terminou. Sua lista e tudo o que é grátis continuam iguais; se quiser, pode voltar quando quiser.",
     "mes": "mês",
+    "Pago hecho. Plus se activará en unos minutos.": "Pagamento feito. O Plus será ativado em alguns minutos.",
     "Compra cancelada: no se te ha cobrado nada.": "Compra cancelada: nada foi cobrado.",
     "No se pudo abrir la compra. Prueba otra vez en un momento.": "Não foi possível abrir a compra. Tente de novo daqui a pouco.",
     "Pago seguro con la Microsoft Store. Se renueva solo y Miraru te avisa unos días antes; cancela cuando quieras desde tu cuenta de Microsoft.": "Pagamento seguro pela Microsoft Store. Renova sozinho e o Miraru avisa alguns dias antes; cancele quando quiser pela sua conta Microsoft.",

@@ -13,6 +13,17 @@ from __future__ import annotations
 # pasos (opcional): frases cortas → «Cómo empezar», numeradas.
 NOVEDADES: list[dict] = [
     {
+        "version": "2.18.50",
+        "titulo": "Trakt para todos y un pago de Plus más seguro",
+        "puntos": [
+            {"icono": "🎬", "titulo": "Conecta tu cuenta de Trakt",
+             "texto": "Lo que marcas como visto en Miraru llega solo a tu historial de Trakt, y puedes traerte lo que ya tenías allí.",
+             "donde": ["Más", "AniList y Trakt"]},
+            {"icono": "✨", "titulo": "Plus se activa aunque la Store tarde",
+             "texto": "Si pagas y la Microsoft Store tarda en confirmarlo, Miraru lo vuelve a mirar sola y te avisa en cuanto Plus está activo."},
+        ],
+    },
+    {
         "version": "2.18.49",
         "titulo": "Tus ajustes, también en la dirección corta",
         "silenciosa": True,

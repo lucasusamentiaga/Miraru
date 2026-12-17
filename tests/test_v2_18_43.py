@@ -15,6 +15,7 @@ def _sin_plus_con_prueba_acabada(db, monkeypatch, empaquetado=True):
     monkeypatch.setattr(plus, "refrescar", lambda: plus.estado(refrescar_si_toca=False))
     db.set_config(plus.CLAVE, json.dumps({"plus": False, "comprobado": time.time()}))
     db.set_config(plus.CLAVE_PRUEBA, str(int(time.time() - 8 * 86400)))
+    db.set_config(plus.CLAVE_EN_STORE, json.dumps(["anual", "bienvenida", "mensual"]))
     return plus
 
 

@@ -47,7 +47,11 @@ def test_felicitacion_para_todos_y_vista_previa():
     assert "prefers-reduced-motion" in js
 
 
-def test_pendientes_del_inicio(cliente, db):
+def test_pendientes_del_inicio(cliente, db, monkeypatch):
+    import trakt
+    d = cliente.get("/api/inicio/pendientes").json()
+    assert "trakt" in [p["id"] for p in d["puntos"]]        # v2.18.50: Trakt en Production
+    monkeypatch.setattr(trakt, "CLIENT_ID", "")
     d = cliente.get("/api/inicio/pendientes").json()
     ids = [p["id"] for p in d["puntos"]]
     assert ids[:5] == ["extension", "copia", "telegram", "tmdb", "anilist"]
