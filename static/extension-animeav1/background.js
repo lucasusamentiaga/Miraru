@@ -16,7 +16,7 @@
 // AnimeAV1 contesta bien, se lo cuenta a Miraru en tu PC (127.0.0.1:8765).
 // Si Miraru está cerrado, lo guarda y lo manda en cuanto vuelva a abrirse.
 
-importScripts('i18n.js');          // v1.7: idiomas
+importScripts('i18n.js', 'reglas.js');          // v1.7: idiomas
 const I18N = self.MiraruI18n;
 
 const URL_LISTA = 'https://*.animeav1.com/api/user/library*';   // *. incluye animeav1.com
@@ -753,6 +753,7 @@ const NO_MANGA = ['*://*.netflix.com/*', '*://*.crunchyroll.com/*', '*://animeav
 async function lectorActivo() {
   try { return await chrome.permissions.contains({origins: ['https://*/*']}); } catch (_) { return false; }
 }
+const JS_LECTOR = ['reglas.js', 'lector.js'];
 async function registrarLector() {
   if (!chrome.scripting) return false;
   const activo = await lectorActivo();
@@ -762,8 +763,11 @@ async function registrarLector() {
     return false;
   }
   if (!ya.length) {
-    await chrome.scripting.registerContentScripts([{id: LECTOR_ID, js: ['lector.js'], matches: ['https://*/*'],
+    await chrome.scripting.registerContentScripts([{id: LECTOR_ID, js: JS_LECTOR, matches: ['https://*/*'],
       excludeMatches: NO_MANGA, runAt: 'document_idle', allFrames: false, persistAcrossSessions: true}]).catch(() => {});
+  } else if ((ya[0].js || []).join() !== JS_LECTOR.join()) {
+    // v1.23: quien ya lo tenía registrado sin reglas.js lo recibe al actualizar.
+    await chrome.scripting.updateContentScripts([{id: LECTOR_ID, js: JS_LECTOR}]).catch(() => {});
   }
   return true;
 }
@@ -1028,3 +1032,29 @@ chrome.runtime.onMessage.addListener((msg, sender, responder) => {
   }
   return false;
 });
+
+// ── v1.23: reglas de webs que se actualizan solas (reglas.json, solo datos) ──
+// La copia que trae la extensión y, cada 12 h, la última de GitHub. Se guarda
+// solo si pasa la validación y es más nueva que la que ya hay.
+const REGLAS_URL = 'https://raw.githubusercontent.com/lucasusamentiaga/Miraru/main/static/extension-animeav1/reglas.json';
+async function guardarReglas(datos, origen) {
+  const limpias = self.MiraruReglas && self.MiraruReglas.validar(datos);
+  if (!limpias) return false;
+  const {reglas} = await chrome.storage.local.get('reglas');
+  if (reglas && reglas.version >= limpias.version) return false;
+  await chrome.storage.local.set({reglas: Object.assign(limpias, {origen, fecha: Date.now()})});
+  return true;
+}
+async function actualizarReglas() {
+  try {
+    const local = await (await fetch(chrome.runtime.getURL('reglas.json'))).json();
+    await guardarReglas(local, 'extension');
+  } catch (_) { /* nada */ }
+  try {
+    const r = await fetch(REGLAS_URL, {cache: 'no-store', credentials: 'omit'});
+    if (r.ok) await guardarReglas(await r.json(), 'remoto');
+  } catch (_) { /* sin red: las que hay */ }
+}
+chrome.alarms.create('reglas', {periodInMinutes: 720, delayInMinutes: 1});
+chrome.alarms.onAlarm.addListener(a => { if (a.name === 'reglas') actualizarReglas(); });
+chrome.runtime.onInstalled.addListener(() => { actualizarReglas(); });

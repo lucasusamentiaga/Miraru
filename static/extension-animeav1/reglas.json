@@ -1,0 +1,7 @@
+{
+  "esquema": 1,
+  "version": 1,
+  "nota": "Reglas de webs de Miraru (solo datos). Sube «version» en cada cambio. Se validan en la extensión (reglas.js).",
+  "plataformas": {},
+  "lector": []
+}

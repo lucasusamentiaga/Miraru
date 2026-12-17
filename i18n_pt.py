@@ -123,6 +123,11 @@ T_PT: dict[str, str] = {
 }
 
 UI_PT: dict[str, str] = {
+    'Comparte tu semana': 'Compartilhe sua semana',
+    'Tu semana, en una imagen': 'Sua semana, em uma imagem',
+    'En la ventana de la extensión, «Compartir» crea una imagen con lo que has visto y leído esta semana. Pégala en Discord, WhatsApp o Instagram.': 'Na janela da extensão, «Compartilhar» cria uma imagem com o que você viu e leu nesta semana. Cole no Discord, WhatsApp ou Instagram.',
+    'La extensión se arregla sola': 'A extensão se conserta sozinha',
+    'Si una web de anime, manga o series cambia, la extensión recibe en unas horas cómo volver a reconocerla, sin esperar a una versión nueva.': 'Se um site de anime, mangá ou séries mudar, a extensão aprende em poucas horas a reconhecê-lo de novo, sem esperar uma nova versão.',
     'Trakt para todos y un pago de Plus más seguro': 'Trakt para todos e um pagamento do Plus mais seguro',
     'Conecta tu cuenta de Trakt': 'Conecte sua conta do Trakt',
     'Lo que marcas como visto en Miraru llega solo a tu historial de Trakt, y puedes traerte lo que ya tenías allí.': 'O que você marca como visto no Miraru vai direto para o seu histórico do Trakt, e você pode trazer o que já tinha lá.',

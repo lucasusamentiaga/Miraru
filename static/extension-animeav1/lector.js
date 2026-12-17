@@ -143,13 +143,22 @@
     }
     return null;
   }
-  async function detectarTodo(doc, url, host) {
+  // v1.23: reglas descargadas (reglas.json, solo datos y ya validadas por la
+  // extensión). Van después de las de aquí y antes de lo genérico.
+  async function detectarTodo(doc, url, host, remotas) {
     const regla = REGLAS.find(r => r.host.test(host || ''));
     if (regla) {
       try {
         const d = await regla.leer(doc, url);
         if (d) return d;
       } catch (_) { /* la regla falla: lo genérico */ }
+    }
+    const R = (typeof self !== 'undefined' && self.MiraruReglas) || (EN_PRUEBAS ? require('./reglas.js') : null);
+    if (R && remotas) {
+      try {
+        const d = R.leerConRegla(R.reglaLector(remotas, host), doc, url);
+        if (d) return d;
+      } catch (_) { /* regla rota: lo genérico */ }
     }
     return detectar(doc, url);
   }
@@ -161,6 +170,13 @@
   if (EN_PRUEBAS) {
     module.exports = {leerTitulo, candidatos, detectar, detectarTodo, urlManhwaweb, fichaManhwaweb, urlWebtoon, leido};
     return;
+  }
+
+  let _remotas;
+  async function reglasRemotas() {
+    if (_remotas !== undefined) return _remotas;
+    try { _remotas = (await chrome.storage.local.get('reglas')).reglas || null; } catch (_) { _remotas = null; }
+    return _remotas;
   }
 
   const enviados = new Set();
@@ -316,7 +332,7 @@
     if (mirando) return;
     mirando = true;
     try {
-      pinta = await detectarTodo(document, location.href, location.hostname);
+      pinta = await detectarTodo(document, location.href, location.hostname, await reglasRemotas());
     } finally { mirando = false; }
     if (!pinta || (!pinta.lector && !pareceLector(document))) { actual = null; return; }
     const clave = location.hostname + '|' + pinta.titulo.toLowerCase() + '|' + pinta.capitulo;

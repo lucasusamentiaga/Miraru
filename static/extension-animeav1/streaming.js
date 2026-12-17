@@ -210,7 +210,19 @@
   if (!servicio) return;
   const enMarco = window.top !== window;
   const _meta = () => { try { return navigator.mediaSession && navigator.mediaSession.metadata; } catch (_) { return null; } };
-  const leer = () => (esNetflix ? leerNetflix(document) : esCrunchy ? leerCrunchyroll(document) : leerPlataforma(document, plat, _meta()));
+  // v1.23: selectores descargados (reglas.json, ya validados) delante de los de aquí.
+  let platR = plat;
+  if (plat) {
+    try {
+      chrome.storage.local.get('reglas').then(({reglas}) => {
+        const r = reglas && reglas.plataformas && reglas.plataformas[plat.id];
+        if (!r) return;
+        const unir = (x, y) => [...new Set([...(Array.isArray(x) ? x : []), ...y])];
+        platR = Object.assign({}, plat, {serie: unir(r.serie, plat.serie), ep: unir(r.ep, plat.ep)});
+      }).catch(() => {});
+    } catch (_) { /* sin almacenamiento: los de aquí */ }
+  }
+  const leer = () => (esNetflix ? leerNetflix(document) : esCrunchy ? leerCrunchyroll(document) : leerPlataforma(document, platR, _meta()));
   // En las plataformas nuevas no hay una URL fija del reproductor: basta un vídeo largo.
   const enReproductor = () => esNetflix ? location.pathname.startsWith('/watch/')
                                         : esCrunchy ? (enMarco || /\/watch\//.test(location.pathname))

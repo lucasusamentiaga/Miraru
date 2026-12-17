@@ -1,8 +1,8 @@
 {
   "extName": {
-    "message": "Miraru — Anime-Folgen-Tracker"
+    "message": "Miraru: Anime-, Manga-, Serien- & Film-Tracker"
   },
   "extDesc": {
-    "message": "Trägt in Miraru ein, was du auf AnimeAV1, Netflix, Crunchyroll, Prime Video und mehr schaust, und Manga auf jeder Website."
+    "message": "Trägt automatisch ein, was du auf Netflix, Crunchyroll, Prime Video und mehr schaust, und Manga, die du liest. Überspringt Openings."
   }
 }

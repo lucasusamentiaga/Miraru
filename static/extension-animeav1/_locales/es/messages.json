@@ -1,8 +1,8 @@
 {
   "extName": {
-    "message": "Miraru — episodios vistos"
+    "message": "Miraru: tracker de anime, manga, series y pelis"
   },
   "extDesc": {
-    "message": "Apunta en Miraru lo que ves en AnimeAV1, Netflix, Crunchyroll, Prime Video y más, y el manga que lees en cualquier web."
+    "message": "Apunta solo lo que ves en Netflix, Crunchyroll, Prime Video, AnimeAV1 y más, y el manga que lees. Salta los openings."
   }
 }

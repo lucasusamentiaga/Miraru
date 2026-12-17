@@ -273,6 +273,27 @@ async function pintarSemana() {
     if (m) { const b = document.createElement('b'); b.textContent = m[1]; s.append(b, m[2]); } else s.textContent = x;
     p.append(s);
   });
+  // v1.23: «Compartir»: la semana como imagen (tarjeta.js).
+  if (self.MiraruTarjeta) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'compartir';
+    b.textContent = tr('Compartir');
+    b.title = tr('Copiar «Mi semana» como imagen para compartirla');
+    b.setAttribute('aria-live', 'polite');
+    b.onclick = async () => {
+      b.disabled = true;
+      try {
+        const cv = document.createElement('canvas');
+        await self.MiraruTarjeta.dibujar(cv, d, {tr, lang: I.lang, sello: 'iconos/128.png'});
+        const r = await self.MiraruTarjeta.compartir(cv);
+        b.textContent = r === 'copiada' ? tr('✓ Imagen copiada') : tr('✓ Guardada en Descargas');
+      } catch (_) {
+        b.textContent = tr('No se pudo');
+      }
+      setTimeout(() => { b.textContent = tr('Compartir'); b.disabled = false; }, 2600);
+    };
+    p.append(b);
+  }
 }
 
 // Mis Listas de AnimeAV1 → Miraru

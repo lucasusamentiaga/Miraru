@@ -1,5 +1,17 @@
 # Changelog
 
+## v2.18.51 — Extensión 1.23: comparte tu semana y reglas que se actualizan solas
+
+- **Reglas de webs remotas** (`reglas.json` + `reglas.js`): selectores de las plataformas (Prime Video, Disney+, Max…)
+  y reglas del lector de manga por dominio, descargadas cada 12 h de GitHub (`main`). Solo datos: `validar()` tira
+  campos desconocidos, limita tamaños, exige un grupo en los patrones y descarta cuantificadores anidados. Se guardan
+  solo si la `version` es mayor. El lector se registra con `['reglas.js', 'lector.js']` (y se actualiza a quien lo
+  tenía registrado sin `reglas.js`).
+- **«Mi semana» para compartir** (`tarjeta.js`): botón «Compartir» en «Esta semana» de la ventana de la extensión;
+  imagen 1080×1350 con el sello, las cifras de la semana y el pie de la Store; se copia al portapapeles o se descarga.
+- **Nombre y descripción de la extensión** pensados para las búsquedas de las tiendas (anime, manga, series y pelis)
+  en 5 idiomas. «No se pudo» traducido en la ventana.
+
 ## v2.18.50 — Trakt para todos y cobro de Plus a prueba de fallos
 
 - **Trakt en Production**: Trakt concedió la app de Production (292289); su Client ID va en `trakt.CLIENT_ID` y la

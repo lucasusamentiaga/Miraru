@@ -383,3 +383,11 @@ a.s-est:hover{border-color:var(--warn)}
 [data-tema="claro"] .ultimo .etq{color:#15803d}
 .semana{display:flex;flex-wrap:wrap;gap:2px 10px}
 .semana .s-t{color:var(--gris)}
+/* v1.23: compartir «Mi semana» */
+.semana{align-items:center}
+.semana .compartir{margin-left:auto;display:inline-flex;align-items:center;gap:4px;min-height:24px;padding:2px 10px;
+  border:1px solid var(--borde);border-radius:99px;background:transparent;color:var(--fg);font:600 12px/1.2 var(--texto);
+  cursor:pointer;transition:border-color .2s var(--salida),background-color .2s var(--salida)}
+.semana .compartir:hover:not(:disabled){border-color:var(--acento2);background:rgba(var(--acento-rgb),.12)}
+.semana .compartir:disabled{cursor:default;opacity:.85}
+@media (prefers-reduced-motion:reduce){.semana .compartir{transition:none}}

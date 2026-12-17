@@ -13,6 +13,16 @@ from __future__ import annotations
 # pasos (opcional): frases cortas → «Cómo empezar», numeradas.
 NOVEDADES: list[dict] = [
     {
+        "version": "2.18.51",
+        "titulo": "Comparte tu semana",
+        "puntos": [
+            {"icono": "📸", "titulo": "Tu semana, en una imagen",
+             "texto": "En la ventana de la extensión, «Compartir» crea una imagen con lo que has visto y leído esta semana. Pégala en Discord, WhatsApp o Instagram."},
+            {"icono": "🛠️", "titulo": "La extensión se arregla sola",
+             "texto": "Si una web de anime, manga o series cambia, la extensión recibe en unas horas cómo volver a reconocerla, sin esperar a una versión nueva."},
+        ],
+    },
+    {
         "version": "2.18.50",
         "titulo": "Trakt para todos y un pago de Plus más seguro",
         "puntos": [
