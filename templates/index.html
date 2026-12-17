@@ -178,17 +178,54 @@ body.sel-mode .ac.selected{opacity:1}
 @keyframes extOla{40%{opacity:1;transform:scale(1.3)}}
 .modal.ext h3{font-size:21px;margin:0 0 6px;text-wrap:balance}
 .ext-sub{color:var(--muted);font-size:13.5px;line-height:1.55;margin:0 0 14px}
-.ext-pasos{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:10px}
-.ext-pasos li{display:grid;grid-template-columns:30px 1fr;gap:12px;padding:12px;border-radius:12px;background:var(--card2);border:1px solid var(--border-soft,var(--border))}
-.ext-pasos .n{width:30px;height:30px;display:grid;place-items:center;border-radius:50%;background:var(--accent);color:#fff;font-weight:800;font-size:14px}
+.ext-pasos{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:8px;counter-reset:p}
+.ext-pasos li{position:relative;display:grid;grid-template-columns:30px 1fr;gap:12px;padding:12px;border-radius:12px;background:var(--card2);
+  border:1px solid var(--border-soft,var(--border));transition:border-color .3s,background .3s,opacity .3s}
+.ext-pasos li:not(:last-child)::after{content:"";position:absolute;left:26px;top:44px;bottom:-9px;width:2px;background:var(--border);border-radius:2px}
+.ext-pasos li.ahora{border-color:rgba(var(--accent-rgb),.6);background:rgba(var(--accent-rgb),.07)}
+.ext-pasos li.hecho{opacity:.72}
+.ext-pasos li.hecho .n{background:var(--ok,#22c55e);font-size:0}
+.ext-pasos li.hecho .n::before{content:"✓";font-size:15px}
+.ext-pasos li.hecho::after{background:var(--ok,#22c55e)}
+.ext-pasos .n{position:relative;z-index:1;width:30px;height:30px;display:grid;place-items:center;border-radius:50%;background:var(--accent);color:#fff;font-weight:800;font-size:14px}
+.ext-boton{width:100%;justify-content:center;padding:10px 14px;font-size:14px}
+.ext-chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px;padding:0;list-style:none}
+.ext-chips li{font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:99px;background:var(--card2);border:1px solid var(--border);color:var(--fg)}
+.ext-nav{display:flex;align-items:center;gap:8px;font-size:12.5px;margin:0 0 10px;padding:8px 10px;border-radius:10px;background:rgba(var(--accent-rgb),.08);color:var(--fg)}
+.ext-nav[hidden]{display:none}
+.ext-nav.mal{background:rgba(251,191,36,.12);border:1px solid rgba(251,191,36,.4)}
+.ext-mock{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px;padding:8px 10px;border-radius:10px;
+  background:#202124;border:1px solid #3c4043;color:#e8eaed;font:12px/1.2 "Segoe UI",system-ui,sans-serif}
+[data-theme=light] .ext-mock{background:#fff;border-color:#dadce0;color:#202124}
+.mk-txt{flex:1}
+.mk-sw{position:relative;width:34px;height:14px;border-radius:99px;background:#5f6368;flex-shrink:0}
+.mk-sw i{position:absolute;left:-2px;top:-3px;width:20px;height:20px;border-radius:50%;background:#e8eaed;box-shadow:0 1px 3px rgba(0,0,0,.4);animation:mkSw 2.6s cubic-bezier(.16,1,.3,1) infinite}
+.mk-sw::before{content:"";position:absolute;inset:0;border-radius:inherit;background:#8ab4f8;opacity:0;animation:mkSwF 2.6s cubic-bezier(.16,1,.3,1) infinite}
+@keyframes mkSw{0%,25%{transform:none;background:#e8eaed}45%,90%{transform:translateX(18px);background:#8ab4f8}100%{transform:none;background:#e8eaed}}
+@keyframes mkSwF{0%,25%{opacity:0}45%,90%{opacity:.5}100%{opacity:0}}
+.mk-btn{padding:6px 10px;border-radius:6px;border:1px solid #5f6368;color:#8ab4f8;font-weight:600}
+.mk-btn:first-of-type:not(.tenue){box-shadow:0 0 0 2px rgba(var(--accent-rgb),.75);animation:mkPulso 1.8s ease-in-out infinite}
+.mk-btn.tenue{opacity:.45}
+@keyframes mkPulso{50%{box-shadow:0 0 0 5px rgba(var(--accent-rgb),.25)}}
+.mk-campo{flex:1;min-width:150px;padding:6px 8px;border-radius:6px;border:1px solid #5f6368;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:ui-monospace,Consolas,monospace;font-size:11px}
+[data-theme=light] .mk-btn,[data-theme=light] .mk-campo{border-color:#dadce0;color:#1a73e8}
+[data-theme=light] .mk-campo{color:#202124}
+.ext-ruta-fila{display:flex;gap:6px;align-items:stretch;margin-top:8px}
+.ext-ruta-fila[hidden]{display:none}
+.ext-ruta-fila .ext-ruta{flex:1;min-width:0;margin:0}
+@media (prefers-reduced-motion:reduce){.mk-sw i,.mk-sw::before,.mk-btn:first-of-type:not(.tenue),.av1-ext-estado .pulso{animation:none}.mk-sw i{transform:translateX(18px);background:#8ab4f8}}
 .ext-pasos strong{display:block;font-size:14px}
 .ext-pasos small{display:block;color:var(--muted);font-size:12.5px;line-height:1.5;margin:2px 0 8px}
 .ext-pasos li:last-child small{margin-bottom:0}
 .ext-pasos .btn{display:inline-flex;text-decoration:none}
 .ext-pasos a.btn-p{color:#fff}
 @media (prefers-reduced-motion:reduce){.ext-ola i{animation:none;opacity:1}}
-.av1-ext-estado{font-size:12px;color:var(--muted);border-top:1px dashed var(--border);padding-top:8px}
-.av1-ext-estado.ok{color:var(--fg)}
+.av1-ext-estado{display:flex;align-items:center;gap:10px;font-size:12.5px;line-height:1.45;color:var(--muted);margin:0 0 10px;padding:10px 12px;border-radius:12px;
+  background:var(--card2);border:1px dashed var(--border)}
+.av1-ext-estado .pulso{width:10px;height:10px;border-radius:50%;background:var(--warn,#fbbf24);flex-shrink:0;animation:extPulso 1.4s ease-in-out infinite}
+@keyframes extPulso{50%{opacity:.35;transform:scale(.8)}}
+.av1-ext-estado.ok{color:var(--fg);border-style:solid;border-color:rgba(34,197,94,.55);background:rgba(34,197,94,.1)}
+.av1-ext-estado.ok .pulso{background:var(--ok,#22c55e);animation:none}
 .sync-estado{display:flex;align-items:center;gap:12px;margin-bottom:16px;background:var(--card2);border:1px solid var(--border);border-radius:12px;padding:12px 14px}
 .sync-resultado{background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:10px 14px;font-size:13px;margin-bottom:12px}
 /* v2.18.38: Trakt (código de activación) */
@@ -207,28 +244,30 @@ body.sel-mode .ac.selected{opacity:1}
 #aviso-sin-servidor strong{color:var(--warn)}
 /* v2.17: tarjeta pequeña en la esquina de abajo a la izquierda: antes iba en
    el centro y tapaba las ventanas (p. ej. «Subiendo a AniList…»). */
-#panel-progreso{position:fixed;left:16px;bottom:16px;z-index:9000;
-  width:min(290px,calc(100vw - 32px));background:var(--card);border:1px solid var(--border);
-  border-radius:12px;padding:8px 11px;box-shadow:0 6px 20px rgba(0,0,0,.4);font-size:12px;pointer-events:auto}
-#panel-progreso .pp-titulo{font-size:12.5px!important}
-#panel-progreso .pp-barra{height:5px!important;margin:6px 0!important}
-#panel-progreso .pp-cancelar{padding:2px 8px;font-size:11px}
-@media (max-width:640px){#panel-progreso{bottom:84px}}
-.ext-ruta{display:block;margin-top:8px;padding:6px 9px;border-radius:8px;background:var(--card2);border:1px solid var(--border);
+#pp-pila{position:fixed;left:16px;bottom:16px;z-index:9000;display:flex;flex-direction:column;gap:8px;
+  width:min(290px,calc(100vw - 32px));pointer-events:none}
+.panel-progreso{background:var(--card);border:1px solid var(--border);
+  border-radius:12px;padding:8px 11px;box-shadow:0 6px 20px rgba(0,0,0,.4);font-size:12px;pointer-events:auto;animation:ppIn .3s cubic-bezier(.16,1,.3,1)}
+@keyframes ppIn{from{opacity:0;transform:translateY(8px)}}
+.panel-progreso .pp-titulo{font-size:12.5px!important}
+.panel-progreso .pp-barra{height:5px!important;margin:6px 0!important}
+.panel-progreso .pp-cancelar{padding:2px 8px;font-size:11px}
+@media (max-width:640px){#pp-pila{bottom:84px}}
+.ext-ruta{display:block;margin-top:8px;padding:6px 9px;overflow:hidden;border-radius:8px;background:var(--card2);border:1px solid var(--border);
   font:12px/1.4 ui-monospace,Consolas,monospace;word-break:break-all;user-select:all}
 .ext-ruta[hidden]{display:none}
 .ext-nota{font-size:12px;color:var(--muted);margin:10px 0 6px}
 .ext-otra{font-size:12.5px;margin:4px 0 12px;color:var(--muted)}
 .ext-otra summary{cursor:pointer}
-#panel-progreso .pp-cab,#panel-progreso .pp-pie{display:flex;justify-content:space-between;align-items:center;gap:10px}
-#panel-progreso .pp-titulo{font-weight:700;font-size:14px}
-#panel-progreso .pp-num{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
-#panel-progreso .pp-barra{height:8px;border-radius:99px;background:var(--card2);overflow:hidden;margin:9px 0}
-#panel-progreso .pp-barra>div{height:100%;width:0;border-radius:99px;background:var(--accent2);transition:width .25s ease}
-#panel-progreso .pp-barra.indef>div{width:35%!important;animation:pp-indef 1.2s ease-in-out infinite}
+.panel-progreso .pp-cab,.panel-progreso .pp-pie{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.panel-progreso .pp-titulo{font-weight:700;font-size:14px}
+.panel-progreso .pp-num{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.panel-progreso .pp-barra{height:8px;border-radius:99px;background:var(--card2);overflow:hidden;margin:9px 0}
+.panel-progreso .pp-barra>div{height:100%;width:0;border-radius:99px;background:var(--accent2);transition:width .25s ease}
+.panel-progreso .pp-barra.indef>div{width:35%!important;animation:pp-indef 1.2s ease-in-out infinite}
 @keyframes pp-indef{0%{transform:translateX(-100%)}100%{transform:translateX(290%)}}
-@media (prefers-reduced-motion:reduce){#panel-progreso .pp-barra>div{transition:none}#panel-progreso .pp-barra.indef>div{animation:none;width:100%!important;opacity:.5}}
-#panel-progreso .pp-detalle{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+@media (prefers-reduced-motion:reduce){.panel-progreso{animation:none}.panel-progreso .pp-barra>div{transition:none}.panel-progreso .pp-barra.indef>div{animation:none;width:100%!important;opacity:.5}}
+.panel-progreso .pp-detalle{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 #bulk-bar .bulk-count{font-size:14px;font-weight:800;color:var(--light);min-width:110px;background:var(--grad-accent-soft);padding:6px 14px;border-radius:99px;border:1px solid rgba(168,85,247,.3)}
 #bulk-bar select{padding:8px 12px;font-size:12px;border-radius:9px;min-width:120px;background:var(--card2);border:1px solid var(--border);color:var(--fg);cursor:pointer}
 #bulk-bar .bulk-btn{
@@ -1081,18 +1120,18 @@ body.sel-mode .ac .salir{display:none}
 <!-- Sistema visual unificado (theme.css) -->
 <link rel="stylesheet" href="/static/theme.css">
 <script src="/static/customize.js"></script>
-<script src="/static/retomar.js?v=2.18.47"></script>
-<script src="/static/novedades.js?v=2.18.47" defer></script>
-<script src="/static/regalos.js?v=2.18.47" defer></script>
-<script src="/static/selects.js?v=2.18.47" defer></script>
-<script src="/static/temporadas.js?v=2.18.47"></script>
-<script src="/static/primeros.js?v=2.18.47" defer></script>
-<script src="/static/tour.js?v=2.18.47" defer></script>
-<script src="/static/navegador.js?v=2.18.47" defer></script>
-<script src="/static/avisos.js?v=2.18.47" defer></script>
-<script src="/static/queveo.js?v=2.18.47" defer></script>
-<script src="/static/mascota.js?v=2.18.47" defer></script>
-<script src="/static/orden.js?v=2.18.47" defer></script>
+<script src="/static/retomar.js?v=2.18.48"></script>
+<script src="/static/novedades.js?v=2.18.48" defer></script>
+<script src="/static/regalos.js?v=2.18.48" defer></script>
+<script src="/static/selects.js?v=2.18.48" defer></script>
+<script src="/static/temporadas.js?v=2.18.48"></script>
+<script src="/static/primeros.js?v=2.18.48" defer></script>
+<script src="/static/tour.js?v=2.18.48" defer></script>
+<script src="/static/navegador.js?v=2.18.48" defer></script>
+<script src="/static/avisos.js?v=2.18.48" defer></script>
+<script src="/static/queveo.js?v=2.18.48" defer></script>
+<script src="/static/mascota.js?v=2.18.48" defer></script>
+<script src="/static/orden.js?v=2.18.48" defer></script>
 <script src="/static/i18n-dom.js" defer></script>
 <script src="/static/dialogos.js" defer></script>
 </head>
@@ -1346,33 +1385,46 @@ fetch('/api/version').then(r => r.json()).then(d => {
   </div>
 </div>
 
-<!-- Modal: extensión AnimeAV1 (v2.16: con su propio botón) -->
+<!-- Modal: extensión del navegador (v2.16; v2.18.48: guía visual paso a paso) -->
 <div class="modal-bg" id="modal-extension" onclick="if(event.target===this)cerrarModal('modal-extension')">
   <div class="modal ext" role="dialog" aria-modal="true" aria-labelledby="ext-tit">
     <button class="ext-x" type="button" aria-label="Cerrar" onclick="cerrarModal('modal-extension')">×</button>
-    <div class="ext-hero" aria-hidden="true"><span class="ext-av1">AV1</span><span class="ext-ola"><i></i><i></i><i></i></span><img src="/static/logo.svg?v=2.18.47" alt=""></div>
+    <div class="ext-hero" aria-hidden="true"><span class="ext-av1">▶</span><span class="ext-ola"><i></i><i></i><i></i></span><img src="/static/logo.svg?v=2.18.48" alt=""></div>
     <h3 id="ext-tit">Lo que ves, apuntado solo</h3>
-    <p class="ext-sub">Con la extensión del navegador, cada episodio se apunta en Miraru en ese mismo momento. Si no tenías el anime, se añade solo.</p>
-    <ul class="ext-donde">
-      <li><b>AnimeAV1</b> — al pulsar <strong>«Marcar como visto» 👁</strong>. También trae tus listas.</li>
-      <li><b>Netflix</b> y <b>Crunchyroll</b> — al llegar casi al final del episodio (80 %). Lo que no es anime no se apunta.</li>
+    <p class="ext-sub">Instálala una vez y cada episodio que veas se apunta solo en Miraru, en ese mismo momento.</p>
+    <ul class="ext-chips" aria-label="Dónde funciona">
+      <li>AnimeAV1</li><li>AnimeFLV</li><li>Netflix</li><li>Crunchyroll</li><li>Prime Video</li><li>Disney+</li><li>Max</li><li>Manga y manhwa</li>
     </ul>
-    <ol class="ext-pasos">
-      <li><span class="n">1</span><div><strong>Pulsa este botón</strong><small>Miraru deja la extensión lista en una carpeta, copia su ruta y abre las extensiones de Chrome (o Edge).</small>
-        <button class="btn btn-p btn-sm" type="button" id="ext-preparar" onclick="extPreparar()">🧩 Preparar y abrir el navegador</button>
-        <small id="ext-ruta" class="ext-ruta" hidden></small></div></li>
-      <li><span class="n">2</span><div><strong>Activa «Modo de desarrollador»</strong><small>Es el interruptor de arriba a la derecha. Luego pulsa <b>«Cargar descomprimida»</b>.</small></div></li>
-      <li><span class="n">3</span><div><strong>Pega con Ctrl+V y pulsa «Seleccionar carpeta»</strong><small>La ruta ya está copiada: pégala en la casilla «Carpeta» de la ventana que se abre. Se abrirá una guía que se pone en verde sola.</small></div></li>
+    <p class="ext-nav" id="ext-nav" hidden></p>
+    <div id="av1-ext-estado" class="av1-ext-estado" role="status"><span class="pulso" aria-hidden="true"></span><span class="txt">Esperando a la extensión… Esta ventana se pone en verde sola cuando la cargues.</span></div>
+    <ol class="ext-pasos" id="ext-pasos">
+      <li class="ahora" data-paso="1"><span class="n" aria-hidden="true">1</span><div>
+        <strong>Prepara la extensión</strong>
+        <small>Miraru la deja lista en una carpeta, copia su ruta y abre la página de extensiones de tu navegador.</small>
+        <button class="btn btn-p ext-boton" type="button" id="ext-preparar" onclick="extPreparar()">🧩 <span id="ext-preparar-txt">Preparar y abrir el navegador</span></button>
+        <div class="ext-ruta-fila" id="ext-ruta-fila" hidden><code class="ext-ruta" id="ext-ruta" data-no-i18n></code>
+          <button class="btn btn-g btn-sm" type="button" onclick="extCopiarRuta()">📋 Copiar</button></div></div></li>
+      <li data-paso="2"><span class="n" aria-hidden="true">2</span><div>
+        <strong>Activa «Modo de desarrollador»</strong>
+        <small>Es el interruptor de arriba a la derecha de la página de extensiones.</small>
+        <div class="ext-mock" aria-hidden="true"><span class="mk-txt">Modo de desarrollador</span><span class="mk-sw"><i></i></span></div></div></li>
+      <li data-paso="3"><span class="n" aria-hidden="true">3</span><div>
+        <strong>Pulsa «Cargar descomprimida»</strong>
+        <small>Aparece arriba a la izquierda en cuanto activas el modo de desarrollador.</small>
+        <div class="ext-mock" aria-hidden="true"><span class="mk-btn">Cargar descomprimida</span><span class="mk-btn tenue">Empaquetar extensión</span></div></div></li>
+      <li data-paso="4"><span class="n" aria-hidden="true">4</span><div>
+        <strong>Pega la ruta con Ctrl+V y pulsa «Seleccionar carpeta»</strong>
+        <small>La ruta ya está copiada: pégala en la casilla «Carpeta» de la ventana que se abre.</small>
+        <div class="ext-mock" aria-hidden="true"><span class="mk-campo">📁 <span id="ext-mock-ruta" data-no-i18n>…\Miraru\extension-navegador</span></span><span class="mk-btn">Seleccionar carpeta</span></div></div></li>
     </ol>
-    <p class="ext-nota">Las actualizaciones llegan solas a esa carpeta al abrir Miraru: solo tendrás que pulsar ↻ en la tarjeta de la extensión.</p>
     <details class="ext-otra"><summary>¿No se abre el navegador? Descárgala</summary>
-      <small>Descomprime el .zip (clic derecho → «Extraer todo»), abre <b>chrome://extensions</b> y carga la carpeta <b>miraru-animeav1</b>.</small>
+      <small>Descomprime el .zip (clic derecho → «Extraer todo»), escribe <b id="ext-dir-txt" data-no-i18n>opera://extensions</b> en la barra de direcciones y carga la carpeta <b data-no-i18n>miraru-animeav1</b>.</small>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
         <a class="btn btn-g btn-sm" href="/api/animeav1/extension.zip" download>⬇ Descargar extensión</a>
-        <button class="btn btn-g btn-sm" type="button" onclick="_av1CopiarExtensiones()">📋 Copiar chrome://extensions</button>
+        <button class="btn btn-g btn-sm" type="button" onclick="_av1CopiarExtensiones()">📋 Copiar la dirección</button>
       </div>
     </details>
-    <div id="av1-ext-estado" class="av1-ext-estado">⏳ Todavía no ha llegado nada de la extensión. Cuando marques tu primer episodio, aparecerá aquí.</div>
+    <p class="ext-nota">Las actualizaciones llegan solas al abrir Miraru.</p>
   </div>
 </div>
 
@@ -1616,7 +1668,7 @@ fetch('/api/version').then(r => r.json()).then(d => {
 <header>
   <!-- v2.18.20: el logo y el nombre llevan al menú de inicio -->
   <a class="h-home" href="/" title="Menú de inicio" aria-label="Miraru: menú de inicio">
-  <img class="logo" src="/static/logo.png?v=2.18.47" alt="" onerror="this.style.display='none'">
+  <img class="logo" src="/static/logo.png?v=2.18.48" alt="" onerror="this.style.display='none'">
   <span class="app-title" id="h-app-name">Miraru</span></a>
   <span class="app-modo" data-solo="manga">Manga</span>
   <a id="update-badge" href="#" target="_blank" rel="noopener" style="display:none;text-decoration:none;background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#1a1a24;border-radius:99px;padding:3px 10px;font-size:11px;font-weight:700;margin-left:6px" title="Nueva versión disponible en GitHub">⬆ <span id="update-badge-txt">v?</span></a>
@@ -1779,6 +1831,8 @@ fetch('/api/version').then(r => r.json()).then(d => {
     <button class="tbb" id="btn-view-toggle" type="button" hidden aria-hidden="true" tabindex="-1"></button>
   </div>
   <div class="tbg tbg-acc" role="group" aria-label="Acciones">
+    <button class="tbb" id="btn-al-final" type="button" onclick="irAlFinal()" title="Ir al final de la página">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg><span>Al final</span></button>
     <button class="tbb" id="btn-sel-mode" type="button" onclick="toggleSelMode()" title="Elige varios para cambiarlos a la vez">
       <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg><span id="sel-mode-label">Seleccionar</span></button>
     <button class="tbb tbb-dado" id="btn-que-veo" type="button" data-solo="anime" onclick="abrirQueVeo()" title="¿Qué veo esta noche?">
@@ -1801,13 +1855,23 @@ fetch('/api/version').then(r => r.json()).then(d => {
        última actividad. Se oculta si no hay ninguno. -->
   <section id="continuar-wrap" style="display:none;margin-bottom:18px">
     <h2 style="font-size:13px;font-weight:700;color:var(--light);text-transform:uppercase;letter-spacing:.6px;margin-bottom:10px;display:flex;align-items:center;gap:8px">
-      <span id="continuar-tit">▶ Continuar viendo</span>
+      <!-- v2.18.48: pulsar ▶ (o el título) pliega y despliega la tira; se recuerda -->
+      <button type="button" id="continuar-toggle" class="cv-tog" aria-expanded="true" aria-controls="continuar-strip" title="Mostrar u ocultar" onclick="plegarContinuar()">
+        <span class="cv-tri" aria-hidden="true">▶</span><span id="continuar-tit">Continuar viendo</span></button>
       <span id="continuar-count" style="font-size:11px;color:var(--muted);text-transform:none;letter-spacing:0;font-weight:400"></span>
     </h2>
     <div id="continuar-strip" style="display:flex;gap:10px;overflow-x:auto;padding-bottom:6px;scrollbar-width:thin"></div>
     <style>
       /* v2.17.7: más de 5 → cuadrícula que crece hacia abajo */
       #continuar-strip.cont-rejilla{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));overflow:visible!important;padding-bottom:0}
+      .cv-tog{display:inline-flex;align-items:center;gap:8px;margin:-4px -8px;padding:4px 8px;border:0;border-radius:8px;background:transparent;color:inherit;font:inherit;letter-spacing:inherit;text-transform:inherit;cursor:pointer}
+      .cv-tog:hover{background:rgba(var(--accent-rgb),.1)}
+      .cv-tog:focus-visible{outline:2px solid var(--light);outline-offset:2px}
+      .cv-tri{display:inline-block;font-size:11px;transition:transform .3s cubic-bezier(.16,1,.3,1)}
+      .cv-tog[aria-expanded=true] .cv-tri{transform:rotate(90deg)}
+      #continuar-wrap.plegado #continuar-strip{display:none!important}
+      #continuar-wrap.plegado h2{margin-bottom:0!important}
+      @media (prefers-reduced-motion:reduce){.cv-tri{transition:none}}
     </style>
   </section>
   <!-- v2.17: temporadas nuevas (o próximas) de lo que ya completaste -->
@@ -2108,73 +2172,106 @@ document.addEventListener('visibilitychange', () => {
     .catch(() => _vigilarServidor());
 });
 
+// v2.18.48: «Al final» (barra de filtros). La lista se pinta por tandas: si al
+// llegar ha crecido, se vuelve a bajar una vez.
+function irAlFinal() {
+  const quieto = document.documentElement.getAttribute('data-motion') === 'reducido' ||
+                 (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const bajar = () => window.scrollTo({top: document.documentElement.scrollHeight, behavior: quieto ? 'auto' : 'smooth'});
+  bajar();
+  setTimeout(() => { if (window.innerHeight + window.scrollY < document.documentElement.scrollHeight - 40) bajar(); }, 900);
+}
+
 // ── v2.12: barra de progreso para operaciones largas ─────────────────────────
-// Progreso.abrir('Marcando como completados…', 120) → .paso(n, detalle) → .cerrar()
+// v2.18.48: cada trabajo tiene su propia tarjeta y se apilan abajo a la
+// izquierda (antes había una sola: «Subiendo a AniList…» y «Buscando IDs…» se
+// pisaban y al acabar uno se cerraba la del otro).
+// const h = Progreso.nuevo('Marcando…', 120) → h.paso(n, detalle) → h.cerrar()
+// Progreso.abrir/paso/cerrar siguen valiendo para la última que se abrió.
+function _ppPila() {
+  let p = document.getElementById('pp-pila');
+  if (!p) {
+    p = document.createElement('div');
+    p.id = 'pp-pila';
+    p.setAttribute('role', 'status');
+    p.setAttribute('aria-live', 'polite');
+    document.body.appendChild(p);
+  }
+  return p;
+}
+function PanelProgreso(titulo, total, onCancel) {
+  this._cancelado = false;
+  const el = document.createElement('div');
+  el.className = 'panel-progreso';
+  el.innerHTML =
+    '<div class="pp-cab"><span class="pp-titulo"></span><span class="pp-num"></span></div>' +
+    '<div class="pp-barra" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div></div></div>' +
+    '<div class="pp-pie"><span class="pp-detalle"></span><button type="button" class="btn btn-ghost btn-sm pp-cancelar"></button></div>';
+  el.querySelector('.pp-titulo').textContent = _tr(titulo);
+  const btn = el.querySelector('.pp-cancelar');
+  btn.textContent = _tr('Cancelar');
+  btn.onclick = () => {
+    this._cancelado = true;
+    btn.disabled = true;
+    btn.textContent = _tr('Cancelando…');
+    if (onCancel) { try { onCancel(); } catch(_) {} }
+  };
+  if (onCancel === false) btn.hidden = true;   // trabajos que no se pueden parar
+  _ppPila().appendChild(el);
+  this._el = el;
+  this.paso(0, '', total);
+}
+PanelProgreso.prototype.paso = function (hechos, detalle, total) {
+  const el = this._el; if (!el) return;
+  if (total !== undefined) el.dataset.total = total;
+  const t = Number(el.dataset.total) || 0;
+  const pct = t ? Math.min(100, Math.round(hechos * 100 / t)) : 0;
+  const barra = el.querySelector('.pp-barra');
+  barra.classList.toggle('indef', !t);
+  barra.firstChild.style.width = (t ? pct : 100) + '%';
+  barra.setAttribute('aria-valuenow', String(pct));
+  el.querySelector('.pp-num').textContent = t ? (hechos + ' / ' + t + ' · ' + pct + '%') : '';
+  if (detalle !== undefined) el.querySelector('.pp-detalle').textContent = detalle || '';
+};
+Object.defineProperty(PanelProgreso.prototype, 'cancelado', {get() { return this._cancelado; }});
+PanelProgreso.prototype.cerrar = function () {
+  if (!this._el) return;
+  this._el.remove(); this._el = null;
+  const p = document.getElementById('pp-pila');
+  if (p && !p.children.length) p.remove();
+};
 const Progreso = {
-  _el: null, _cancelado: false, _onCancel: null,
-  abrir(titulo, total, onCancel) {
-    this.cerrar();
-    this._cancelado = false;
-    this._onCancel = onCancel || null;
-    const el = document.createElement('div');
-    el.id = 'panel-progreso';
-    el.innerHTML =
-      '<div class="pp-cab"><span class="pp-titulo"></span><span class="pp-num"></span></div>' +
-      '<div class="pp-barra" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div></div></div>' +
-      '<div class="pp-pie"><span class="pp-detalle"></span><button type="button" class="btn btn-ghost btn-sm pp-cancelar"></button></div>';
-    el.querySelector('.pp-titulo').textContent = _tr(titulo);
-    const btn = el.querySelector('.pp-cancelar');
-    btn.textContent = _tr('Cancelar');
-    btn.onclick = () => {
-      this._cancelado = true;
-      btn.disabled = true;
-      btn.textContent = _tr('Cancelando…');
-      if (this._onCancel) { try { this._onCancel(); } catch(_) {} }
-    };
-    if (onCancel === false) btn.hidden = true;   // trabajos que no se pueden parar
-    document.body.appendChild(el);
-    this._el = el;
-    this.paso(0, '', total);
-  },
-  paso(hechos, detalle, total) {
-    const el = this._el; if (!el) return;
-    if (total !== undefined) el.dataset.total = total;
-    const t = Number(el.dataset.total) || 0;
-    const pct = t ? Math.min(100, Math.round(hechos * 100 / t)) : 0;
-    const barra = el.querySelector('.pp-barra');
-    barra.classList.toggle('indef', !t);
-    barra.firstChild.style.width = (t ? pct : 100) + '%';
-    barra.setAttribute('aria-valuenow', String(pct));
-    el.querySelector('.pp-num').textContent = t ? (hechos + ' / ' + t + ' · ' + pct + '%') : '';
-    if (detalle !== undefined) el.querySelector('.pp-detalle').textContent = detalle || '';
-  },
-  get cancelado() { return this._cancelado; },
-  cerrar() { if (this._el) { this._el.remove(); this._el = null; } },
+  _h: null,
+  nuevo(titulo, total, onCancel) { return new PanelProgreso(titulo, total, onCancel); },
+  abrir(titulo, total, onCancel) { this._h = new PanelProgreso(titulo, total, onCancel); return this._h; },
+  paso(hechos, detalle, total) { if (this._h) this._h.paso(hechos, detalle, total); },
+  get cancelado() { return this._h ? this._h.cancelado : false; },
+  cerrar() { if (this._h) { this._h.cerrar(); this._h = null; } },
 };
 
 // Recorre `items` con `fn(item)` (máx. `paralelo` a la vez) mostrando la barra.
 // Devuelve {ok, fail, cancelado}. `fn` debe devolver true si fue bien.
 async function conProgreso(titulo, items, fn, {paralelo = 4, etiqueta = x => String(x)} = {}) {
   let hechos = 0, ok = 0, fail = 0, i = 0;
-  Progreso.abrir(titulo, items.length);
+  const pp = Progreso.nuevo(titulo, items.length);
   const trabajador = async () => {
-    while (i < items.length && !Progreso.cancelado) {
+    while (i < items.length && !pp.cancelado) {
       const item = items[i++];
       try { (await fn(item)) ? ok++ : fail++; } catch(_) { fail++; }
       hechos++;
-      Progreso.paso(hechos, etiqueta(item));
+      pp.paso(hechos, etiqueta(item));
     }
   };
   await Promise.all(Array.from({length: Math.min(paralelo, items.length) || 1}, trabajador));
-  const cancelado = Progreso.cancelado;
-  Progreso.cerrar();
+  const cancelado = pp.cancelado;
+  pp.cerrar();
   return {ok, fail, cancelado};
 }
 
 // Sigue un trabajo del servidor (/api/trabajos/<id>) con la barra de progreso.
 // Devuelve el resultado o lanza un Error con el mensaje del servidor.
 async function seguirTrabajo(tid, titulo) {
-  Progreso.abrir(titulo, 0, () => fetch('/api/trabajos/' + tid + '/cancelar', {method: 'POST'}).catch(() => {}));
+  const pp = Progreso.nuevo(titulo, 0, () => fetch('/api/trabajos/' + tid + '/cancelar', {method: 'POST'}).catch(() => {}));
   try {
     for (;;) {
       await new Promise(res => setTimeout(res, 700));
@@ -2185,13 +2282,13 @@ async function seguirTrabajo(tid, titulo) {
         t = await r.json();
         if (!r.ok) throw new Error(t.detail || ('HTTP ' + r.status));
       } catch(e) { throw e; }
-      Progreso.paso(t.hechos || 0, t.detalle || '', t.total || 0);
+      pp.paso(t.hechos || 0, t.detalle || '', t.total || 0);
       if (t.estado === 'terminado') return t.resultado || {};
       if (t.estado === 'cancelado') return Object.assign({cancelado: true}, t.resultado || {});
       if (t.estado === 'error') throw new Error(t.error || 'Error');
     }
   } finally {
-    Progreso.cerrar();
+    pp.cerrar();
   }
 }
 
@@ -5142,6 +5239,22 @@ function autocompletar(q) {
 }
 function cerrarAutocomplete() { /* v2.16: ya no hay desplegable aparte */ }
 
+// v2.18.48: «▶ Continuar viendo» se pliega y despliega (uno para anime y otro para manga).
+function plegarContinuar(forzar) {
+  const wrap = document.getElementById('continuar-wrap');
+  const btn = document.getElementById('continuar-toggle');
+  if (!wrap || !btn) return;
+  const clave = 'miraru_cv_plegado' + (MODO_MANGA ? '_manga' : '');
+  let plegado;
+  try { plegado = localStorage.getItem(clave) === '1'; } catch (_) { plegado = false; }
+  if (forzar !== null) {                    // clic: cambia y se recuerda
+    plegado = !plegado;
+    try { localStorage.setItem(clave, plegado ? '1' : '0'); } catch (_) {}
+  }
+  wrap.classList.toggle('plegado', plegado);
+  btn.setAttribute('aria-expanded', String(!plegado));
+}
+
 // v2.2: "Continuar viendo" — strip horizontal con los animes en curso
 // ordenados por última actividad (ep_log). Botón +1 inline.
 async function cargarContinuar() {
@@ -5158,7 +5271,8 @@ async function cargarContinuar() {
     if (items.length === 0) { wrap.style.display = 'none'; return; }
     wrap.style.display = 'block';
     const tit = document.getElementById('continuar-tit');
-    if (tit) tit.textContent = '▶ ' + _tr(MODO_MANGA ? 'Continuar leyendo' : 'Continuar viendo');
+    if (tit) tit.textContent = _tr(MODO_MANGA ? 'Continuar leyendo' : 'Continuar viendo');
+    plegarContinuar(null);
     cnt.textContent = MODO_MANGA ? _tr(items.length + ' manga')
                     : items.length + (items.length === 1 ? ' anime' : ' animes');
     strip.innerHTML = '';
@@ -5677,16 +5791,17 @@ async function refrescarMetadatos() {
 
 function _seguirRefresco() {
   if (window._refrescoInterval) clearInterval(window._refrescoInterval);
-  Progreso.abrir('Refrescando metadatos…', 0, false);
+  if (window._ppRefresco) window._ppRefresco.cerrar();
+  const pp = window._ppRefresco = Progreso.nuevo('Refrescando metadatos…', 0, false);
   window._refrescoInterval = setInterval(async () => {
     try {
       const r = await fetch('/api/refrescar/estado');
       if (!r.ok) return;
       const d = await r.json();
-      if (d.en_curso) { Progreso.paso(d.hechos || 0, '', d.total || 0); return; }
+      if (d.en_curso) { pp.paso(d.hechos || 0, '', d.total || 0); return; }
       clearInterval(window._refrescoInterval);
       window._refrescoInterval = null;
-      Progreso.cerrar();
+      pp.cerrar(); window._ppRefresco = null;
       if (!d.total && d.total !== 0) return;
       const fall = (d.fallidos || []).length;
       toast(`✓ ${d.actualizados || 0} actualizados, ${d.sin_cambios || 0} sin cambios` +
@@ -6590,21 +6705,7 @@ if ('serviceWorker' in navigator) {
 }
 </script>
 
-<!-- v2.4: volver arriba — aparece tras desplazarse en listas largas -->
-<button id="to-top" type="button" title="Volver arriba"
-        style="position:fixed;bottom:20px;right:262px;z-index:50;display:none;width:40px;height:40px;
-        border-radius:50%;background:var(--accent);color:#fff;border:none;font-size:18px;cursor:pointer;
-        box-shadow:0 2px 12px rgba(0,0,0,.4);transition:transform .2s,opacity .2s;opacity:.85">↑</button>
-<script>
-(function(){
-  const btn = document.getElementById('to-top');
-  if (!btn) return;
-  btn.addEventListener('click', () => window.scrollTo({top: 0, behavior: 'smooth'}));
-  const onScroll = () => { btn.style.display = window.scrollY > 400 ? 'block' : 'none'; };
-  window.addEventListener('scroll', onScroll, {passive:true});
-  onScroll();
-})();
-</script>
+<!-- v2.18.48: «volver arriba» vive ahora en la barra de abajo a la derecha (customize.js) -->
 <script>
 // Celebración visual al subir de nivel (ondas + rótulo). Respeta "animaciones
 // reducidas": si el usuario las desactivó, no se muestra.
@@ -7170,21 +7271,78 @@ async function _marcarBotonCopia() {
 setTimeout(_marcarBotonCopia, 1500);
 
 // ── AnimeAV1 (v2.12) ─────────────────────────────────────────────────────────
+// v2.18.48: guía de la extensión pensada para el navegador desde el que la abres
+// (Opera GX, Opera, Edge, Brave, Chrome…), con los pasos marcándose solos.
+function _extNavegador() {
+  const ua = navigator.userAgent || '';
+  const marcas = ((navigator.userAgentData && navigator.userAgentData.brands) || []).map(b => b.brand).join(' ');
+  if (/Opera GX/i.test(marcas)) return {id: 'operagx', nombre: 'Opera GX', dir: 'opera://extensions'};
+  if (/OPR\//.test(ua) || /Opera/i.test(marcas)) return {id: /GX/.test(ua) ? 'operagx' : 'opera', nombre: /GX/.test(ua) ? 'Opera GX' : 'Opera', dir: 'opera://extensions'};
+  if (/Edg\//.test(ua)) return {id: 'edge', nombre: 'Microsoft Edge', dir: 'edge://extensions'};
+  if (navigator.brave) return {id: 'brave', nombre: 'Brave', dir: 'brave://extensions'};
+  if (/Vivaldi/.test(ua)) return {id: 'vivaldi', nombre: 'Vivaldi', dir: 'vivaldi://extensions'};
+  if (/Firefox\//.test(ua)) return {id: 'firefox', nombre: 'Firefox', dir: '', sinSoporte: true};
+  if (/Chrome\//.test(ua)) return {id: 'chrome', nombre: 'Google Chrome', dir: 'chrome://extensions'};
+  return {id: '', nombre: '', dir: 'chrome://extensions'};
+}
+function _extPintarNav() {
+  const nav = _extNavegador();
+  const p = document.getElementById('ext-nav');
+  const btn = document.getElementById('ext-preparar-txt');
+  const dir = document.getElementById('ext-dir-txt');
+  if (dir && nav.dir) dir.textContent = nav.dir;
+  if (!p) return nav;
+  p.textContent = '';
+  if (nav.sinSoporte) {
+    p.className = 'ext-nav mal';
+    p.append('⚠️ ' + _tr('La extensión funciona en Opera GX, Chrome, Edge y Brave. En Firefox no se puede instalar.'));
+    p.hidden = false;
+  } else if (nav.nombre) {
+    p.className = 'ext-nav';
+    const b = document.createElement('b'); b.textContent = nav.nombre; b.setAttribute('data-no-i18n', '');
+    p.append('🧭 ' + _tr('Se instalará en') + ' ', b);
+    p.hidden = false;
+    if (btn) { btn.textContent = _tr('Preparar y abrir') + ' ' + nav.nombre; btn.setAttribute('data-no-i18n', ''); }
+  }
+  return nav;
+}
+function _extPaso(n) {
+  // n = el paso en el que estás (1..4); 5 = instalada
+  document.querySelectorAll('#ext-pasos li').forEach(li => {
+    const k = Number(li.dataset.paso);
+    li.classList.toggle('hecho', k < n);
+    li.classList.toggle('ahora', k === n);
+  });
+}
+async function extCopiarRuta() {
+  const r = (document.getElementById('ext-ruta') || {}).textContent || '';
+  try { await navigator.clipboard.writeText(r); toast('📋 ' + _tr('Ruta copiada')); } catch (_) { toast(r); }
+}
+
 async function _av1ExtEstado() {
   const el = document.getElementById('av1-ext-estado');
   if (!el) return;
   try {
-    const d = await (await fetch('/api/animeav1/extension')).json();
-    const u = d.ultimo || {};
-    if (!u.nombre) return;
+    const [d, v] = await Promise.all([
+      fetch('/api/animeav1/extension').then(r => r.json()).catch(() => ({})),
+      fetch('/api/extension/version', {cache: 'no-store'}).then(r => r.json()).catch(() => ({})),
+    ]);
+    const u = (d && d.ultimo) || {};
+    if (!u.nombre && !(v && v.instalada)) return;
+    _extPaso(5);
+    el.className = 'av1-ext-estado ok';
+    const txt = el.querySelector('.txt') || el;
+    txt.textContent = '';
+    if (!u.nombre) {
+      txt.append('✅ ' + _tr('¡Extensión instalada!') + ' (v' + v.instalada + '). ' + _tr('Ya apunta sola lo que veas.'));
+      return;
+    }
     const min = Math.max(0, Math.round((Date.now() / 1000 - u.ts) / 60));
     const cuando = min < 1 ? _tr('hace un momento') : min < 60 ? _tr('hace ' + min + ' min') : new Date(u.ts * 1000).toLocaleString();
-    el.className = 'av1-ext-estado ok';
-    el.textContent = '';
     const n = document.createElement('strong');
     n.setAttribute('data-no-i18n', '');
     n.textContent = u.nombre;
-    el.append('✅ ' + _tr('La extensión funciona. Último:') + ' ', n,
+    txt.append('✅ ' + _tr('La extensión funciona. Último:') + ' ', n,
       (u.episodio != null ? ' · ' + _tr('episodio') + ' ' + u.episodio : '') + ' · ' + cuando);
   } catch (_) {}
 }
@@ -7194,6 +7352,7 @@ async function _av1ExtEstado() {
 let _extTimer = 0;
 function abrirExtension() {
   abrirModalEl('modal-extension');
+  _extPintarNav();
   _av1ExtEstado();
   clearInterval(_extTimer);
   _extTimer = setInterval(() => {
@@ -7206,31 +7365,35 @@ function abrirExtension() {
 // copia la ruta y abre la página de extensiones del navegador.
 async function extPreparar() {
   const btn = document.getElementById('ext-preparar');
-  const orig = btn.textContent;
+  const orig = btn.innerHTML;
   btn.disabled = true;
   btn.innerHTML = '<span class="spin"></span> ' + _tr('Preparando…');
   try {
-    const r = await fetch('/api/extension/preparar', {method: 'POST'});
+    const r = await fetch('/api/extension/preparar?navegador=' + encodeURIComponent(_extNavegador().id), {method: 'POST'});
     const d = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(typeof d.detail === 'string' ? d.detail : 'Error');
     if (!d.portapapeles) { try { await navigator.clipboard.writeText(d.ruta); d.portapapeles = true; } catch (_) {} }
     const el = document.getElementById('ext-ruta');
-    el.hidden = false;
-    el.textContent = '📁 ' + d.ruta;
+    document.getElementById('ext-ruta-fila').hidden = false;
+    el.textContent = d.ruta;
     el.title = d.ruta;
+    const mk = document.getElementById('ext-mock-ruta');
+    if (mk) mk.textContent = d.ruta;
+    if (!document.querySelector('#av1-ext-estado.ok')) _extPaso(2);
     toast(d.navegador
       ? '✅ ' + _tr('Ruta copiada. Abierto en') + ' ' + d.navegador
-      : '✅ ' + _tr('Ruta copiada. Abre chrome://extensions en tu navegador'));
+      : '✅ ' + _tr('Ruta copiada. Abre la página de extensiones de tu navegador:') + ' ' + (_extNavegador().dir || 'chrome://extensions'));
   } catch (e) {
     toast(_tr(e.message), 'err');
   }
   btn.disabled = false;
-  btn.textContent = orig;
+  btn.innerHTML = orig;
 }
 
 async function _av1CopiarExtensiones() {
-  try { await navigator.clipboard.writeText('chrome://extensions'); toast(_tr('Copiado: pégalo en la barra de direcciones')); }
-  catch (_) { toast('chrome://extensions'); }
+  const dir = _extNavegador().dir || 'chrome://extensions';
+  try { await navigator.clipboard.writeText(dir); toast(_tr('Copiado: pégalo en la barra de direcciones')); }
+  catch (_) { toast(dir); }
 }
 
 async function _av1Estado() {

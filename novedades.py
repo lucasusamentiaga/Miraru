@@ -13,6 +13,22 @@ from __future__ import annotations
 # pasos (opcional): frases cortas → «Cómo empezar», numeradas.
 NOVEDADES: list[dict] = [
     {
+        "version": "2.18.48",
+        "titulo": "Un inicio a tu medida",
+        "puntos": [
+            {"icono": "🔥", "titulo": "Tu racha, en grande",
+             "texto": "El inicio enseña los días seguidos que llevas abriendo Miraru, tu semana y tu próxima meta. Y te saluda el zorro de Miraru."},
+            {"icono": "🧩", "titulo": "Lo que te falta por preparar",
+             "texto": "Una tarjeta te dice qué te queda por dejar listo (la extensión, la copia de seguridad, los avisos en Telegram…) y te lleva a cada cosa."},
+            {"icono": "🎂", "titulo": "Un cumpleaños de verdad",
+             "texto": "El día de tu cumpleaños Miraru te recibe con una tarta, velas que soplar, confeti y lo que has visto en tu año."},
+            {"icono": "↕️", "titulo": "Arriba y abajo de un clic",
+             "texto": "«Al final» en la barra de filtros y una flecha grande para volver arriba. «▶ Continuar viendo» se pliega y despliega."},
+            {"icono": "🔗", "titulo": "Dirección más corta",
+             "texto": "Miraru se abre en miraru.localhost, sin números, si tu PC lo permite."},
+        ],
+    },
+    {
         "version": "2.18.47",
         "titulo": "La extensión, más útil",
         "puntos": [

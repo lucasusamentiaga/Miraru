@@ -39,6 +39,13 @@ async def get_achievements():
     return achievements.evaluar_logros(_gami_stats())
 
 
+@router.get("/inicio/pendientes")
+async def inicio_pendientes():
+    """v2.18.48: lo que falta por dejar listo (tarjeta del inicio)."""
+    import puesta_a_punto
+    return puesta_a_punto.pendientes()
+
+
 @router.post("/streak/checkin")
 async def streak_checkin():
     """Apertura diaria: +1 a la racha si es un día nuevo consecutivo (reset si se

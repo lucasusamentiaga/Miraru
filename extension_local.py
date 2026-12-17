@@ -88,11 +88,45 @@ def _navegadores() -> list[tuple[str, Path, str]]:
     return out
 
 
-def abrir_extensiones() -> str:
-    """Abre la página de extensiones del primer navegador que haya. Devuelve
-    su nombre, o "" si no se pudo."""
+# v2.18.48: también Opera GX, Opera y Vivaldi (antes solo Chrome/Edge/Brave: a
+# quien usaba Opera GX se le abría Chrome). Orden: el navegador desde el que
+# pulsas el botón, el elegido para Miraru, el predeterminado de Windows y luego
+# los de siempre.
+URL_EXTENSIONES = {"chrome": "chrome://extensions", "edge": "edge://extensions", "brave": "brave://extensions",
+                   "operagx": "opera://extensions", "opera": "opera://extensions",
+                   "vivaldi": "vivaldi://extensions", "chromium": "chrome://extensions"}
+
+
+def _orden_navegadores(preferido: str = "") -> list[tuple[str, str, str]]:
+    """[(nombre, ruta, url)] de los navegadores que admiten la extensión, en orden."""
+    import navegadores
+    try:
+        navs = {n["id"]: n for n in navegadores.detectar() if n["id"] in URL_EXTENSIONES}
+    except Exception:  # noqa: BLE001
+        navs = {}
+    if not navs:
+        return [(n, str(r), u) for n, r, u in _navegadores()]
+    orden = [preferido, navegadores.elegido(), navegadores.predeterminado(), *URL_EXTENSIONES]
+    out, vistos = [], set()
+    for id_ in orden:
+        if id_ in navs and id_ not in vistos:
+            vistos.add(id_)
+            out.append((navs[id_]["nombre"], navs[id_]["ruta"], URL_EXTENSIONES[id_]))
+    return out
+
+
+def abrir_extensiones(preferido: str = "") -> str:
+    """Abre la página de extensiones del navegador (ver _orden_navegadores).
+    Devuelve su nombre, o "" si no se pudo."""
     if sys.platform != "win32":
         return ""
+    for nombre, exe, url in _orden_navegadores(preferido):
+        try:
+            subprocess.Popen([str(exe), url], close_fds=True)
+            return nombre
+        except Exception:  # noqa: BLE001
+            continue
+    return ""
     for nombre, exe, url in _navegadores():
         try:
             subprocess.Popen([str(exe), url], close_fds=True)

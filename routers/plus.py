@@ -219,10 +219,12 @@ class _Cumple(BaseModel):
 
 
 @router.get("/api/regalos")
-async def regalos_estado():
+async def regalos_estado(prueba: int = 0):
     import regalos
     d = regalos.estado()
     d["plus_de_pago"] = d["ya_plus"]
+    if prueba and not d.get("recuerdo"):        # v2.18.48: vista previa de la felicitación (#feliz-cumple)
+        d["recuerdo"] = regalos.recuerdo()
     return d
 
 

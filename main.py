@@ -214,7 +214,7 @@ app = FastAPI(title="Miraru", version=VERSION, lifespan=_lifespan)
 # CORS — v2: restringido a localhost + LAN privada + esquemas de PWA/Capacitor.
 # Antes era "*" → cualquier web visitada por el usuario podía atacar la API local.
 _CORS_ORIGINS_RE = (
-    r"^(https?://(127\.0\.0\.1|localhost"
+    r"^(https?://(127\.0\.0\.1|localhost|miraru\.localhost"
     r"|192\.168\.\d{1,3}\.\d{1,3}"
     r"|10\.\d{1,3}\.\d{1,3}\.\d{1,3}"
     r"|172\.(?:1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3})(:\d+)?"
@@ -462,7 +462,7 @@ async def actualizar(request: Request):
     if not _is_loopback(_client_ip(request)):
         raise HTTPException(403, "Miraru solo puede actualizarse desde este ordenador.")
     origen = request.headers.get("origin")
-    if origen and not re.match(r"^https?://(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$", origen):
+    if origen and not re.match(r"^https?://(127\.0\.0\.1|localhost|miraru\.localhost|\[::1\])(:\d+)?$", origen):
         raise HTTPException(403, "Origen no permitido.")
     if _tipo_instalacion() != "ps1":
         raise HTTPException(409, "Esta copia de Miraru no se instaló con el instalador: descarga la nueva versión desde GitHub.")
@@ -7254,7 +7254,7 @@ def animeav1_extension_zip():
 
 
 @app.post("/api/extension/preparar")
-def extension_preparar(request: Request):
+def extension_preparar(request: Request, navegador: str = ""):
     """Instalar la extensión sin descargar ni descomprimir nada (v2.17): la deja
     en una carpeta fija, copia su ruta al portapapeles y abre la página de
     extensiones del navegador. Solo desde este ordenador."""
@@ -7270,7 +7270,7 @@ def extension_preparar(request: Request):
         raise HTTPException(500, f"No se pudo preparar la carpeta: {e}") from e
     return {"ok": True, "ruta": str(ruta),
             "portapapeles": extension_local.al_portapapeles(str(ruta)),
-            "navegador": extension_local.abrir_extensiones()}
+            "navegador": extension_local.abrir_extensiones(navegador[:20])}
 
 
 # ── v2.17.7: en qué navegador se abre Miraru ─────────────────────────────────

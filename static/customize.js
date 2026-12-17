@@ -10,56 +10,87 @@
 (function () {
   "use strict";
 
-  // ── v2.18.9: dirección con nombre ─────────────────────────────────────────
-  // Miraru se abría en «127.0.0.1:8765/…»; ahora en «miraru.localhost:8765/…»
-  // (el navegador lo lleva a tu propio PC, igual que 127.0.0.1). Como cada
-  // dirección tiene sus propios ajustes guardados, al pasar se llevan con ella
-  // (tema, idioma, filtros…). Si el nombre no responde, se queda donde está.
+  // ── Dirección con nombre (v2.18.9) y corta (v2.18.48) ─────────────────────
+  // «127.0.0.1:8765/…» → «miraru.localhost/…» (puerto 80, sin «:8765») si
+  // Miraru escucha ahí; si no, «miraru.localhost:8765/…». El navegador lleva
+  // *.localhost a tu propio PC. Cada dirección guarda sus propios ajustes, así
+  // que al pasar se llevan con ella (tema, idioma, filtros…). Si la dirección
+  // nueva no responde, se queda donde está.
   try {
     var NOMBRE = "miraru.localhost";
-    var h = location.hostname;
+    var h = location.hostname, puerto = location.port;
+    var CORTA = location.protocol + "//" + NOMBRE;
+    var LARGA = location.protocol + "//" + NOMBRE + ":" + (puerto && h !== NOMBRE ? puerto : "8765");
+    var ss = function (k, v) { try { if (v === undefined) return sessionStorage.getItem(k); sessionStorage.setItem(k, v); } catch (e) {} return null; };
+    var noApp = /^\/(anilist|m\b|mobile|api|extension)/.test(location.pathname);
+    var saltar = function (destino, extra) {
+      var copia = {__hash: location.hash || ""};
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        copia[k] = localStorage.getItem(k);
+      }
+      if (extra) copia.__corta = "1";
+      var salto = function () {
+        location.replace(destino + location.pathname + location.search + "#__migrar=" +
+                         btoa(unescape(encodeURIComponent(JSON.stringify(copia)))));
+      };
+      // Los avisos con la pestaña cerrada (Web Push) se dan de baja aquí: si no,
+      // al reactivarlos en la dirección nueva llegarían dos veces.
+      if (copia.push_ok === "1" && navigator.serviceWorker) {
+        navigator.serviceWorker.getRegistration("/").then(function (reg) {
+          return reg && reg.pushManager.getSubscription();
+        }).then(function (sub) {
+          if (!sub) return;
+          return fetch("/api/push/unsubscribe", {method: "POST", headers: {"Content-Type": "application/json"},
+                                                 body: JSON.stringify({endpoint: sub.endpoint})})
+            .then(function () { return sub.unsubscribe(); });
+        }).catch(function () {}).then(salto);
+      } else salto();
+    };
+    // ¿Responde Miraru en esa dirección? (cb(true|false), como mucho 1,5 s)
+    var responde = function (base, cb) {
+      var ctl = window.AbortController ? new AbortController() : null;
+      var corte = setTimeout(function () { if (ctl) ctl.abort(); }, 1500);
+      fetch(base + "/api/version", {cache: "no-store", signal: ctl ? ctl.signal : undefined})
+        .then(function (r) { return r.json(); })
+        .then(function (d) { clearTimeout(corte); cb(!!(d && d.name === "Miraru")); })
+        .catch(function () { clearTimeout(corte); cb(false); });
+    };
     if (h === NOMBRE && location.hash.indexOf("#__migrar=") === 0) {
       var datos = JSON.parse(decodeURIComponent(escape(atob(location.hash.slice(10)))));
       Object.keys(datos || {}).forEach(function (k) {
-        if (k !== "__hash" && localStorage.getItem(k) === null) localStorage.setItem(k, String(datos[k]));
+        if (k.indexOf("__") !== 0 && localStorage.getItem(k) === null) localStorage.setItem(k, String(datos[k]));
       });
       if (datos.notif_enabled === "1") {
         // El permiso de avisos es de cada dirección: hay que darlo otra vez.
         localStorage.setItem("notif_enabled", "0");
         localStorage.setItem("miraru_reactivar_avisos", "1");
       }
+      // En la corta: los ajustes buenos son los de «miraru.localhost:8765».
+      if (!puerto && datos.__corta === "1") localStorage.setItem("miraru_ajustes_corta", "1");
       history.replaceState(null, "", location.pathname + location.search + (datos.__hash || ""));
-    } else if ((h === "127.0.0.1" || h === "localhost") && !/^\/(anilist|m\b|mobile|api)/.test(location.pathname) &&
-               window.fetch && sessionStorage.getItem("miraru_sin_nombre") !== "1") {
-      var destino = location.protocol + "//" + NOMBRE + (location.port ? ":" + location.port : "");
-      var ctl = window.AbortController ? new AbortController() : null;
-      var corte = setTimeout(function () { if (ctl) ctl.abort(); }, 1500);
-      fetch(destino + "/api/health", {mode: "no-cors", cache: "no-store", signal: ctl ? ctl.signal : undefined})
-        .then(function () {
-          clearTimeout(corte);
-          var copia = {__hash: location.hash || ""};
-          for (var i = 0; i < localStorage.length; i++) {
-            var k = localStorage.key(i);
-            copia[k] = localStorage.getItem(k);
-          }
-          var salto = function () {
-            location.replace(destino + location.pathname + location.search + "#__migrar=" +
-                             btoa(unescape(encodeURIComponent(JSON.stringify(copia)))));
-          };
-          // Los avisos con la pestaña cerrada (Web Push) se dan de baja aquí: si no,
-          // al reactivarlos en la dirección nueva llegarían dos veces.
-          if (copia.push_ok === "1" && navigator.serviceWorker) {
-            navigator.serviceWorker.getRegistration("/").then(function (reg) {
-              return reg && reg.pushManager.getSubscription();
-            }).then(function (sub) {
-              if (!sub) return;
-              return fetch("/api/push/unsubscribe", {method: "POST", headers: {"Content-Type": "application/json"},
-                                                     body: JSON.stringify({endpoint: sub.endpoint})})
-                .then(function () { return sub.unsubscribe(); });
-            }).catch(function () {}).then(salto);
-          } else salto();
-        })
-        .catch(function () { clearTimeout(corte); try { sessionStorage.setItem("miraru_sin_nombre", "1"); } catch (e) {} });
+    } else if (h === NOMBRE && !puerto && !noApp && localStorage.getItem("miraru_ajustes_corta") !== "1" &&
+               ss("miraru_pidio_ajustes") !== "1") {
+      // Primera vez en la dirección corta: se traen los ajustes de la de siempre.
+      ss("miraru_pidio_ajustes", "1");
+      location.replace(LARGA + location.pathname + location.search + "#__a_corta" + (location.hash ? "=" + encodeURIComponent(location.hash) : ""));
+    } else if (h === NOMBRE && puerto && !noApp && window.fetch && ss("miraru_sin_corta") !== "1") {
+      if (location.hash.indexOf("#__a_corta") === 0) {
+        var vuelta = location.hash.indexOf("=") > 0 ? decodeURIComponent(location.hash.slice(location.hash.indexOf("=") + 1)) : "";
+        history.replaceState(null, "", location.pathname + location.search + vuelta);
+      }
+      responde(CORTA, function (ok) {
+        if (ok) saltar(CORTA, true);
+        else ss("miraru_sin_corta", "1");
+      });
+    } else if ((h === "127.0.0.1" || h === "localhost") && !noApp && window.fetch && ss("miraru_sin_nombre") !== "1") {
+      responde(CORTA, function (ok) {
+        if (ok) { saltar(CORTA, false); return; }
+        responde(LARGA, function (ok2) {
+          if (ok2) saltar(LARGA, false);
+          else ss("miraru_sin_nombre", "1");
+        });
+      });
     }
   } catch (e) {}
 
@@ -681,8 +712,16 @@
       "#miraru-dock .md-b:hover,#miraru-dock .md-b:focus-visible{transform:translateY(-3px);opacity:1}" +
       "#miraru-dock .md-b svg{width:17px;height:17px;fill:currentColor}" +
       "#miraru-dock .md-ap{background:var(--card,#181426);color:var(--fg,#edecf4);border-color:var(--border,#2b2542)}" +
+      // v2.18.48: «Arriba del todo», más grande y con el color de acento; sale pasada la mitad.
+      "#miraru-dock .md-arriba{width:52px;height:52px;margin-right:4px;background:var(--accent,#e11d48);border-color:transparent;opacity:1;" +
+      "box-shadow:0 6px 22px rgba(var(--accent-rgb,225,29,72),.5);transform:scale(.4);visibility:hidden;pointer-events:none;" +
+      "transition:transform .35s cubic-bezier(.16,1,.3,1),visibility 0s .35s,box-shadow .2s}" +
+      "#miraru-dock .md-arriba svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}" +
+      "#miraru-dock .md-arriba.on{transform:scale(1);visibility:visible;pointer-events:auto;transition:transform .35s cubic-bezier(.16,1,.3,1),visibility 0s,box-shadow .2s}" +
+      "#miraru-dock .md-arriba.on:hover,#miraru-dock .md-arriba.on:focus-visible{transform:translateY(-3px) scale(1.04);box-shadow:0 10px 28px rgba(var(--accent-rgb,225,29,72),.65)}" +
+      "#miraru-dock .md-arriba:not(.on){width:0;margin-right:0;border-width:0}" +
       "@media (max-width:640px){#miraru-dock .md-red{display:none}#miraru-dock{right:14px;bottom:14px}}" +
-      "@media (prefers-reduced-motion:reduce){#miraru-dock .md-b{transition:none}}" +
+      "@media (prefers-reduced-motion:reduce){#miraru-dock .md-b,#miraru-dock .md-arriba,#miraru-dock .md-arriba.on{transition:none}}" +
       // v2.17.10: hueco al final de la página para que la barra no tape lo último
       // (p. ej. el «+ Añadir» de la última portada). El menú de inicio no se desplaza.
       (location.pathname === "/" || location.pathname === "/m" ? "" :
@@ -690,6 +729,33 @@
     document.head.appendChild(css);
     var d = document.createElement("div");
     d.id = "miraru-dock";
+    if (location.pathname !== "/" && location.pathname !== "/m") {
+      var up = document.createElement("button");
+      up.type = "button";
+      up.className = "md-b md-arriba";
+      up.id = "miraru-arriba";
+      up.title = "Volver arriba del todo";
+      up.setAttribute("aria-label", "Volver arriba del todo");
+      up.tabIndex = -1;
+      up.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V6M6 11.5l6-6 6 6"/></svg>';
+      up.addEventListener("click", function () {
+        var quieto = document.documentElement.getAttribute("data-motion") === "reducido" ||
+                     (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+        window.scrollTo({top: 0, behavior: quieto ? "auto" : "smooth"});
+      });
+      var mirar = function () {
+        var alto = document.documentElement.scrollHeight - window.innerHeight;
+        var on = alto > window.innerHeight * 0.6 && window.scrollY > alto / 2;
+        if (on !== up.classList.contains("on")) {
+          up.classList.toggle("on", on);
+          up.tabIndex = on ? 0 : -1;
+        }
+      };
+      window.addEventListener("scroll", mirar, {passive: true});
+      window.addEventListener("resize", mirar, {passive: true});
+      setTimeout(mirar, 300);
+      d.appendChild(up);
+    }
     var ap = document.createElement("button");
     ap.type = "button";
     ap.className = "md-b md-ap";

@@ -214,6 +214,7 @@ def _run_server():
 
         log("Cargando app FastAPI…")
         app = _load_app()
+        _APP["app"] = app
 
         log(f"Arrancando servidor en {HOST}:{PORT}")
         _server_ready.set()   # señalizar que uvicorn está a punto de arrancar
@@ -231,6 +232,42 @@ def _run_server():
         log(f"ERROR en servidor:\n{_server_error}")
         print(f"[SERVER ERROR]\n{_server_error}", file=sys.stderr)
         _server_failed.set()   # señalizar fallo para que main() no espere timeout
+
+
+# v2.18.48: dirección corta «http://miraru.localhost/app» (sin «:8765»). El
+# navegador lleva *.localhost a este PC; sin puerto va al 80. Si el 80 está
+# libre, Miraru escucha también ahí (solo en este PC, misma app, sin repetir el
+# arranque); si no, todo sigue en el 8765 como siempre. No hace falta ser
+# administrador ni tocar el archivo hosts (eso sí lo pediría «miraru.local»).
+PUERTO_CORTO = 80
+_APP: dict = {}     # la app ya cargada (cargarla dos veces repetiría main.py)
+
+
+def _run_servidor_corto():
+    if os.environ.get("MIRARU_SIN_PUERTO_CORTO") == "1":
+        return
+    if puerto_en_uso(PUERTO_CORTO):
+        log(f"Puerto {PUERTO_CORTO} ocupado: Miraru sigue en el {PORT}")
+        return
+    try:
+        import uvicorn
+        app = _APP.get("app")
+        if app is None:
+            return
+        servidor = uvicorn.Server(uvicorn.Config(app, host=HOST_LOCAL, port=PUERTO_CORTO, lifespan="off",
+                                                 log_config=None, log_level="warning", access_log=False))
+        os.environ["MIRARU_PUERTO_CORTO"] = str(PUERTO_CORTO)
+        log(f"Dirección corta: http://miraru.localhost/ (puerto {PUERTO_CORTO})")
+        servidor.run()
+    except BaseException as e:  # noqa: BLE001 (SystemExit si no puede abrir el puerto)
+        os.environ.pop("MIRARU_PUERTO_CORTO", None)
+        log(f"Dirección corta no disponible ({type(e).__name__}: {e}); sigue en el {PORT}")
+
+
+def iniciar_servidor_corto():
+    t = threading.Thread(target=_run_servidor_corto, daemon=True, name="uvicorn-80")
+    t.start()
+    return t
 
 
 def iniciar_servidor_hilo():
@@ -590,6 +627,8 @@ def main():
             f"Log: {LOG_FILE}"
         )
         sys.exit(1)
+
+    iniciar_servidor_corto()
 
     if segundo_plano:
         log("Servidor listo — en segundo plano, sin abrir el navegador")

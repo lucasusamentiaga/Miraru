@@ -33,7 +33,7 @@ def test_endpoint_solo_local(db, tmp_path, monkeypatch):
 
     import main
     monkeypatch.setenv("MIRARU_EXT_DIR", str(tmp_path / "ext"))
-    monkeypatch.setattr(ext, "abrir_extensiones", lambda: "Chrome")
+    monkeypatch.setattr(ext, "abrir_extensiones", lambda preferido="": "Chrome")
     monkeypatch.setattr(ext, "al_portapapeles", lambda t: True)
     r = TestClient(main.app, client=("127.0.0.1", 1)).post("/api/extension/preparar")
     assert r.status_code == 200, r.text

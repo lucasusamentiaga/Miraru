@@ -1,5 +1,21 @@
 # Changelog
 
+## v2.18.48 — Inicio con racha y «lo que falta», cumpleaños, dirección corta
+
+- **Inicio**: la racha en una tarjeta grande (llama, días de la semana, próxima meta y récord); **«Termina de preparar
+  Miraru»** (`/api/inicio/pendientes`, `puesta_a_punto.py`): extensión, copia de seguridad, Telegram, TMDB, listas y
+  Trakt, con enlace a cada sitio y «No mostrar esto»; el zorro saluda junto a «Bienvenido»; fuera «✓ N completados»;
+  logo y título más pequeños para que todo quepa; «▶ Continuar» se pliega (se recuerda).
+- **Cumpleaños**: escena a pantalla completa con tarta, velas que se soplan, confeti en canvas, zorro con gorro,
+  «Tu año en Miraru» (`regalos.recuerdo`: episodios, títulos y el más visto) y el regalo; ahora la ve todo el mundo
+  (antes no salía con Plus de pago y sin regalo). Vista previa: `/#feliz-cumple`.
+- **Dirección corta** `http://miraru.localhost/` (puerto 80 si está libre, misma app y sin repetir el arranque; si no,
+  sigue `miraru.localhost:8765`). Los ajustes del navegador se llevan a la dirección nueva.
+- **Lista**: «Al final» en la barra de filtros; flecha grande «arriba del todo» junto a «?» pasada la mitad de la página;
+  «▶ Continuar viendo» plegable; los trabajos largos («Subiendo a AniList…», «Buscando IDs…») se apilan en vez de pisarse.
+- **Extensión**: guía visual paso a paso (con cómo se ve cada botón), detecta el navegador (Opera GX, Edge, Brave,
+  Chrome) y se pone en verde sola; «Preparar» abre ahora Opera GX/Opera/Vivaldi (antes solo Chrome, Edge o Brave).
+
 ## v2.18.47 — Extensión 1.22: corregir, aviso en el reproductor, tu semana y tema claro
 
 - **Corregir** (`/api/extension/corregir`, `lectura.corregir_media`, `db.cambiar_ficha_media`): desde la ventana de la

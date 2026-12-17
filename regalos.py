@@ -121,6 +121,26 @@ def ya_tiene_plus() -> bool:
         return False
 
 
+def recuerdo(hoy: Optional[datetime.date] = None) -> dict:
+    """v2.18.48: lo que has visto desde tu último cumpleaños (365 días) para la
+    felicitación: episodios, títulos y el que más has visto (con su portada)."""
+    hoy = hoy or datetime.date.today()
+    desde = (hoy - datetime.timedelta(days=365)).isoformat()
+    try:
+        with db.get_conn() as conn:
+            fila = conn.execute(
+                "SELECT COUNT(*) AS e, COUNT(DISTINCT nombre) AS t FROM ep_log WHERE fecha >= ? AND " + db._SIN_MANGA,
+                (desde,)).fetchone()
+            top = conn.execute(
+                "SELECT l.nombre AS nombre, COUNT(*) AS c, COALESCE(a.imagen, '') AS imagen FROM ep_log l "
+                "LEFT JOIN animes a ON a.nombre = l.nombre WHERE l.fecha >= ? AND l." + db._SIN_MANGA
+                + " GROUP BY l.nombre ORDER BY c DESC, MAX(l.fecha) DESC LIMIT 1", (desde,)).fetchone()
+    except Exception:  # noqa: BLE001
+        return {"episodios": 0, "titulos": 0, "top": None}
+    return {"episodios": int(fila["e"] or 0), "titulos": int(fila["t"] or 0),
+            "top": {"nombre": top["nombre"], "episodios": int(top["c"]), "imagen": top["imagen"]} if top else None}
+
+
 def estado(ahora: Optional[float] = None, hoy: Optional[datetime.date] = None) -> dict:
     ahora = ahora or time.time()
     hoy = hoy or datetime.date.today()
@@ -140,6 +160,7 @@ def estado(ahora: Optional[float] = None, hoy: Optional[datetime.date] = None) -
                       "fin": float(ri.get("fin", 0) or 0)},
         "activo": activo(ahora),
         "dias": DIAS,
+        "recuerdo": recuerdo(hoy) if es_cumple(hoy) else None,
     }
 
 
