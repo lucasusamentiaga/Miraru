@@ -257,7 +257,22 @@ def _servicio_de(ruta: Path) -> str:
     for n in detectar_nubes():
         if r.startswith(n["ruta"].lower()):
             return n["servicio"]
+    # v2.18.52: Google Drive para escritorio monta «G:\Mi unidad» (o «My Drive»)
+    if re.search(r"[\\/](mi unidad|my drive|meu drive|mon drive|meine ablage)([\\/]|$)", r):
+        return "Google Drive"
     return "carpeta"
+
+
+def disponible(carpeta: Optional[Path]) -> bool:
+    """v2.18.52: ¿se puede llegar a la carpeta? Una unidad que ya no existe
+    (Google Drive cerrado, un USB quitado) dejaba la copia sin hacer y sin avisar."""
+    if carpeta is None:
+        return False
+    try:
+        raiz = Path(carpeta.anchor) if carpeta.anchor else carpeta
+        return raiz.exists() and (carpeta.exists() or carpeta.parent.exists())
+    except OSError:
+        return False
 
 
 # ── Escribir la copia ───────────────────────────────────────────────────────
@@ -508,6 +523,7 @@ def estado() -> dict:
             if str(c).lower().startswith(n["ruta"].lower()):
                 sinc = n["sincroniza"]
     return {"activa": c is not None, "apagada": carpeta_config() == "-",
+            "disponible": disponible(c) if c else None,
             "sincroniza": sinc,
             "carpeta": str(c) if c else "", "servicio": _servicio_de(c) if c else "",
             "elegida": bool(carpeta_config()), "ultima": ultima,
@@ -528,6 +544,7 @@ def iniciar_hilo() -> None:
     def bucle():
         visto = None
         cambio_en = 0.0
+        avisado = 0.0
         while True:
             try:
                 gen = _marca()
@@ -535,11 +552,19 @@ def iniciar_hilo() -> None:
                     visto, cambio_en = gen, time.time()
                 tranquilo = time.time() - cambio_en >= ESPERA_TRAS_CAMBIO
                 hecha = json.loads(db.get_config(CLAVE_ULTIMA) or "{}").get("gen")
-                if (tranquilo and hecha != gen and carpeta_activa() is not None
-                        and not lista_vacia()):
-                    guardar_copia()
+                c = carpeta_activa()
+                if tranquilo and hecha != gen and c is not None and not lista_vacia():
+                    if not disponible(c):
+                        # Sin la unidad: se espera a que vuelva (y se avisa una vez por hora).
+                        if time.time() - avisado > 3600:
+                            log.warning("copia en la nube: no se llega a %s (¿la nube está cerrada?)", c)
+                            avisado = time.time()
+                    else:
+                        guardar_copia()
             except Exception as e:  # noqa: BLE001 — nunca tumbar la app por esto
-                log.warning("copia en la nube: %s", e)
+                if time.time() - avisado > 3600:
+                    log.warning("copia en la nube: %s", e)
+                    avisado = time.time()
             time.sleep(INTERVALO_REVISION)
 
     _hilo = threading.Thread(target=bucle, daemon=True, name="copia-nube")

@@ -530,7 +530,11 @@ def main():
         import miraru_url
         sys.exit(miraru_url.main(sys.argv[1:]))
 
+    # v2.18.52: el registro anterior se guarda como anime_tracker.log.1 (antes se
+    # vaciaba al arrancar y se perdía lo que había pasado antes de reiniciar).
     try:
+        if LOG_FILE.exists() and LOG_FILE.stat().st_size > 0:
+            os.replace(LOG_FILE, LOG_FILE.with_name(LOG_FILE.name + ".1"))
         LOG_FILE.write_text("", encoding="utf-8")
     except Exception:
         pass

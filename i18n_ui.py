@@ -22,6 +22,11 @@ import re
 LANGS = ("en", "fr", "de")
 
 UI: dict[str, tuple[str, str, str]] = {
+    'Tu copia te avisa si no puede guardarse': ("Your backup tells you when it can't be saved", 'Ta sauvegarde te prévient si elle ne peut pas être enregistrée', 'Deine Sicherung sagt Bescheid, wenn sie nicht gespeichert werden kann'),
+    'Si la carpeta de la copia no está (Google Drive cerrado, un USB quitado), Miraru te lo dice en vez de quedarse callado.': ("If the backup folder isn't there (Google Drive closed, a USB drive removed), Miraru tells you instead of staying silent.", "Si le dossier de la sauvegarde n'est pas là (Google Drive fermé, une clé USB retirée), Miraru te le dit au lieu de se taire.", 'Wenn der Sicherungsordner fehlt (Google Drive geschlossen, USB-Stick abgezogen), sagt Miraru es dir, statt zu schweigen.'),
+    'No llego a la carpeta de la copia': ("I can't reach the backup folder", "Je n'arrive pas au dossier de la sauvegarde", 'Ich erreiche den Sicherungsordner nicht'),
+    'Abre Google Drive en el PC y la copia se hará sola.': ('Open Google Drive on your PC and the backup will run by itself.', 'Ouvre Google Drive sur le PC et la sauvegarde se fera toute seule.', 'Öffne Google Drive auf dem PC, dann läuft die Sicherung von selbst.'),
+    'Conecta la unidad o elige otra carpeta abajo.': ('Connect the drive or choose another folder below.', 'Branche le disque ou choisis un autre dossier ci-dessous.', 'Schließe das Laufwerk an oder wähle unten einen anderen Ordner.'),
     'Comparte tu semana': ('Share your week', 'Partage ta semaine', 'Teile deine Woche'),
     'Tu semana, en una imagen': ('Your week, as an image', 'Ta semaine, en une image', 'Deine Woche als Bild'),
     'En la ventana de la extensión, «Compartir» crea una imagen con lo que has visto y leído esta semana. Pégala en Discord, WhatsApp o Instagram.': ('In the extension window, “Share” makes an image of what you watched and read this week. Paste it into Discord, WhatsApp or Instagram.', "Dans la fenêtre de l'extension, « Partager » crée une image de ce que tu as vu et lu cette semaine. Colle-la sur Discord, WhatsApp ou Instagram.", 'Im Fenster der Erweiterung erstellt „Teilen“ ein Bild mit dem, was du diese Woche gesehen und gelesen hast. Füge es in Discord, WhatsApp oder Instagram ein.'),

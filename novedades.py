@@ -13,6 +13,15 @@ from __future__ import annotations
 # pasos (opcional): frases cortas → «Cómo empezar», numeradas.
 NOVEDADES: list[dict] = [
     {
+        "version": "2.18.52",
+        "titulo": "Tu copia te avisa si no puede guardarse",
+        "silenciosa": True,
+        "puntos": [
+            {"icono": "☁️", "titulo": "Tu copia te avisa si no puede guardarse",
+             "texto": "Si la carpeta de la copia no está (Google Drive cerrado, un USB quitado), Miraru te lo dice en vez de quedarse callado."},
+        ],
+    },
+    {
         "version": "2.18.51",
         "titulo": "Comparte tu semana",
         "puntos": [

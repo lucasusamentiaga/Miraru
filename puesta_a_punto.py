@@ -30,7 +30,8 @@ def _extension() -> bool:
 
 def _copia() -> bool:
     import copia_nube
-    return copia_nube.carpeta_activa() is not None
+    c = copia_nube.carpeta_activa()
+    return c is not None and copia_nube.disponible(c)     # v2.18.52: sin la unidad no cuenta
 
 
 def _telegram() -> bool:

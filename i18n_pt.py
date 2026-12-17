@@ -123,6 +123,11 @@ T_PT: dict[str, str] = {
 }
 
 UI_PT: dict[str, str] = {
+    'Tu copia te avisa si no puede guardarse': 'Seu backup avisa quando não pode ser salvo',
+    'Si la carpeta de la copia no está (Google Drive cerrado, un USB quitado), Miraru te lo dice en vez de quedarse callado.': 'Se a pasta do backup não estiver lá (Google Drive fechado, um pendrive removido), o Miraru avisa em vez de ficar calado.',
+    'No llego a la carpeta de la copia': 'Não consigo acessar a pasta do backup',
+    'Abre Google Drive en el PC y la copia se hará sola.': 'Abra o Google Drive no PC e o backup será feito sozinho.',
+    'Conecta la unidad o elige otra carpeta abajo.': 'Conecte a unidade ou escolha outra pasta abaixo.',
     'Comparte tu semana': 'Compartilhe sua semana',
     'Tu semana, en una imagen': 'Sua semana, em uma imagem',
     'En la ventana de la extensión, «Compartir» crea una imagen con lo que has visto y leído esta semana. Pégala en Discord, WhatsApp o Instagram.': 'Na janela da extensão, «Compartilhar» cria uma imagem com o que você viu e leu nesta semana. Cole no Discord, WhatsApp ou Instagram.',

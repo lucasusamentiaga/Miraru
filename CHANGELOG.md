@@ -1,5 +1,14 @@
 # Changelog
 
+## v2.18.52 — La copia avisa si no llega a su carpeta
+
+- **Copia en una unidad que no está** (Google Drive cerrado, un USB quitado): antes no se hacía, la ventana decía
+  «Tu lista está a salvo» y el registro se llenaba de `WinError 3` cada 30 s. Ahora `copia_nube.disponible()`,
+  `estado()["disponible"]`, aviso «No llego a la carpeta de la copia» (con «Abre Google Drive…» si es Google Drive),
+  «Termina de preparar Miraru» la cuenta como pendiente y el registro avisa una vez por hora.
+- **Google Drive reconocido** por «Mi unidad / My Drive» aunque no se detecte la app.
+- **Registro**: el anterior se guarda como `anime_tracker.log.1` al arrancar (antes se vaciaba).
+
 ## v2.18.51 — Extensión 1.23: comparte tu semana y reglas que se actualizan solas
 
 - **Reglas de webs remotas** (`reglas.json` + `reglas.js`): selectores de las plataformas (Prime Video, Disney+, Max…)
