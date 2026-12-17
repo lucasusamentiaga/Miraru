@@ -123,6 +123,9 @@ T_PT: dict[str, str] = {
 }
 
 UI_PT: dict[str, str] = {
+    "Tus ajustes, también en la dirección corta": "Seus ajustes, também no endereço curto",
+    "Nada se pierde al cambiar de dirección": "Nada se perde ao mudar de endereço",
+    "Al abrir Miraru en miraru.localhost, tu tema, tu idioma y tus filtros vienen contigo.": "Ao abrir o Miraru em miraru.localhost, seu tema, idioma e filtros vêm junto.",
     "Un inicio a tu medida": "Um início do seu jeito",
     "Tu racha, en grande": "Sua sequência, em destaque",
     "El inicio enseña los días seguidos que llevas abriendo Miraru, tu semana y tu próxima meta. Y te saluda el zorro de Miraru.": "O início mostra os dias seguidos em que você abriu o Miraru, sua semana e sua próxima meta. E a raposa do Miraru te cumprimenta.",

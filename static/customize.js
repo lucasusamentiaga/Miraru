@@ -69,12 +69,14 @@
       // En la corta: los ajustes buenos son los de «miraru.localhost:8765».
       if (!puerto && datos.__corta === "1") localStorage.setItem("miraru_ajustes_corta", "1");
       history.replaceState(null, "", location.pathname + location.search + (datos.__hash || ""));
-    } else if (h === NOMBRE && !puerto && !noApp && localStorage.getItem("miraru_ajustes_corta") !== "1" &&
-               ss("miraru_pidio_ajustes") !== "1") {
+    }
+    if (h === NOMBRE && !puerto && !noApp && localStorage.getItem("miraru_ajustes_corta") !== "1" &&
+        ss("miraru_pidio_ajustes") !== "1") {
       // Primera vez en la dirección corta: se traen los ajustes de la de siempre.
       ss("miraru_pidio_ajustes", "1");
       location.replace(LARGA + location.pathname + location.search + "#__a_corta" + (location.hash ? "=" + encodeURIComponent(location.hash) : ""));
-    } else if (h === NOMBRE && puerto && !noApp && window.fetch && ss("miraru_sin_corta") !== "1") {
+    } else if (h === NOMBRE && puerto && !noApp && window.fetch && ss("miraru_sin_corta") !== "1" &&
+               location.hash.indexOf("#__migrar=") !== 0) {
       if (location.hash.indexOf("#__a_corta") === 0) {
         var vuelta = location.hash.indexOf("=") > 0 ? decodeURIComponent(location.hash.slice(location.hash.indexOf("=") + 1)) : "";
         history.replaceState(null, "", location.pathname + location.search + vuelta);

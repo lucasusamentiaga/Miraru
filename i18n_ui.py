@@ -22,6 +22,9 @@ import re
 LANGS = ("en", "fr", "de")
 
 UI: dict[str, tuple[str, str, str]] = {
+    "Tus ajustes, también en la dirección corta": ("Your settings, at the short address too", "Tes réglages, aussi sur l'adresse courte", "Deine Einstellungen, auch unter der kurzen Adresse"),
+    "Nada se pierde al cambiar de dirección": ("Nothing is lost when the address changes", "Rien ne se perd en changeant d'adresse", "Beim Adresswechsel geht nichts verloren"),
+    "Al abrir Miraru en miraru.localhost, tu tema, tu idioma y tus filtros vienen contigo.": ("When Miraru opens at miraru.localhost, your theme, language and filters come with you.", "Quand Miraru s'ouvre sur miraru.localhost, ton thème, ta langue et tes filtres te suivent.", "Wenn Miraru unter miraru.localhost öffnet, kommen dein Design, deine Sprache und deine Filter mit."),
     "Un inicio a tu medida": ("A home screen made for you", "Un accueil fait pour toi", "Ein Start nach deinem Maß"),
     "Tu racha, en grande": ("Your streak, front and centre", "Ta série, en grand", "Deine Serie, ganz groß"),
     "El inicio enseña los días seguidos que llevas abriendo Miraru, tu semana y tu próxima meta. Y te saluda el zorro de Miraru.": ("The home screen shows how many days in a row you've opened Miraru, your week and your next goal. And Miraru's fox says hi.", "L'accueil montre les jours d'affilée où tu as ouvert Miraru, ta semaine et ton prochain objectif. Et le renard de Miraru te salue.", "Der Start zeigt, wie viele Tage in Folge du Miraru geöffnet hast, deine Woche und dein nächstes Ziel. Und der Fuchs von Miraru grüßt dich."),

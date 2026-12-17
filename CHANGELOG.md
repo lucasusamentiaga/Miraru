@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.18.49 — Ajustes del navegador en la dirección corta
+
+- **Dirección corta**: al llegar desde `127.0.0.1:8765` a `miraru.localhost` se traían los ajustes de `127.0.0.1`
+  (viejos) y no los de `miraru.localhost:8765` (los de verdad). Ahora la dirección corta, la primera vez, pasa una vez
+  por la de siempre y se trae sus ajustes (tema, idioma, filtros). Comprobado en Chrome con los dos puertos.
+
 ## v2.18.48 — Inicio con racha y «lo que falta», cumpleaños, dirección corta
 
 - **Inicio**: la racha en una tarjeta grande (llama, días de la semana, próxima meta y récord); **«Termina de preparar

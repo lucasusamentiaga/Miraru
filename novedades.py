@@ -13,6 +13,15 @@ from __future__ import annotations
 # pasos (opcional): frases cortas → «Cómo empezar», numeradas.
 NOVEDADES: list[dict] = [
     {
+        "version": "2.18.49",
+        "titulo": "Tus ajustes, también en la dirección corta",
+        "silenciosa": True,
+        "puntos": [
+            {"icono": "🔗", "titulo": "Nada se pierde al cambiar de dirección",
+             "texto": "Al abrir Miraru en miraru.localhost, tu tema, tu idioma y tus filtros vienen contigo."},
+        ],
+    },
+    {
         "version": "2.18.48",
         "titulo": "Un inicio a tu medida",
         "puntos": [

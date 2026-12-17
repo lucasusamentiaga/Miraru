@@ -145,3 +145,11 @@ def test_continuar_viendo_plegable():
     h = (T / "index.html").read_text(encoding="utf-8")
     assert 'id="continuar-toggle"' in h and "function plegarContinuar" in h and "miraru_cv_plegado" in h
     assert "'▶ ' + _tr(MODO_MANGA" not in h
+
+
+def test_corta_trae_los_ajustes_de_la_larga_tras_venir_de_127():
+    """v2.18.49: tras el salto 127 → corta, la corta pasa por la larga a por sus ajustes (antes era else-if y no pasaba)."""
+    c = (S / "customize.js").read_text(encoding="utf-8")
+    i = c.index('if (h === NOMBRE && location.hash.indexOf("#__migrar=") === 0)')
+    j = c.index('if (h === NOMBRE && !puerto && !noApp && localStorage.getItem("miraru_ajustes_corta")')
+    assert i < j and "} else if (h === NOMBRE && !puerto" not in c[i:j + 20]
